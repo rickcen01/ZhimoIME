@@ -2,7 +2,16 @@
 
 一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.4.0-alpha05**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
 
-本版支持可选的抖音热词更新，以及全拼和九宫格的离线容错。原始研究资料位于工作区其他目录；本项目独立保存实际使用的引擎源码、模型、许可证和固定提交记录，没有修改研究快照。
+知墨的出发点是让键盘记住你常选的词，同时把每次敲下的拼音留在手机上。全拼、九宫格、纠错和个人记忆都在本机工作。想用新梗或获取新版时，可以由独立的更新器下载公开热榜与签名安装包。
+
+## 设计与开发文档
+
+| 想了解什么 | 从这里读 |
+|---|---|
+| 为什么做知墨？一次 `nihoa` 误触怎样变成「你好」，选错了又怎样撤销？ | [设计初衷与实现](docs/DESIGN.md) |
+| 依据了哪些项目、论文和系统文档？哪些组件真正进了 APK？ | [研究资料与原始出处](docs/research/README.md) · [随包依赖与许可证](third_party/README.md) |
+| 怎样跟着一次按键读源码，看懂候选、记忆和更新器的分工？ | [Android 架构与数据流](docs/ARCHITECTURE.md) |
+| 怎样从干净的源码构建两个 APK，再核对权限和测试结果？ | [构建指南](docs/BUILDING.md) · [发布验证记录](docs/VERIFICATION.md) |
 
 ## 安装试用
 
@@ -55,22 +64,7 @@ APK 使用本地开发证书签名，属于预览版本。词库、统计语言�
 
 ## 构建
 
-已验证的本机构建路径是 `tools/build.py`：使用官方 SDK/JDK/NDK 工具，直接完成 CMake、Java 编译、DEX、资源编译、16 KB 对齐和 APK 签名。此路径不需要下载 Maven 运行时依赖；源工程只有 Android 平台 API 和随项目保存的原生依赖。
-
-准备 JDK 17、Android SDK Platform 35、Build Tools 35.0.0、NDK r30（30.0.16248370）、CMake 4.4.5、Ninja 1.13.2。可通过 `--jdk`、`--sdk`、`--ndk` 参数及 `CMAKE`、`NINJA` 环境变量指定工具。`tools/bootstrap_native.py` 从 Google 官方地址取得固定 NDK 并校验官方摘要；Python 工具版本见 `tools/requirements-build.txt`。
-
-本机遵守约定的临时目录，所有开发命令通过以下包装脚本运行：
-
-```powershell
-cd G:\输入法\09_开发\ZhimoIME
-python "C:\Users\11\AppData\Local\BuildTestArchive\build_test_paths.py" run -- python tools/test_core.py
-python "C:\Users\11\AppData\Local\BuildTestArchive\build_test_paths.py" run -- python tools/build.py
-python "C:\Users\11\AppData\Local\BuildTestArchive\build_test_paths.py" run -- python tools/build.py --updater
-```
-
-默认构建中间目录为 `C:\Users\11\AppData\Local\BuildTestArchive\Work\zhimo-build`，工具下载目录为同级 `zhimo-toolchain`。签名私钥只存在构建目录，不进入源码或交付文件。此开发证书不应作为正式发布证书。
-
-也提供标准 Gradle/Android Studio 工程、Gradle 8.9 wrapper 和 AGP 8.7.3 配置；**本次 APK 由上面的 Python 构建流程生成**。使用 Android Studio 时建议把开发副本放在不含中文的路径，配置本机 SDK、NDK 与 CMake，执行 `gradlew.bat :app:assembleDebug :updater:assembleDebug`。本机 Python 流程已经处理 Windows aapt2 对中文资源路径的限制。
+本版发行包使用 JDK 17、Android SDK 35、NDK r30 和 Python 构建脚本生成。构建指南给出了工具版本、环境变量、完整命令及两个 APK 的核对方法。源码也可导入 Android Studio。[从源码构建安卓版](docs/BUILDING.md)
 
 ### 发布下一个可更新版本
 
@@ -78,18 +72,21 @@ python "C:\Users\11\AppData\Local\BuildTestArchive\build_test_paths.py" run -- p
 
 ## 测试
 
+核心测试可按构建指南直接运行。下列 Android 集成测试使用维护环境的 SDK、ADB、专用 AVD 和旧版 APK，路径配置见各脚本。[测试环境与完整记录](docs/VERIFICATION.md)
+
 ```powershell
 # 构建测试 APK（先完成主 APK 构建）
-python "C:\Users\11\AppData\Local\BuildTestArchive\build_test_paths.py" run -- python tools/build.py --skip-native --test-apk
-# 启动独立 QA 模拟器，复用本机已存在的 SDK 系统镜像
-python "C:\Users\11\AppData\Local\BuildTestArchive\build_test_paths.py" run -- python tools/start_emulator.py
-# 启动完成后执行引擎、加密存储、真实键盘交互与敏感场景落盘检查
-python "C:\Users\11\AppData\Local\BuildTestArchive\build_test_paths.py" run -- python tools/ui_smoke.py
+python tools/build.py --skip-native --test-apk
+# 启动两套专用模拟器，复用已准备的 SDK 系统镜像
+python tools/start_emulator.py --api 35
+python tools/start_emulator.py --api 26
+# 等两台模拟器完成启动后，执行引擎、加密存储、键盘交互与敏感场景落盘检查
+python tools/ui_smoke.py
 # Android 8 同样回归；固定样例对比与实际覆盖升级检查
-python "C:\Users\11\AppData\Local\BuildTestArchive\build_test_paths.py" run -- python tools/ui_smoke.py --serial emulator-5582
-python "C:\Users\11\AppData\Local\BuildTestArchive\build_test_paths.py" run -- python tools/evaluate.py
-python "C:\Users\11\AppData\Local\BuildTestArchive\build_test_paths.py" run -- python tools/test_live_hotwords.py
-python "C:\Users\11\AppData\Local\BuildTestArchive\build_test_paths.py" run -- python tools/test_upgrade.py
+python tools/ui_smoke.py --serial emulator-5582
+python tools/evaluate.py
+python tools/test_live_hotwords.py
+python tools/test_upgrade.py
 ```
 
 测试只接受 `emulator-*` 设备，使用虚构文本，会清空测试应用中的记忆。工具不会向连接的真实手机安装、切换输入法或读取资料。测试代码与测试 Activity 不进入主 APK。

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "example_only": true,
+  "id": "example-term-qinglan-001",
+  "kind": "user_term",
+  "content": "青岚计划",
+  "reading": "qing lan ji hua",
+  "scope": {"profile": "work", "automatic_host_app_identity_required": false},
+  "source": {"kind": "explicit_user_save", "raw_keystrokes_retained": false},
+  "confirmed_by_user": true,
+  "created_at": "2026-11-30T00:00:00Z",
+  "updated_at": "2026-11-30T00:00:00Z",
+  "expires_at": null,
+  "sensitive": false,
+  "sync_allowed": false,
+  "deleted": false,
+  "revision": {"device": "example-device", "sequence": 1},
+  "derived_index_keys": [],
+  "note": "虚构术语，仅用于数据结构讨论；该JSON本身不提供加密或权限隔离。"
+}
