@@ -8,6 +8,8 @@
 
 Android 15 还验证了每日自动检查默认为关闭，手动开启可由系统调度，发现新版会提示在主页。Android 8 覆盖了输入法替换时独立更新任务仍能继续安装更新器的路径。[Android 8 更新实测](software-update-0.4.0-alpha05-emulator-5582-loopback.json) · [Android 15 更新实测](software-update-0.4.0-alpha05-emulator-5580-loopback.json)
 
+通过 GitHub 公开发布后，在 Android 8 和 Android 15 上分别使用真实 HTTPS 更新源下载、校验并安装了两个 APK。小米 15 从 0.3.1-alpha04 覆盖安装此版后，真机从主页点「软件更新」实际显示「已是最新版本」及当前版本 0.4.0-alpha05。[Android 8 公网更新](software-update-0.4.0-alpha05-emulator-5582-github.json) · [Android 15 公网更新](software-update-0.4.0-alpha05-emulator-5580-github.json)
+
 ## 安装、权限与记忆
 
 - 主包 `ZhimoIME-0.4.0-alpha05.apk`，37,303,781 字节，SHA-256 为 `c4751a0d5db1f4aa7ae7a4a9ee965cf02da4902088c6257bc710001a96e0ee57`。

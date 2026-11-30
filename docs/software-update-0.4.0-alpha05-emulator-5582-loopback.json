@@ -3,6 +3,7 @@
   "serial": "emulator-5582",
   "transport": "loopback",
   "sourceConsent": true,
+  "scheduledCheckAndBadge": true,
   "cancelAndRetry": true,
   "keyboardUpdated": true,
   "updaterUpdated": true,
