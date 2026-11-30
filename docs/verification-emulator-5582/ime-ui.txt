@@ -1,0 +1,71 @@
+INSTRUMENTATION_STATUS: stream=PASS full pinyin commits Chinese
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS rapid space uses current candidate
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS typing ahead preserves punctuation and commit boundaries (8 bursts)
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS external cursor move cancels old composition
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS focus change rejects stale commit
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS password uses direct ASCII and deletion
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS password hides personal candidates
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS no-learning flag retains public Chinese input
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS enter dispatches search action
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS numeric keypad commits numbers
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS T9 touchscreen sequence commits Chinese
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS manual incognito keeps typing usable
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS emoji deleted without broken surrogate
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS learned words visible in memory manager
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS manual phrase can be added in UI
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS memory pin can be changed in UI
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS manual phrase can be deleted in UI
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=PASS 17 IME/UI scenarios
+full pinyin commits Chinese
+rapid space uses current candidate
+typing ahead preserves punctuation and commit boundaries (8 bursts)
+external cursor move cancels old composition
+focus change rejects stale commit
+password uses direct ASCII and deletion
+password hides personal candidates
+no-learning flag retains public Chinese input
+enter dispatches search action
+numeric keypad commits numbers
+T9 touchscreen sequence commits Chinese
+manual incognito keeps typing usable
+emoji deleted without broken surrogate
+learned words visible in memory manager
+manual phrase can be added in UI
+memory pin can be changed in UI
+manual phrase can be deleted in UI
+
+INSTRUMENTATION_CODE: -1

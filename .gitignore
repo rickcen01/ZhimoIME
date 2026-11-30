@@ -1,0 +1,13 @@
+.gradle/
+.cxx/
+**/build/
+local.properties
+*.jks
+*.keystore
+*.p12
+dist/
+*.log
+__pycache__/
+.idea/
+qa-failure.png
+ui-test-results.json

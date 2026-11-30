@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <instrumentation android:name="dev.zhimo.ime.SmokeInstrumentation" android:targetPackage="dev.zhimo.ime" />
+    <instrumentation android:name="dev.zhimo.ime.UpgradeInstrumentation" android:targetPackage="dev.zhimo.ime" />
+    <instrumentation android:name="dev.zhimo.ime.UiSmokeInstrumentation" android:targetPackage="dev.zhimo.ime.test" />
+    <application android:label="Zhimo QA" android:theme="@style/AppTheme">
+        <activity android:name="dev.zhimo.ime.TestEditorActivity" android:exported="true" android:windowSoftInputMode="adjustResize" />
+    </application>
+</manifest>

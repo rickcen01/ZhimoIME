@@ -1,0 +1,115 @@
+package dev.zhimo.ime.core;
+
+import java.io.IOException;
+import java.util.*;
+
+/** Plain-JVM regression tests; no Android stubs or test library download required. */
+public final class CoreTests {
+    private static int passed;
+    private static void check(boolean condition, String name) {
+        if (!condition) throw new AssertionError(name); passed++;
+    }
+    public static void main(String[] args) throws Exception {
+        for (int type : new int[]{0x81, 0x91, 0xe1, 0x12, 0x2, 0x3, 0x4, 0x21, 0xd1, 0x11, 0})
+            check(PrivacyPolicy.sensitive(type, 0), "sensitive input: " + type);
+        check(!PrivacyPolicy.sensitive(1, 0), "normal text can learn");
+        check(!PrivacyPolicy.sensitive(0x20001, 0), "multiline text can learn");
+        check(PrivacyPolicy.sensitive(1, 0x01000000), "host opt-out");
+        check(!PrivacyPolicy.canLearn(true, true, 1, 0), "manual incognito");
+        check(!PrivacyPolicy.canLearn(false, false, 1, 0), "learning disabled");
+        check(PrivacyPolicy.ascii(0x81, 0), "password is ASCII");
+        check(PrivacyPolicy.ascii(1, 0x80000000), "force ASCII respected");
+        check(PrivacyPolicy.learnable("nihao", "你好"), "accepted Han phrase");
+        check(!PrivacyPolicy.learnable("mima", "secret123"), "never learn ASCII password");
+        check(!PrivacyPolicy.learnable("youxiang", "test@example.com"), "never learn email");
+        check(!PrivacyPolicy.learnable("dianhua", "13812345678"), "never learn phone");
+        check(!PrivacyPolicy.learnable("a", "这是一段很长很长很长很长很长的聊天记录"), "bounded learned text");
+        SessionGate gate = new SessionGate(); long old = gate.advance();
+        check(gate.accepts(old), "current result"); gate.advance();
+        check(!gate.accepts(old), "stale result rejected after focus or input change");
+        SelectionTracker selection = new SelectionTracker(); selection.reset(0, 0);
+        selection.compose(5); selection.commit(2); selection.commit(1); selection.compose(6);
+        check(selection.acknowledge(2, 2, -1, -1), "late commit acknowledgement is ignored");
+        check(selection.acknowledge(3, 3, -1, -1), "late punctuation acknowledgement is ignored");
+        check(selection.acknowledge(9, 9, 3, 9), "new composition cursor is retained");
+        check(!selection.acknowledge(0, 0, -1, -1), "real external cursor movement is not suppressed");
+        selection.reset(0, 0); selection.compose(5);
+        check(!selection.acknowledge(5, 5, -1, -1), "host cancellation differs from composition acknowledgement");
+        selection.finishAt(0, 0); selection.compose(1);
+        check(selection.acknowledge(0, 0, -1, -1), "delayed finish after cursor move cannot detach next letter");
+        check(selection.acknowledge(1, 1, 0, 1), "first letter at relocated cursor stays owned");
+        selection.reset(24, 24); selection.compose(4); selection.compose(5);
+        selection.commit(2); selection.commit(1); selection.compose(1); selection.compose(2);
+        check(selection.acknowledge(28, 28, 24, 28), "old span cannot consume a future identical cursor");
+        check(selection.acknowledge(29, 29, 24, 29), "old final pinyin callback keeps later commit expected");
+        check(selection.acknowledge(26, 26, -1, -1), "Han contraction callback survives cursor reuse");
+        check(selection.acknowledge(27, 27, -1, -1), "punctuation callback survives cursor reuse");
+        check(selection.acknowledge(28, 28, 27, 28), "new span reuses earlier cursor safely");
+        check(selection.acknowledge(29, 29, 27, 29), "new span remains owned after delayed callbacks");
+        check(!selection.acknowledge(28, 28, 27, 29), "moving inside the current span is external");
+        check(Personalizer.t9("ni'hao").equals("64'426"), "T9 mapping");
+        List<Candidate> base = Arrays.asList(new Candidate("背景", "bei'jing", 7), new Candidate("北京", "bei'jing", 7));
+        MemoryEntry learned = new MemoryEntry("id", "beijing", "北京", "work.app", 5, 1000, false, false);
+        List<Candidate> ranked = Personalizer.rank(base, Arrays.asList(learned), "beijing", false, "work.app", 2000);
+        check(ranked.get(0).text.equals("北京") && ranked.get(0).personal, "learned preference moves up");
+        check(ranked.get(0).memoryId.equals("id"), "personal candidate keeps source identity");
+        check(ranked.size() == 2, "personal candidate deduplicated");
+        check(Personalizer.rank(base, Arrays.asList(learned), "beijing", false, "other.app", 2000).get(0).text.equals("背景"), "cross-app isolation");
+        check(!Personalizer.rank(base, Arrays.asList(learned), "bei", false, "work.app", 2000).get(0).personal, "no unrelated prefix injection");
+        MemoryEntry manual = new MemoryEntry("manual", "zhimo", "知墨输入法", "*", 1, 1000, true, true);
+        check(Personalizer.rank(Collections.emptyList(), Arrays.asList(manual), "94466", true, "other.app", 2000).get(0).text.equals("知墨输入法"), "manual memory in T9");
+        check(Personalizer.rank(Collections.emptyList(), Arrays.asList(manual), "94466", true, "other.app", 2000).get(0).memoryId.equals("manual"), "T9 aliases reuse the same deletable record");
+        byte[] encoded = MemoryCodec.encode(Arrays.asList(learned, manual));
+        List<MemoryEntry> decoded = MemoryCodec.decode(encoded);
+        check(decoded.size() == 2 && decoded.get(1).text.equals("知墨输入法"), "memory codec Unicode roundtrip");
+        byte[] bad = Arrays.copyOf(encoded, encoded.length + 1);
+        try { MemoryCodec.decode(bad); throw new AssertionError("trailing payload accepted"); } catch (IOException expected) { passed++; }
+        try { MemoryCodec.decode(new byte[]{1, 2}); throw new AssertionError("truncated payload accepted"); } catch (IOException expected) { passed++; }
+        MemoryEntry invalid = new MemoryEntry("bad", "nihao", "你好", "*", 1, 0, false, false);
+        try { MemoryCodec.encode(Arrays.asList(invalid)); throw new AssertionError("unscoped learned data accepted"); } catch (IOException expected) { passed++; }
+        check(Personalizer.rank(base, Collections.emptyList(), "beijing", false, "work.app", 2000).get(0).text.equals("背景"), "deletion removes influence");
+        check(Syllables.complete("nihaoshijie"), "full syllable segmentation");
+        check(!Syllables.complete("shenem"), "trailing consonant is not a complete syllable");
+        Candidate repair = new Candidate("你好", "ni'hao", 5).corrected("nihao", 5);
+        MemoryEntry rejected = new MemoryEntry("reject", "nihap", "你好", "work.app", 0, 2000, false, false, 0, Collections.emptyList(), true);
+        List<MemoryEntry> feedback = MemoryCodec.decode(MemoryCodec.encode(Arrays.asList(rejected)));
+        check(feedback.get(0).rejected, "encryption payload retains rejection kind");
+        check(Personalizer.rank(Arrays.asList(repair), feedback, "nihap", false, "work.app", 2000).isEmpty(), "rejection hides exact input/correction pair");
+        check(Personalizer.rank(Arrays.asList(repair), feedback, "nihoa", false, "work.app", 2000).size() == 1, "other typo remains available");
+        check(Personalizer.rank(Arrays.asList(repair), feedback, "nihap", false, "chat.app", 2000).size() == 1, "rejections are scoped to accepting app");
+        check(Personalizer.rank(Arrays.asList(new Candidate("你好", "ni'hao", 5)), feedback, "nihap", false, "work.app", 2000).size() == 1, "uncorrected base candidates survive");
+        check(Personalizer.rank(Collections.emptyList(), feedback, "nihap", false, "work.app", 2000).isEmpty(), "a rejected entry never becomes a positive memory");
+        check(MemoryCodes.canonical("mz", new Candidate("墨字", "mo'zi", 2).trending()).equals("mo'zi"), "hotword shortcuts learn the full reading");
+        T9Composer t9 = new T9Composer();
+        check(t9.options("64426", Collections.emptyList()).contains("ni"), "T9 exposes valid first syllables");
+        check(t9.choose("ni", "64426") && t9.consumed() == 2, "T9 confirms a syllable without losing digits");
+        check(t9.options("64426", Collections.emptyList()).contains("hao"), "T9 offers second syllable");
+        check(t9.choose("hao", "64426") && t9.prefix().equals("ni'hao'"), "multiple confirmed syllables");
+        check(t9.undo() && t9.prefix().equals("ni'"), "syllable undo is reversible");
+        check(!t9.choose("shi", "64426"), "unrelated syllables are rejected");
+        t9.adjust("6"); check(t9.prefix().isEmpty(), "backspace invalidates overlong locks");
+        Candidate hello = new Candidate("你好", "ni'hao", 5);
+        check(MemoryCodes.canonical("64426", hello).equals("ni'hao"), "T9 learns reusable pinyin");
+        MemoryEntry alias = new MemoryEntry("alias", "64426", "你好", "work.app", 1, 1000, false, false)
+                .withCodes("ni'hao", "nihao").used(2000, true);
+        check(alias.code.equals("ni'hao") && alias.aliases.contains("64426") && alias.selectedUses == 1, "canonical migration retains previous codes");
+        check(Personalizer.rank(Collections.emptyList(), Arrays.asList(alias), "nihao", false, "work.app", 2000).get(0).memoryId.equals("alias"), "T9 memory recalls in full pinyin");
+        check(Personalizer.rank(Collections.emptyList(), Arrays.asList(alias), "64426", true, "mi'", "work.app", 2000).isEmpty(), "personal preference cannot override T9 syllable constraint");
+        check(Personalizer.rank(Collections.emptyList(), Arrays.asList(alias), "nh", false, "work.app", 2000).get(0).text.equals("你好"), "learned full syllables also recall by initials");
+        MemoryEntry xian = new MemoryEntry("xian", "xian", "先", "work.app", 9, 1000, false, true);
+        check(Personalizer.rank(Collections.emptyList(), Arrays.asList(xian), "9426", true, "xi'", "work.app", 2000).isEmpty(), "locked T9 boundary cannot be overridden by flat legacy memory");
+        MemoryEntry weak = new MemoryEntry("weak", "beijing", "北京", "work.app", 1, 1000, false, false);
+        check(Personalizer.rank(base, Arrays.asList(weak), "beijing", false, "work.app", 2000).get(0).text.equals("背景"), "one space acceptance does not overpower base ranking");
+        check(Personalizer.rank(base, Arrays.asList(weak.used(2000, true)), "beijing", false, "work.app", 2000).get(0).text.equals("北京"), "explicit selection strengthens preference");
+        MemoryEntry v2 = MemoryCodec.decode(MemoryCodec.encode(Arrays.asList(alias))).get(0);
+        check(v2.selectedUses == 1 && v2.aliases.contains("64426"), "v2 memory persists aliases and deliberate choices");
+        java.io.ByteArrayOutputStream legacyBytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream out = new java.io.DataOutputStream(legacyBytes)) {
+            out.writeInt(0x5a4d0001); out.writeInt(1); out.writeUTF("old"); out.writeUTF("nihao");
+            out.writeUTF("你好"); out.writeUTF("work.app"); out.writeInt(9); out.writeLong(1000); out.writeBoolean(false); out.writeBoolean(true);
+        }
+        MemoryEntry legacy = MemoryCodec.decode(legacyBytes.toByteArray()).get(0);
+        check(legacy.text.equals("你好") && legacy.uses == 9 && legacy.pinned && legacy.aliases.isEmpty(), "v1 user memory survives upgrade");
+        System.out.println("PASS " + passed + " core assertions");
+    }
+}

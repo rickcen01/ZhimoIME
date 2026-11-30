@@ -1,0 +1,9 @@
+{
+  "serial": "emulator-5580",
+  "engineAssertions": 115,
+  "uiScenarios": 31,
+  "privacyStorageAudit": true,
+  "apk": "ZhimoIME-0.2.0-alpha02.apk",
+  "apkSha256": "08aa7a1019126540b5d06e6a9c36504ee54d3b752fa2fdc7c9df52dbfb7b096b",
+  "androidApi": 35
+}

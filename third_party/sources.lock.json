@@ -1,0 +1,58 @@
+[
+  {
+    "repo": "Ismantic/Sime",
+    "category": "智能与记忆",
+    "priority": "P1",
+    "purpose": "离线中文键盘与GRU候选重排",
+    "fetched_at_utc": "2026-11-30T11:49:07.424212+00:00",
+    "commit": "57aefac2636a25511ade9c5b18b2a01eb48637da",
+    "commit_url": "https://github.com/Ismantic/Sime/tree/57aefac2636a25511ade9c5b18b2a01eb48637da",
+    "head_reference": "ref: refs/heads/main\tHEAD\n57aefac2636a25511ade9c5b18b2a01eb48637da\tHEAD",
+    "archive": {
+      "url": "https://codeload.github.com/Ismantic/Sime/zip/57aefac2636a25511ade9c5b18b2a01eb48637da",
+      "final_url": "https://codeload.github.com/Ismantic/Sime/zip/57aefac2636a25511ade9c5b18b2a01eb48637da",
+      "path": "02_源码压缩包/Ismantic__Sime--57aefac2636a.zip",
+      "bytes": 38055454,
+      "sha256": "1761e0192c1a37235808d5f322cf83663de9bdee67c639d66ce328d408b29138",
+      "downloaded_at_utc": "2026-11-30T11:50:07.966985+00:00",
+      "content_type": "application/zip",
+      "status": "ok"
+    },
+    "extraction_skipped": [],
+    "source_directory": "01_项目源码/Ismantic__Sime",
+    "top_level_licenses": [
+      "LICENSE"
+    ],
+    "has_gitmodules": false,
+    "lfs_pointer_files": [],
+    "status": "ok"
+  },
+  {
+    "repo": "Tencent/ncnn",
+    "category": "端侧推理",
+    "priority": "P1",
+    "purpose": "Sime微型GRU所用的移动CPU运行时",
+    "fetched_at_utc": "2026-11-30T11:53:08.887570+00:00",
+    "commit": "e8a008917ed6e477b14abf48ccb3a95fe6a778f6",
+    "commit_url": "https://github.com/Tencent/ncnn/tree/e8a008917ed6e477b14abf48ccb3a95fe6a778f6",
+    "head_reference": "ref: refs/heads/master\tHEAD\ne8a008917ed6e477b14abf48ccb3a95fe6a778f6\tHEAD",
+    "archive": {
+      "url": "https://codeload.github.com/Tencent/ncnn/zip/e8a008917ed6e477b14abf48ccb3a95fe6a778f6",
+      "final_url": "https://codeload.github.com/Tencent/ncnn/zip/e8a008917ed6e477b14abf48ccb3a95fe6a778f6",
+      "path": "02_源码压缩包/Tencent__ncnn--e8a008917ed6.zip",
+      "bytes": 18307812,
+      "sha256": "0c4c7360f40896d7529285e1a999bfb451d2de60d1142c2a8cbc3d2aa74b43f1",
+      "downloaded_at_utc": "2026-11-30T11:53:22.646993+00:00",
+      "content_type": "application/zip",
+      "status": "ok"
+    },
+    "extraction_skipped": [],
+    "source_directory": "01_项目源码/Tencent__ncnn",
+    "top_level_licenses": [
+      "LICENSE.txt"
+    ],
+    "has_gitmodules": true,
+    "lfs_pointer_files": [],
+    "status": "ok"
+  }
+]

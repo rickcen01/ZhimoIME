@@ -1,0 +1,18 @@
+# 本版本实际使用的第三方资源
+
+| 组件 | 固定提交 | 使用范围 | 许可 |
+|---|---|---|---|
+| Ismantic/Sime | `57aefac2636a25511ade9c5b18b2a01eb48637da` | C++ 解码引擎、词典、统计模型、GRU 权重 | Apache-2.0，模型依据 `sime/save/README.md` 的上游声明 |
+| Tencent/ncnn | `e8a008917ed6e477b14abf48ccb3a95fe6a778f6` | CPU 推理运行时，仅编译本版模型需要的算子与布局支持 | BSD-3-Clause，见 `ncnn/LICENSE.txt` |
+| pypinyin 与单字/词组读音数据 | 0.55.0 | 热词导入时的离线注音，用仓库脚本生成压缩读音表 | MIT，见 APK 中的许可证 |
+| Gradle wrapper | 8.9 | 构建启动器，分发包 SHA-256 已固定 | Apache-2.0 |
+
+Sime、ncnn 来源快照从工作区既有研究包复制。本地在 Sime 的两个头文件中增加了词条数和只读词典/评分器访问方法，供安卓纠错实现复用相同模型。保存了实际构建所需的源码子集，未复制训练语料、训练流水线、演示应用、GPU 后端或额外手写识别器。Sime 的原始 CMake 仍保留上游下载回退逻辑；知墨的 CMake 显式指定这里的本地 ncnn，构建不使用该回退下载。
+
+运行时实际打包 `sime.dict`、`sime.cnt`、`gru.embedding.i8`、两组 `gru.*.ncnn.bin/param` 以及摘要清单和说明。`emoji.txt`、`sime.ft.dict.txt` 保留在来源快照中，但未打入 APK，也没有启用繁简转换。符号键盘上的通用字符与表情由系统字体绘制。
+
+模型逐文件摘要来自 `sime/save/MANIFEST.sha256`。应用部署时验证所用模型 SHA-256。上游声明的模型授权不等于本项目重新训练或独立审计了全部训练数据；当前预览版保留上游的权重、来源和声明，不将其他研究包资料混入分发物。
+
+热词读音表由 `tools/make_hotword_readings.py` 从 [pypinyin 0.55.0](https://github.com/mozillazg/python-pinyin/tree/v0.55.0) 生成。Android 直接使用已提交的压缩表，常规构建不需要 Python 拼音依赖。
+
+`sources.lock.json` 保留官方仓库链接、固定提交和原始归档摘要。原生推理只启用 CPU 路径，保留运行时指令集检测，避免将开发机支持的指令误当成所有目标设备的最低要求。

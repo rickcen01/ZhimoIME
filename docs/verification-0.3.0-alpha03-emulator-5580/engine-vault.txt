@@ -1,0 +1,11 @@
+INSTRUMENTATION_RESULT: assertions=145
+INSTRUMENTATION_RESULT: coldStartMs=502
+INSTRUMENTATION_RESULT: decodeP50Ms=8
+INSTRUMENTATION_RESULT: decodeP95Ms=17
+INSTRUMENTATION_RESULT: fullVaultRankAverageMs=6
+INSTRUMENTATION_RESULT: fullVaultWriteMs=60
+INSTRUMENTATION_RESULT: stream=PASS 145 Android engine/vault assertions
+coldStartMs=502 decodeP50Ms=8 decodeP95Ms=17
+fullVaultWriteMs=60 fullVaultRankAverageMs=6
+
+INSTRUMENTATION_CODE: -1

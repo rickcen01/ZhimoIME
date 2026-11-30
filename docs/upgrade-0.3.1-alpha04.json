@@ -1,0 +1,9 @@
+{
+  "serial": "emulator-5582",
+  "from": "0.3.0-alpha03",
+  "to": "0.3.1-alpha04",
+  "apkSha256": "b39cfd5911e26a15ee6f1abd86ea9768fa4d551dcb6e17b6b55eb55309695df6",
+  "passed": true,
+  "seed": "INSTRUMENTATION_RESULT: stream=PASS actual APK upgrade seed: encrypted memory and preferences preserved\r\n\r\nINSTRUMENTATION_CODE: -1\r\n",
+  "verify": "INSTRUMENTATION_RESULT: stream=PASS actual APK upgrade verify: encrypted memory and preferences preserved\r\n\r\nINSTRUMENTATION_CODE: -1\r\n"
+}

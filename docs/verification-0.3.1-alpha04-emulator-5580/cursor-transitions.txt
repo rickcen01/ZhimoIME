@@ -1,0 +1,2 @@
+INSTRUMENTATION_RESULT: stream=PASS 15 external cursor transitions
+INSTRUMENTATION_CODE: -1

@@ -1,0 +1,9 @@
+INSTRUMENTATION_RESULT: stream=MEMORY_AUDIT
+ni'hao	你好	dev.zhimo.ime.test	[nihao]	12/1
+zhong'guo	中国	dev.zhimo.ime.test	[zhongguo]	1/0
+shi'jie	世界	dev.zhimo.ime.test	[shijie]	9/0
+xie'xie	谢谢	dev.zhimo.ime.test	[xiexie]	2/0
+bei'jing	北京	dev.zhimo.ime.test	[beijing]	1/0
+ni'hao'shi'jie	你好世界	dev.zhimo.ime.test	[nihaoshijie]	2/1
+
+INSTRUMENTATION_CODE: -1

@@ -1,0 +1,10 @@
+{
+  "cursorTransitions": 15,
+  "serial": "emulator-5580",
+  "engineAssertions": 145,
+  "uiScenarios": 33,
+  "privacyStorageAudit": true,
+  "apk": "ZhimoIME-0.3.1-alpha04.apk",
+  "apkSha256": "b39cfd5911e26a15ee6f1abd86ea9768fa4d551dcb6e17b6b55eb55309695df6",
+  "androidApi": 35
+}
