@@ -1,6 +1,6 @@
 {
-  "apk": "ZhimoIME-0.3.1-alpha04.apk",
-  "sha256": "b39cfd5911e26a15ee6f1abd86ea9768fa4d551dcb6e17b6b55eb55309695df6",
+  "apk": "ZhimoIME-0.4.0-alpha05.apk",
+  "sha256": "c4751a0d5db1f4aa7ae7a4a9ee965cf02da4902088c6257bc710001a96e0ee57",
   "bytes": 37303781,
   "requestedPermissions": [],
   "backupDisabled": true,
@@ -22,12 +22,13 @@
   "nativeSegmentAlignment16KB": true,
   "sdkBeforeApplicationInBoth": true,
   "signerSha256": "7255659277844f8204003c4c479f2d4c1131c969f97191eff61d61445c43dc31",
-  "updater": "ZhimoHotwords-0.3.1-alpha04.apk",
-  "updaterSha256": "5446e007cafdb60e00f18da573ce607f2ea213fd1fe543b84adda2fcc313526c",
+  "updater": "ZhimoHotwords-0.4.0-alpha05.apk",
+  "updaterSha256": "b3424d62cc173abae7be20d989db1e446e6044066c5e23c67a92457813dbba49",
   "updaterPermissions": [
     "android.permission.ACCESS_NETWORK_STATE",
     "android.permission.INTERNET",
     "android.permission.RECEIVE_BOOT_COMPLETED",
+    "android.permission.REQUEST_INSTALL_PACKAGES",
     "dev.zhimo.ime.permission.PUBLISH_HOTWORDS"
   ]
 }

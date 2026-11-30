@@ -2,7 +2,13 @@ package dev.zhimo.ime;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.PendingIntent;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.InputType;
@@ -10,6 +16,9 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 
 public final class MainActivity extends Activity {
+    private static final String UPDATER = "dev.zhimo.hotwords";
+    private Button software;
+    private final SharedPreferences.OnSharedPreferenceChangeListener releaseChanged = (prefs, key) -> showSoftwareVersion();
     private TextView connection, memoryCount;
     private Prefs prefs;
     @Override public void onCreate(Bundle state) {
@@ -18,6 +27,8 @@ public final class MainActivity extends Activity {
         body.addView(Ui.text(this, "ZHIMO  /  知墨", 13, Ui.GREEN, true)); Ui.gap(body, 18);
         body.addView(Ui.text(this, "让表达，\n回到自己手中。", 32, Ui.INK, true)); Ui.gap(body, 12);
         body.addView(Ui.text(this, "离线中文输入 · 本地智能 · 由你掌控的记忆", 14, Ui.MUTED, false)); Ui.gap(body, 24);
+        software = Ui.button(this, "软件更新", false); body.addView(software);
+        software.setOnClickListener(v -> openSoftwareUpdate()); Ui.gap(body, 14);
         LinearLayout privacy = Ui.card(body); privacy.setBackground(Ui.shape(Ui.PALE, 22, this));
         privacy.addView(Ui.text(this, "每一次输入，都在本机处理", 18, Ui.GREEN, true)); Ui.gap(privacy, 9);
         privacy.addView(Ui.text(this, "零联网权限   /   无广告与统计   /   记忆加密保存", 13, Ui.GREEN, false));
@@ -67,11 +78,52 @@ public final class MainActivity extends Activity {
         });
         settings.addView(Ui.text(this, "无待选拼音时，横滑空格可移动光标。长按第一排字母可输入数字。长按个人候选可删除对应记忆。", 12, Ui.MUTED, false));
         Ui.gap(body, 20);
-        TextView about = Ui.text(this, "知墨 0.3.1 · Android 预览版\n开源许可与隐私说明  ↗", 13, Ui.MUTED, false);
+        String version = "";
+        try { version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (PackageManager.NameNotFoundException ignored) { }
+        TextView about = Ui.text(this, "知墨 " + version + " · Android\n开源许可与隐私说明  ↗", 13, Ui.MUTED, false);
         body.addView(about); about.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
         about.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("关于知墨")
-                .setMessage("知墨采用 Apache-2.0 开源许可。中文解码与 GRU 模型来自 Ismantic/Sime；CPU 推理由 Tencent/ncnn 提供（BSD-3-Clause）。\n\n键盘无联网权限。可选的独立更新器仅下载公开热榜，来源可见下载 IP 和时间。键盘不采集逐键日志，不监听剪贴板，不读取联系人。记忆使用 Android Keystore 与 AES-256-GCM 加密，禁用系统备份。\n\n密码、数字、电话、邮箱、网址及声明禁止学习的输入框不会读写记忆。应用未正确标记的敏感文字无法可靠自动识别，可随时开启隐身。\n\n接收已上屏文字的应用仍能处理这些文字。当前版本尚不含语音、手写、大模型续写或跨设备同步。")
+                .setMessage("知墨采用 Apache-2.0 开源许可。中文解码与 GRU 模型来自 Ismantic/Sime；CPU 推理由 Tencent/ncnn 提供（BSD-3-Clause）。\n\n键盘无联网权限。可选的独立更新器下载公开热榜和 GitHub 软件更新，来源可见下载 IP 和时间。键盘不采集逐键日志，不监听剪贴板，不读取联系人。记忆使用 Android Keystore 与 AES-256-GCM 加密，禁用系统备份。\n\n密码、数字、电话、邮箱、网址及声明禁止学习的输入框不会读写记忆。应用未正确标记的敏感文字无法可靠自动识别，可随时开启隐身。\n\n接收已上屏文字的应用仍能处理这些文字。当前版本尚不含语音、手写、大模型续写或跨设备同步。")
                 .setPositiveButton("知道了", null).setNeutralButton("查看许可证", (d, w) -> showNotices()).show());
+    }
+    private void openSoftwareUpdate() {
+        PackageManager pm = getPackageManager();
+        Intent open = new Intent().setClassName(UPDATER, UPDATER + ".SoftwareUpdateActivity");
+        if (pm.checkSignatures(getPackageName(), UPDATER) == PackageManager.SIGNATURE_MATCH) {
+            // Android removes the keyboard's task when its APK is replaced. Keep the
+            // installer in its own task so it can finish updating the second package.
+            PendingIntent origin = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
+                    PendingIntent.FLAG_IMMUTABLE);
+            open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            open.putExtra("origin", origin);
+            try { startActivity(open); return; } catch (ActivityNotFoundException ignored) { }
+        }
+        new AlertDialog.Builder(this).setTitle("安装知墨更新器")
+                .setMessage("请从知墨的 GitHub 发布页安装最新版 ZhimoHotwords。安装后可在这里一键更新输入法。")
+                .setNegativeButton("取消", null).setPositiveButton("打开发布页", (d, w) -> {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/rickcen01/ZhimoIME/releases"))); }
+                    catch (ActivityNotFoundException e) { Toast.makeText(this, "请在浏览器打开 github.com/rickcen01/ZhimoIME/releases", Toast.LENGTH_LONG).show(); }
+                }).show();
+    }
+    private void showSoftwareVersion() {
+        SharedPreferences prefs = getSharedPreferences(SoftwareVersionReceiver.PREFS, 0);
+        long latest = prefs.getLong("code", 0);
+        boolean newer = false;
+        try {
+            PackageInfo ime = getPackageManager().getPackageInfo(getPackageName(), 0);
+            PackageInfo helper = getPackageManager().getPackageInfo(UPDATER, 0);
+            newer = latest > Math.min(SoftwareVersionReceiver.code(ime), SoftwareVersionReceiver.code(helper));
+        } catch (PackageManager.NameNotFoundException ignored) { }
+        software.setText(newer ? "软件更新 · 发现新版 " + prefs.getString("name", "") : "软件更新");
+    }
+    @Override protected void onStart() {
+        super.onStart();
+        getSharedPreferences(SoftwareVersionReceiver.PREFS, 0).registerOnSharedPreferenceChangeListener(releaseChanged);
+    }
+    @Override protected void onStop() {
+        getSharedPreferences(SoftwareVersionReceiver.PREFS, 0).unregisterOnSharedPreferenceChangeListener(releaseChanged);
+        super.onStop();
     }
     private void showNotices() {
         try (java.io.InputStream in = getAssets().open("licenses.txt")) {
@@ -91,6 +143,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onResume() {
         super.onResume();
+        showSoftwareVersion();
         InputMethodManager manager = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         boolean enabled = manager.getEnabledInputMethodList().stream().anyMatch(i -> i.getPackageName().equals(getPackageName()));
         String current = Settings.Secure.getString(getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);

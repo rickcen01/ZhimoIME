@@ -1,0 +1,189 @@
+"""Exercise the real manual update UI and Android installer on a disposable AVD.
+
+Default: use an older client build and a loopback release server to test a corrupt
+download, cancellation and both upgrades before publishing. --live uses GitHub
+with the original HTTPS client. Fixture APKs are never placed in dist/.
+"""
+import argparse
+import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import xml.etree.ElementTree as ET
+
+import build
+from build_config import ROOT, VERSION, VERSION_CODE, APK_NAME, UPDATER_NAME
+
+parser = argparse.ArgumentParser()
+parser.add_argument('--serial', choices=['emulator-5580', 'emulator-5582'], default='emulator-5580')
+parser.add_argument('--live', action='store_true')
+parser.add_argument('--reuse-fixtures', action='store_true', help='use fixtures already built from this exact source')
+args = parser.parse_args()
+adb_bin = Path(r'C:\Users\11\AppData\Local\SGMBuild\adb\platform-tools\adb.exe')
+mode = 'github' if args.live else 'loopback'
+project = build.WORK.parent / 'zhimo-software-qa' / mode
+fixture_dist = project / 'dist'
+pkgs = ['dev.zhimo.ime', 'dev.zhimo.hotwords']
+component = pkgs[0] + '/.MainActivity'
+index = (ROOT / 'updates/android.json').read_bytes()
+published = json.loads(index)
+assert published['versionName'] == VERSION
+port = 18741
+
+def adb(*command, check=True, timeout=90):
+    res = subprocess.run([adb_bin, '-s', args.serial, *map(str, command)], capture_output=True, check=check, timeout=timeout)
+    return res.stdout.decode('utf-8', 'replace')
+
+def fixtures():
+    for name in ['app/src/main', 'updater/src/main', 'third_party/sime/save']:
+        shutil.copytree(ROOT / name, project / name, dirs_exist_ok=True)
+    if not args.live:
+        # Only this unpublished fixture gets a loopback transport. The downloaded
+        # APKs are the actual production binaries, checked and installed by Android.
+        java = project / 'updater/src/main/java/dev/zhimo/hotwords/SoftwareRelease.java'
+        code = java.read_text(encoding='utf-8')
+        code = code.replace('javax.net.ssl.HttpsURLConnection', 'java.net.HttpURLConnection').replace('HttpsURLConnection', 'HttpURLConnection')
+        code = re.sub(r'(String INDEX = )"[^"]+"', rf'\1"http://127.0.0.1:{port}/index.json"', code)
+        code = re.sub(r'(String DOWNLOAD = )"[^"]+"', rf'\1"http://127.0.0.1:{port}/"', code)
+        start = code.index('            if (!"https".equals(url.getProtocol())')
+        end = code.index('                throw new IOException("发布地址无效")', start)
+        java.write_text(code[:start] + '            if (!host.equals("127.0.0.1"))\n' + code[end:], encoding='utf-8')
+        manifest = project / 'updater/src/main/AndroidManifest.xml'
+        manifest.write_text(manifest.read_text(encoding='utf-8').replace('usesCleartextTraffic="false"', 'usesCleartextTraffic="true"'), encoding='utf-8')
+    build.ROOT = project
+    build.VERSION, build.VERSION_CODE = '0.0.0-fixture', str(int(VERSION_CODE) - 1)
+    build.APK_NAME, build.UPDATER_NAME = 'qa-keyboard.apk', 'qa-updater.apk'
+    for flags in [['--skip-native'], ['--updater']]:
+        sys.argv = ['build.py', *flags]
+        build.main()
+
+class Feed(BaseHTTPRequestHandler):
+    corrupt = True
+    def log_message(self, *args):
+        pass
+    def do_GET(self):
+        artifacts = {f'/v{VERSION}/{name}': ROOT / 'dist' / name for name in [APK_NAME, UPDATER_NAME]}
+        if self.path == '/index.json':
+            data = index
+        elif self.path in artifacts:
+            data = artifacts[self.path].read_bytes()
+            if self.path.endswith('/' + APK_NAME) and Feed.corrupt:
+                Feed.corrupt = False
+                data = bytes([data[0] ^ 1]) + data[1:]
+        else:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+def version(pkg):
+    m = re.search(r'versionCode=(\d+)', adb('shell', 'dumpsys', 'package', pkg))
+    return int(m[1]) if m else 0
+
+def view():
+    tmp = '/data/local/tmp/zhimo-software-window.xml'
+    output = adb('shell', 'uiautomator', 'dump', tmp, check=False, timeout=25)
+    if 'dumped to' not in output.lower():
+        return []
+    return list(ET.fromstring(adb('shell', 'cat', tmp)).iter('node'))
+
+def find_node(predicate, timeout=75):
+    end = time.monotonic() + timeout
+    visible = []
+    while time.monotonic() < end:
+        nodes = view()
+        for n in nodes:
+            if predicate(n): return n
+        visible = [n.get('text') for n in nodes if n.get('text')]
+        time.sleep(.3)
+    raise AssertionError('Expected control missing. Visible: ' + repr(visible)[:600])
+
+def label(text):
+    return find_node(lambda n: text in n.get('text', ''))
+
+def auto_switch():
+    return find_node(lambda n: n.get('class') == 'android.widget.Switch' and n.get('text', '').startswith('每天自动检查新版本'))
+
+def tap(node):
+    x1, y1, x2, y2 = map(int, re.findall(r'\d+', node.get('bounds')))
+    adb('shell', 'input', 'tap', str((x1+x2)//2), str((y1+y2)//2))
+
+def installer_button(positive):
+    rid = 'button1' if positive else 'button2'
+    labels = {'update','install','更新','安装'} if positive else {'cancel','取消'}
+    return find_node(lambda n: ('packageinstaller' in n.get('package','').lower() or 'permissioncontroller' in n.get('package','').lower())
+                     and (n.get('resource-id','').endswith('/'+rid) or n.get('text','').lower() in labels))
+
+def latest():
+    end = time.monotonic()+55
+    while time.monotonic()<end:
+        if all(version(pkg)==int(VERSION_CODE) for pkg in pkgs): return
+        time.sleep(.5)
+    raise AssertionError('The two production APKs were not both installed.')
+
+if not args.reuse_fixtures: fixtures()
+server = None
+try:
+    if not args.live:
+        server = ThreadingHTTPServer(('127.0.0.1', 0), Feed)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        adb('reverse', f'tcp:{port}', f'tcp:{server.server_port}')
+    for pkg in pkgs:
+        adb('uninstall', pkg, check=False)
+    for name in ['qa-keyboard.apk','qa-updater.apk']:
+        assert 'Success' in adb('install', fixture_dist / name)
+    assert all(version(p) == int(VERSION_CODE)-1 for p in pkgs)
+    adb('shell', 'am', 'start', '-W', '-n', component)
+    tap(label('软件更新'))
+    label('发现新版')
+    auto = auto_switch()
+    assert auto.get('checked') == 'false'
+    tap(auto)
+    assert auto_switch().get('checked') == 'true'
+    assert 'Running job' in adb('shell', 'cmd', 'jobscheduler', 'run', '-f', pkgs[1], '32')
+    adb('shell', 'input', 'keyevent', '4')
+    adb('shell', 'am', 'start', '-W', '-n', component)
+    tap(label('软件更新 · 发现新版'))
+    label('发现新版')
+    tap(auto_switch())
+    assert auto_switch().get('checked') == 'false'
+    print('PASS optional scheduled check and homepage update badge', flush=True)
+    tap(label('一键更新'))
+    source = find_node(lambda n: n.get('checkable') == 'true' and n.get('package') == 'com.android.settings')
+    if source.get('checked') != 'true': tap(source)
+    adb('shell','input','keyevent','4')
+    if not args.live:
+        label('SHA-256 校验失败')
+        assert all(version(p) < int(VERSION_CODE) for p in pkgs)
+        print('PASS corrupted download rejected', flush=True)
+        tap(label('一键更新'))
+    tap(installer_button(False))
+    label('一键更新')
+    assert version(pkgs[0]) < int(VERSION_CODE)
+    print('PASS system cancellation recovered', flush=True)
+    tap(label('一键更新'))
+    tap(installer_button(True))
+    end = time.monotonic()+50
+    while time.monotonic()<end and version(pkgs[0]) != int(VERSION_CODE): time.sleep(.3)
+    assert version(pkgs[0]) == int(VERSION_CODE)
+    tap(installer_button(True))
+    latest()
+    print('PASS keyboard and updater installed through system confirmation', flush=True)
+    report = {'version':VERSION,'serial':args.serial,'transport':mode,'sourceConsent':True,'scheduledCheckAndBadge':True,
+              'cancelAndRetry':True,'keyboardUpdated':True,'updaterUpdated':True,
+              'sha256':{name:hashlib.sha256((ROOT/'dist'/name).read_bytes()).hexdigest() for name in [APK_NAME,UPDATER_NAME]}}
+    if not args.live: report['corruptDownloadRejected'] = True
+    (ROOT/'docs'/f'software-update-{VERSION}-{args.serial}-{mode}.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+finally:
+    if server:
+        server.shutdown()
+        server.server_close()
+        adb('reverse','--remove',f'tcp:{port}',check=False)

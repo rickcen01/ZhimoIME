@@ -64,10 +64,12 @@ checked_manifest(update_copy)
 update_permissions = subprocess.check_output([str(aapt), 'dump', 'permissions', str(update_copy)], text=True)
 permissions = set(re.findall(r"uses-permission: name='([^']+)'", update_permissions))
 assert permissions == {'android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE',
-                       'android.permission.RECEIVE_BOOT_COMPLETED', 'dev.zhimo.ime.permission.PUBLISH_HOTWORDS'}, update_permissions
+                       'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.REQUEST_INSTALL_PACKAGES',
+                       'dev.zhimo.ime.permission.PUBLISH_HOTWORDS'}, update_permissions
 with zipfile.ZipFile(updater) as archive:
     dex = archive.read('classes.dex')
     assert b'https://solarhell.github.io/hot-search-crawler/latest.json' in dex
+    assert b'https://raw.githubusercontent.com/rickcen01/ZhimoIME/main/updates/android.json' in dex
     assert all(blocked not in dex for blocked in [b'MemoryVault', b'InputConnection', b'ClipboardManager', b'WebView', b'getTextBeforeCursor'])
 assert 'dev.zhimo.ime.permission.PUBLISH_HOTWORDS' in manifest
 jdk = Path(os.environ.get('JAVA_HOME', r'C:\Users\11\AppData\Local\SGMBuild\jdk\jdk-17.0.21.1+2'))

@@ -18,10 +18,10 @@ def adb(*command, check=True):
     print(output, flush=True)
     return output
 
-previous = '0.3.0-alpha03'
+previous = '0.3.1-alpha04'
 old = ROOT.parents[1] / '10_交付' / f'ZhimoIME-{previous}.apk'
 new = ROOT / 'dist' / APK_NAME
-assert hashlib.sha256(old.read_bytes()).hexdigest() == '19a2be8ebe0ca2fe7c82c9c8c03e01bbfa98df64b34efc4f16992b8c4b181e09'
+assert hashlib.sha256(old.read_bytes()).hexdigest() == 'b39cfd5911e26a15ee6f1abd86ea9768fa4d551dcb6e17b6b55eb55309695df6'
 adb('uninstall', 'dev.zhimo.ime', check=False)
 adb('install', old)
 adb('install', '-r', ROOT / 'dist/zhimo-instrumentation.apk')
