@@ -26,6 +26,8 @@
 
 独立更新器实测下载到 18 条公开热词。在模拟器开启飞行模式后，从键盘本地候选上屏，并验证定时刷新。[公开热词实测](live-hotwords-0.6.0-alpha08.json)
 
+公开发布后，在 Android 8 和 15 分别安装 GitHub 原版 0.5.0-alpha07 键盘和更新器，从知墨主页点「软件更新 → 一键更新」。两台设备均从公开更新源下载两个组件，经 Android 安装确认升级至 0.6.0-alpha08。取消后可重试，重新打开更新页可见当前版本和「已是最新版本」。[Android 8 公网实测](software-update-0.6.0-alpha08-emulator-5582-github.json) · [Android 15 公网实测](software-update-0.6.0-alpha08-emulator-5580-github.json)
+
 ## 发布包
 
 键盘主包请求权限为零，没有对外分享剪贴内容的 ContentProvider，生产 DEX 中没有系统剪贴板写入或监听调用。两包签名证书 SHA-256 为 `7255659277844f8204003c4c479f2d4c1131c969f97191eff61d61445c43dc31`。已验证模型摘要及两种架构的 16 KB 对齐。[APK 审计](apk-audit.json)
