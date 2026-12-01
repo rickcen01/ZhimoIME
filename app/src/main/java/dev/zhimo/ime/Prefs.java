@@ -14,6 +14,8 @@ final class Prefs {
     boolean predictions() { return data.getBoolean("predictions", true); }
     boolean hotwords() { return data.getBoolean("hotwords", true); }
     boolean english() { return data.getBoolean("english", false); }
+    String hand() { return data.getString("hand", "full"); }
+    void hand(String value) { data.edit().putString("hand", value).apply(); }
     int height() { return Math.max(40, Math.min(64, data.getInt("height", 51))); }
     void height(int value) { data.edit().putInt("height", Math.max(40, Math.min(64, value))).apply(); }
     void put(String key, boolean value) { data.edit().putBoolean(key, value).apply(); }

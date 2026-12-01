@@ -60,7 +60,13 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 click("撤销选词"); waitText(101, "nihoa"); check(true, "focused undo regression");
                 report.putString("stream", "PASS focused undo regression\n"); finish(-1, report); return;
             }
-            focus(101); type("nihao"); waitNode("你好，候选"); capture("keyboard-pinyin");
+            focus(101);
+            int idleKeyTop = bounds("q").top;
+            int idleToolbarCenter = bounds("知墨").centerY();
+            type("nihao"); waitNode("你好，候选"); capture("keyboard-pinyin");
+            check(bounds("q").top == idleKeyTop, "composition does not move the QWERTY key row");
+            check(Math.abs(bounds("键盘工具").centerY() - idleToolbarCenter) <= 1,
+                    "candidate toolbar keeps its vertical position when composition starts");
             key(KeyEvent.KEYCODE_SPACE); waitText(101, "你好"); check(text(101).equals("你好"), "full pinyin commits Chinese");
             type("zhongguo"); key(KeyEvent.KEYCODE_SPACE); waitText(101, "你好中国");
             check(text(101).equals("你好中国"), "rapid space uses current candidate");
@@ -87,10 +93,17 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             check(hint.get().equals("搜索动作已收到"), "enter dispatches search action");
             focus(106); click("1"); click("2"); click("3");
             check(text(106).equals("123"), "numeric keypad commits numbers");
-            focus(102); click("26 → 9"); click("mno"); click("ghi"); click("ghi"); click("abc"); click("mno");
+            focus(102); switchLayout("26 → 9");
+            check(Math.abs(bounds("abc").centerX() - bounds("jkl").centerX()) <= 1
+                    && Math.abs(bounds("jkl").centerX() - bounds("tuv").centerX()) <= 1,
+                    "T9 centre column is vertically aligned");
+            check(Math.abs(bounds("def").centerX() - bounds("mno").centerX()) <= 1
+                    && Math.abs(bounds("mno").centerX() - bounds("wxyz").centerX()) <= 1,
+                    "T9 right letter column is vertically aligned");
+            click("mno"); click("ghi"); click("ghi"); click("abc"); click("mno");
             waitNode("你好，个人记忆"); capture("keyboard-t9"); click("空格或选择首候选"); waitText(102, "谢谢你好");
             check(text(102).equals("谢谢你好"), "T9 touchscreen sequence commits Chinese");
-            click("9 → 26"); click("隐身"); waitNode("隐身 ✓"); type("ceshi"); key(KeyEvent.KEYCODE_SPACE); waitText(102, "谢谢你好测试");
+            switchLayout("9 → 26"); click("隐身"); waitNode("隐身 ✓"); type("ceshi"); key(KeyEvent.KEYCODE_SPACE); waitText(102, "谢谢你好测试");
             check(text(102).equals("谢谢你好测试"), "manual incognito keeps typing usable"); click("隐身 ✓");
             click("符"); click("😊"); waitText(102, "谢谢你好测试😊");
             click("删除"); waitText(102, "谢谢你好测试");
@@ -100,7 +113,9 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             check(text(101).equals("你好"), "expanded correction candidate consumes transposed input");
             click("撤销选词"); waitText(101, "nihoa"); waitNode("你好，纠错候选");
             check(text(101).equals("nihoa"), "undo restores original mistyped composition"); click("清空拼音"); waitText(101, "");
-            type("nihap"); waitNode("你好，纠错候选"); longClick("你好，纠错候选"); waitGone("你好，纠错候选");
+            type("nihap"); waitNode("你好，纠错候选"); longClick("你好，纠错候选"); waitNode("隐藏这条纠错");
+            check(text(101).equals("nihap"), "long press opens actions without committing the candidate");
+            click("隐藏这条纠错"); waitGone("你好，纠错候选");
             check(find("你好，纠错候选") == null, "long press rejects one correction without committing it");
             click("原样上屏"); waitText(101, "nihap"); check(text(101).equals("nihap"), "literal key commits original letters");
             reset(101); type("nihaoshijie"); click("展开候选"); click("你好，候选"); waitText(101, "你好shijie");
@@ -108,7 +123,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             check(text(101).equals("你好世界"), "partial candidate selection preserves remaining pinyin");
             reset(101); type("nihaoshijie"); waitNode("你好世界，个人记忆"); key(KeyEvent.KEYCODE_SPACE); waitText(101, "你好世界");
             check(text(101).equals("你好世界"), "assembled phrase is recalled as local memory");
-            reset(101); click("26 → 9"); type("9426"); click("拼音 xi"); waitNode("西安，候选");
+            reset(101); switchLayout("26 → 9"); type("9426"); click("拼音 xi"); waitNode("西安，候选");
             click("撤销音节"); waitNode("拼音 xian"); click("拼音 xi");
             capture("keyboard-t9-locked"); click("西安，候选"); waitText(101, "西安");
             check(text(101).equals("西安"), "T9 syllable choice and unlock resolve xian ambiguity");
@@ -121,7 +136,16 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             prediction.performAction(AccessibilityNodeInfo.ACTION_CLICK); waitText(101, "你好" + predicted);
             check(text(101).equals("你好" + predicted), "session next-word prediction commits without raw input");
             focus(102); check(description("，联想") == null, "focus change clears previous session predictions");
-            click("9 → 26"); reset(101); click("中/En");
+            switchLayout("9 → 26"); reset(101);
+            int defaultLeft = bounds("q").left;
+            click("工具"); click("右手键盘");
+            check(bounds("q").left > defaultLeft, "right-hand layout shifts keys toward the right");
+            click("工具"); click("双手键盘");
+            check(bounds("q").left == defaultLeft, "full-width layout restores the original key position");
+            click("，"); waitText(101, "，");
+            longClick("，"); waitText(101, "，。");
+            check(text(101).equals("，。"), "comma tap and period long press remain reachable");
+            reset(101); click("中/En");
             longClick("q"); waitText(101, "1"); check(text(101).equals("1"), "long-press top-row letter enters digit");
             reset(101); type("abcdef"); waitText(101, "abcdef");
             android.graphics.Rect space = new android.graphics.Rect(); waitNode("空格或选择首候选").getBoundsInScreen(space);
@@ -135,7 +159,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             check(text(103).equals("ab!"), "password symbol panel enters ASCII punctuation");
             focus(101); click("En/中");
             reset(101); type("xi'an"); waitNode("西安，候选"); click("西安，候选"); waitText(101, "西安");
-            reset(101); type("xi'an"); waitNode("西安，个人记忆"); longClick("西安，个人记忆"); waitNode("西安，候选");
+            reset(101); type("xi'an"); waitNode("西安，个人记忆"); longClick("西安，个人记忆"); click("删除个人记忆"); waitNode("西安，候选");
             check(find("西安，个人记忆") == null, "long-press personal candidate forgets preference"); click("清空拼音");
             click("知墨"); waitNode("开始使用"); capture("home");
             // MainActivity's public entry is exercised; no test-only API is added to production.
@@ -153,6 +177,15 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             capture("qa-failure"); report.putString("stream", "FAIL " + error + "\nPassed: " + String.join(", ", passed) + "\n" + dump()); finish(1, report);
         }
     }
+    private android.graphics.Rect bounds(String label) {
+        android.graphics.Rect result = new android.graphics.Rect();
+        waitNode(label).getBoundsInScreen(result);
+        return result;
+    }
+    private void switchLayout(String label) {
+        if (find(label) == null) click("键盘工具");
+        click(label);
+    }
     private void focus(int id) {
         waitForIdleSync();
         for (int attempt = 0; attempt < 40; attempt++) {
@@ -161,7 +194,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 ((InputMethodManager) editor.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(field, InputMethodManager.SHOW_IMPLICIT);
             });
             SystemClock.sleep(160);
-            if (find("知墨") != null) return;
+            if (find("知墨") != null || find("键盘工具") != null) return;
         }
         throw new AssertionError("Keyboard did not open for field " + id);
     }

@@ -80,6 +80,22 @@ public final class CoreTests {
         check(Personalizer.rank(Arrays.asList(new Candidate("你好", "ni'hao", 5)), feedback, "nihap", false, "work.app", 2000).size() == 1, "uncorrected base candidates survive");
         check(Personalizer.rank(Collections.emptyList(), feedback, "nihap", false, "work.app", 2000).isEmpty(), "a rejected entry never becomes a positive memory");
         check(MemoryCodes.canonical("mz", new Candidate("墨字", "mo'zi", 2).trending()).equals("mo'zi"), "hotword shortcuts learn the full reading");
+        check(CandidateGridLayout.columns(285) == 2, "single hand uses two candidate columns");
+        check(CandidateGridLayout.columns(350) == 3, "compact portrait uses three candidate columns");
+        check(CandidateGridLayout.columns(400) == 4, "large portrait uses four candidate columns");
+        check(CandidateGridLayout.span(400, 4, 90) == 1, "short candidate fits one cell");
+        check(CandidateGridLayout.span(400, 4, 170) == 2, "medium candidate spans two cells");
+        check(CandidateGridLayout.span(280, 2, 350) == 2, "long candidate uses full row without expanding grid width");
+        T9Composer stableRail = new T9Composer();
+        List<String> beforeDecode = stableRail.options("9426", Collections.emptyList());
+        check(beforeDecode.contains("xi") && beforeDecode.contains("xian"), "ambiguous digits expose both syllables");
+        List<Candidate> afterDecode = List.of(new Candidate("西安", "xi'an", 4));
+        check(stableRail.options("9426", afterDecode).equals(beforeDecode), "async decode cannot reorder visible syllable targets");
+        check(stableRail.choose("xi", "9426") && stableRail.options("9426", afterDecode).contains("an"), "locking a syllable starts a new rail order for remaining digits");
+        check(stableRail.options("942", Collections.emptyList()).stream().noneMatch("an"::equals), "changes to digits invalidate old syllable options");
+        stableRail.clear();
+        check(stableRail.options("9426", afterDecode).get(0).equals("xi"), "new composition can use a fresh ranked suggestion");
+
         T9Composer t9 = new T9Composer();
         check(t9.options("64426", Collections.emptyList()).contains("ni"), "T9 exposes valid first syllables");
         check(t9.choose("ni", "64426") && t9.consumed() == 2, "T9 confirms a syllable without losing digits");
