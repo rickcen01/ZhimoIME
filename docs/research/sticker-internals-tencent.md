@@ -14,6 +14,17 @@
 
 **知墨能收到什么。** 核对腾讯发布的 Android OpenSDK 6.8.40 公开 API，`WXEmojiObject` 接受调用方提供的素材字节或路径，`WXSceneFavorite` 是把调用方的消息发往微信「收藏」的目标场景。公开索引中未找到普通应用订阅个人「添加到表情」或读取个人表情列表及原件的接口。[腾讯发布的 SDK](https://central.sonatype.com/artifact/com.tencent.mm.opensdk/wechat-sdk-android/6.8.40) · [该版本完整 API 文档包](https://repo.maven.apache.org/maven2/com/tencent/mm/opensdk/wechat-sdk-android/6.8.40/wechat-sdk-android-6.8.40-javadoc.jar)
 
+### 安卓用户和开发者实际记录的目录
+
+| 版本或记录时间 | 教程中的位置 | 作者验证到了哪一步 |
+| --- | --- | --- |
+| 微信 5.0.1，2013 年 | `/sdcard/Tencent/MicroMsg/<账号目录>/emoji/` | 作者在 SD 卡的这个目录找到可用文件管理器查看的表情动画。没有记录聊天长按添加前后的文件差异。[原作者的备份记录](https://apk.tw/thread-362370-1-1.html) |
+| 微信 6.3.5，2015 年 | `MicroMsg/<账号目录>/emoji/` | 作者识别出了目录中的无后缀图片，在微信内从相册手动添加数张收藏表情后又复制、比较了一次目录，没有发现新增图片。测试入口是相册，未测长按聊天里的动图。[cphilo 的前后对照](https://v2ex.com/t/230682) |
+| 安卓清理工具，2020 年 | `/sdcard/Android/data/com.tencent.mm/MicroMsg/<账号目录>/emoji/` | 这个版本的源码在该树查找表情，并单独处理面板和封面文件。工具没有标出被测微信版本。[固定提交中的目录定义](https://github.com/balgron/android-module-wechat-clean/blob/887e241d6bb37ad4d4c08087d4065ae9e163bc7a/sdk/src/main/java/com/ms/module/impl/wechat/clear/WeChatClearCoreUtils.java#L226-L258) |
+| 2025 年 4 月的安卓实机记录 | `/data/data/com.tencent.mm/MicroMsg/<账号目录>/emoji/` | arctan01 在视频简介中把它列为微信私有表情目录，并将所见文件标为已加密。公开简介未标注微信版本，也未核对添加动作和新增文件是否一一对应。[作者的存储位置记录](https://www.bilibili.com/video/BV1XERRYDEg4/) |
+
+文件格式也影响“拿到原 GIF”的判断。安卓工具作者在版本说明中记录了微信的 `wxgf` 动画，需要解码后重新编码才能导出 GIF。这样的 GIF 可以播放，但无法据此保证字节与发件人的原文件一致。[作者的格式处理记录](https://github.com/zsyo/WXCacheViewer/releases/tag/v0.3.0)
+
 ## 手机 QQ
 
 早期手机 QQ 的作者实操图解展示了完整的操作。用户从聊天中选定图片添加，再打开聊天表情面板的收藏分组，就能找到刚才的图并再次选用。腾讯的 QQ 会员页面还说明，这个列表有账号容量规则，会员到期后超出普通额度的条目会冻结，续费后可以恢复。由此可以区分「当前账号能选哪些表情」和「文件里有哪些帧」。该页面未公开添加时先上传还是先写本地，也未承诺不同设备拿到的文件逐字节一致。[手机 QQ 原创操作记录（旧版界面）](https://jingyan.baidu.com/article/a681b0de5244d43b184346fa.html) · [腾讯 QQ 会员「表情漫游」](https://vip.qq.com/freedom/freedom_face_move.html)
