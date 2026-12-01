@@ -95,7 +95,19 @@ for setup, mode in [('auto-setup', 'auto-clip'), ('auto-setup-clear', 'auto-clea
     result[mode] = int(count[1]); print(mode, count[0], flush=True)
 adb('shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', 'auto-reset',
     'dev.zhimo.ime.test/dev.zhimo.ime.SmokeInstrumentation')
+daily = adb('shell','am','instrument','-w','-r','-e','mode','daily-defaults',
+            'dev.zhimo.ime.test/dev.zhimo.ime.SmokeInstrumentation')
+assert 'PASS defaults ready' in daily
+daily = adb('shell','am','instrument','-w','-r','-e','mode','daily-keys',
+            'dev.zhimo.ime.test/dev.zhimo.ime.UiSmokeInstrumentation')
+(REPORT/'daily-keys.txt').write_text(daily,encoding='utf8')
+assert 'PASS 8 daily keyboard scenarios' in daily and 'INSTRUMENTATION_CODE: -1' in daily, daily
+result['dailyKeyboardScenarios'] = 8
 if args.serial == 'emulator-5580':
+    keypad = subprocess.check_output([ADB, '-s', args.serial, 'exec-out', 'cat',
+        '/sdcard/Android/data/dev.zhimo.ime.test/files/daily-number-pad.png'], timeout=15)
+    assert keypad.startswith(b'\x89PNG')
+    (screenshots/'number-pad-alpha12.png').write_bytes(keypad)
     names = ['editor', 'tools', 'settings', 'resize', 'emoji', 'symbols', 'iflytek-composing', 'symbol-library'] + [
         'profile-' + profile for profile in ['zhimo', 'iflytek', 'sogou', 'wetype', 'gboard', 'swiftkey']]
     for name in names:

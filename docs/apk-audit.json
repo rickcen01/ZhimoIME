@@ -1,7 +1,7 @@
 {
-  "apk": "ZhimoIME-0.8.0-alpha11.apk",
-  "sha256": "5a619e5961dc94d573edaee41dc610bcbe769c3c5064638f442cb5f1a75af78a",
-  "bytes": 37387646,
+  "apk": "ZhimoIME-0.9.0-alpha12.apk",
+  "sha256": "7ff8c63043ede25aa8c7cbeed5ccf76f3a1e387c0bedc94f852a9edd1e3ef824",
+  "bytes": 37404030,
   "requestedPermissions": [
     "android.permission.ACCESS_NETWORK_STATE",
     "android.permission.INTERNET",
@@ -9,8 +9,14 @@
     "android.permission.REQUEST_INSTALL_PACKAGES"
   ],
   "backupDisabled": true,
-  "clipboardAutoCaptureDefault": false,
-  "keyboardContentProviders": [],
+  "clipboardAutoCaptureDefault": true,
+  "clipboardClearAfterSaveDefault": true,
+  "clipboardSensitiveCaptureDefault": true,
+  "mediaProvider": {
+    "authority": "dev.zhimo.ime.media",
+    "exported": false,
+    "individualReadGrants": true
+  },
   "abis": [
     "arm64-v8a",
     "x86_64"
@@ -27,8 +33,5 @@
   "testCodeExcluded": true,
   "zipAlignment16KB": true,
   "nativeSegmentAlignment16KB": true,
-  "signerSha256": "7255659277844f8204003c4c479f2d4c1131c969f97191eff61d61445c43dc31",
-  "updater": "ZhimoHotwords-0.8.0-alpha11.apk",
-  "updaterSha256": "7b3f7441e26219fe8e1ac5f09e71f008d1534846c26265e5f42b694b7f5e79e3",
-  "updaterPermissions": []
+  "signerSha256": "7255659277844f8204003c4c479f2d4c1131c969f97191eff61d61445c43dc31"
 }

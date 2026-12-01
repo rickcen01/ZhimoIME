@@ -1,0 +1,5 @@
+INSTRUMENTATION_STATUS: stream=PASS MIME-matching external editor receives byte-identical animated GIF through a temporary grant
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=PASS 1 media scenarios
+INSTRUMENTATION_CODE: -1

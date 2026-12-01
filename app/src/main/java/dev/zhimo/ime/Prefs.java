@@ -13,8 +13,9 @@ final class Prefs {
     boolean sound() { return data.getBoolean("keySound", false); }
     int feedbackStyle() { return Math.max(0, Math.min(2, data.getInt("feedbackStyle", 1))); }
     int soundVolume() { return Math.max(0, Math.min(100, data.getInt("soundVolume", 35))); }
-    boolean autoClip() { return data.getBoolean("autoClip", false); }
-    boolean clearSystemClip() { return data.getBoolean("clearSystemClip", false); }
+    boolean autoClip() { return data.getBoolean("autoClip", true); }
+    boolean clearSystemClip() { return data.getBoolean("clearSystemClip", true); }
+    boolean sensitiveClips() { return data.getBoolean("sensitiveClips", true); }
     boolean preview() { return data.getBoolean("pressPreview", true); }
     boolean flick() { return data.getBoolean("flickAlternate", true); }
     int holdMillis() { return data.getInt("holdMillis", android.view.ViewConfiguration.getLongPressTimeout()); }
@@ -34,7 +35,7 @@ final class Prefs {
     int keySize() { return Math.max(18, Math.min(26, data.getInt(profile().setting("keySize"), profile().keySize))); }
     boolean candidateToolsLeft() {
         KeyboardProfile current = profile();
-        return data.getBoolean(current.setting("candidateToolsLeft"), current != KeyboardProfile.IFLYTEK);
+        return data.getBoolean(current.setting("candidateToolsLeft"), false);
     }
     int candidateSize() { return Math.max(16, Math.min(24, data.getInt(profile().setting("candidateSize"), profile().candidateSize))); }
     String font() { return data.getString(profile().setting("font"), profile().font); }

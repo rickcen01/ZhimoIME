@@ -305,7 +305,7 @@ final class KeyboardView extends LinearLayout {
         if (phone || date) {
             String extra = phone ? "*" : "-";
             row(new String[]{"⌄","0",extra,enterLabel}, new String[]{"HIDE","0",extra,"ENTER"}, null);
-        } else row(new String[]{"⌄","0",enterLabel}, new String[]{"HIDE","0","ENTER"}, new float[]{1,2,1});
+        } else row(new String[]{"⌄","0",enterLabel}, new String[]{"HIDE","0","ENTER"}, new float[]{1,1,2});
     }
     private static int mix(int a, int b, float amount) {
         return Color.rgb(Math.round(Color.red(a) * (1 - amount) + Color.red(b) * amount),
@@ -338,6 +338,7 @@ final class KeyboardView extends LinearLayout {
             else if (action.startsWith("PROFILE:")) { closePanel(); prefs.applyProfile(KeyboardProfile.from(action.substring(8))); }
             else if (action.equals("EDIT")) showPanel("edit");
             else if (action.equals("EMOJI")) showPanel("emoji");
+            else if (action.equals("STICKERS")) showPanel("stickers");
             else if (action.equals("PANEL_BACK")) closePanel();
             else if (action.equals("RESIZE")) showPanel("resize");
             else if (action.startsWith("HAND:")) { prefs.hand(action.substring(5)); closePanel(); applyKeyboardPadding(); }
@@ -490,12 +491,12 @@ final class KeyboardView extends LinearLayout {
         if (numeric) {
             numericKeys(enterLabel);
         } else if (mode.equals("number")) {
-            row(new String[]{"1","2","3","⌫"}, new String[]{"1","2","3","BACKSPACE"}, null);
-            row(new String[]{"4","5","6","-"}, new String[]{"4","5","6","-"}, null);
-            row(new String[]{"7","8","9","."}, new String[]{"7","8","9","."}, null);
-            if (!numeric && profile != KeyboardProfile.ZHIMO)
-                row(new String[]{"返回","符","0","空格",enterLabel}, new String[]{"BACK_MODE","SYMBOL","0","SPACE","ENTER"}, new float[]{1,1,1,1.7f,1.3f});
-            else row(new String[]{"返回","0","空格",enterLabel}, new String[]{"BACK_MODE","0","SPACE","ENTER"}, null);
+            // One shared set of column widths keeps zero below five in every preset.
+            float[] pad = {.78f, 1.12f, 1.12f, 1.12f, .9f};
+            row(new String[]{"+","1","2","3","⌫"}, new String[]{"+","1","2","3","BACKSPACE"}, pad);
+            row(new String[]{"-","4","5","6","符"}, new String[]{"-","4","5","6","SYMBOL"}, pad);
+            row(new String[]{"/","7","8","9","空格"}, new String[]{"/","7","8","9","SPACE"}, pad);
+            row(new String[]{"返回",",","0",".",enterLabel}, new String[]{"BACK_MODE",",","0",".","ENTER"}, pad);
         } else if (mode.equals("symbol")) {
             symbolKeys(ascii, enterLabel);
         } else if (chinese && t9) {
@@ -568,7 +569,11 @@ final class KeyboardView extends LinearLayout {
         privacy.setTextColor(privateMode ? accent : ink); privacy.setContentDescription(privacy.getText());
         privateBadge.setVisibility(privateMode ? VISIBLE : GONE);
         literal.setVisibility(composing ? VISIBLE : GONE);
-        clear.setVisibility(composing ? VISIBLE : GONE);
+        boolean predicting = !composing && !candidates.isEmpty();
+        clear.setText(predicting ? "×" : "清空");
+        clear.setContentDescription(predicting ? "关闭联想" : "清空拼音");
+        clear.setOnClickListener(v -> { feedback.play(""); actions.key(predicting ? "DISMISS_PREDICTIONS" : "CLEAR"); });
+        clear.setVisibility(composing || predicting ? VISIBLE : GONE);
         undo.setVisibility(canUndo ? VISIBLE : GONE);
         // Reserve the same height from the idle Chinese layout through composing
         // and undo, so the editor viewport doesn't jump at the first/last key.
@@ -577,7 +582,8 @@ final class KeyboardView extends LinearLayout {
         boolean reportStatus = !composing && !privateMode && candidates.isEmpty() && !label.isEmpty();
         idleStatus.setText(reportStatus ? label : ""); idleStatus.setVisibility(reportStatus ? VISIBLE : GONE);
         privacy.setSelected(privateMode);
-        toolbarClip.setEnabled(!privateMode); toolbarClip.setAlpha(privateMode ? .4f : 1f);
+        boolean clipActive = !prefs.incognito() && (!sensitiveField || prefs.sensitiveClips());
+        toolbarClip.setEnabled(clipActive); toolbarClip.setAlpha(clipActive ? 1f : .4f);
         renderSyllables(syllables, prefix);
         boolean hasChoices = composing || !candidates.isEmpty();
         toolbar.setVisibility(hasChoices ? GONE : VISIBLE);
@@ -774,6 +780,7 @@ final class KeyboardView extends LinearLayout {
         if (action.equals("ENTER")) { enterKey = (KeyButton)button; updateEnterKey(false, false); }
         if (action.length() > 1 && !action.matches("[2-9]")) button.setTextSize(14);
         if (action.matches("[a-z]")) button.setTextSize(letterSize);
+        if (action.matches("[0-9]") && (numericField || mode.startsWith("number"))) button.setTextSize(letterSize + 4);
     }
     private void updateEnterKey(boolean composing, boolean digits) {
         if (enterKey == null) return;
@@ -855,7 +862,7 @@ final class KeyboardView extends LinearLayout {
         LinearLayout heading = new LinearLayout(getContext()); heading.setGravity(Gravity.CENTER_VERTICAL);
         heading.addView(small("返回", "PANEL_BACK"), new LayoutParams(Ui.dp(getContext(), 56), -1));
         String title = name.equals("tools") ? "键盘工具" : name.equals("edit") ? "文本编辑" : name.equals("emoji") ? "表情"
-                : name.equals("profiles") ? "输入习惯" : name.equals("clipboard") ? "私人剪贴板" : "键盘调整";
+                : name.equals("stickers") ? "我的表情包" : name.equals("profiles") ? "输入习惯" : name.equals("clipboard") ? "私人剪贴板" : "键盘调整";
         TextView text = Ui.text(getContext(), title, 14, ink, true);
         heading.addView(text, new LayoutParams(0, -2, 1));
         utilityPanel.addView(heading, new LayoutParams(-1, Ui.dp(getContext(), 38)));
@@ -882,7 +889,14 @@ final class KeyboardView extends LinearLayout {
             panelRow(new String[]{"行首", "↑", "行尾"}, new String[]{"CURSOR_HOME", "CURSOR_UP", "CURSOR_END"});
             panelRow(new String[]{"←", "↓", "→", "⌫"},
                     new String[]{"CURSOR_LEFT", "CURSOR_DOWN", "CURSOR_RIGHT", "BACKSPACE"});
+        } else if (name.equals("stickers")) {
+            heading.addView(small("添加 / 管理", "STICKER_MANAGE"), new LayoutParams(Ui.dp(getContext(), 88), -1));
+            StickerGrid grid = new StickerGrid(getContext(), item -> actions.key("STICKER_SEND:" + item.id),
+                    item -> actions.key("STICKER_SHARE:" + item.id));
+            utilityPanel.addView(grid, new LayoutParams(-1, 0, 1));
+            grid.reload(n -> text.setText(n == 0 ? "从右侧添加表情" : n < 0 ? "暂时无法打开" : "我的表情包"));
         } else if (name.equals("emoji")) {
+            heading.addView(small("表情包", "STICKERS"), new LayoutParams(Ui.dp(getContext(), 64), -1));
             String[] categories = {"笑脸", "手势", "生活"};
             for (int i = 0; i < categories.length; i++) {
                 Button tab = small(categories[i], "EMOJI_PAGE:" + i);
@@ -939,7 +953,7 @@ final class KeyboardView extends LinearLayout {
                 int image = toolIcon(commands[i]);
                 if (image != 0) { ((KeyButton)button).tile = true; icon(button, image); button.setTextSize(12); }
             }
-            if (privateDisplay && (commands[i].equals("MEMORY") || commands[i].startsWith("CLIP_"))
+            if (privateDisplay && commands[i].equals("MEMORY") || commands[i].startsWith("CLIP_") && (prefs.incognito() || sensitiveField && !prefs.sensitiveClips())
                     || sensitiveField && commands[i].equals("EDIT_SELECT_ALL")) { button.setEnabled(false); button.setAlpha(.45f); }
             if (panel.equals("emoji")) button.setTextSize(24);
             if (commands[i].equals("PROFILE:" + profile.id)) { button.setText(labels[i] + " ✓"); button.setTextColor(accent); button.setSelected(true); }

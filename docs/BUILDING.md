@@ -1,6 +1,6 @@
 # 从源码构建知墨安卓版
 
-以下是生成 `0.8.0-alpha11` 发布包所用的 Windows 构建路径。源码包含词典、GRU 权重、热词读音表和原生依赖。准备好开发工具后，编译时可以断网。[构建脚本](../tools/build.py) · [固定依赖](../third_party/README.md)
+以下是生成 `0.9.0-alpha12` 发布包所用的 Windows 构建路径。源码包含词典、GRU 权重、热词读音表和原生依赖。准备好开发工具后，编译时可以断网。[构建脚本](../tools/build.py) · [固定依赖](../third_party/README.md)
 
 ## 取得对应版本
 
@@ -9,7 +9,7 @@
 ```powershell
 git clone https://github.com/rickcen01/ZhimoIME.git
 cd ZhimoIME
-git switch --detach v0.8.0-alpha11
+git switch --detach v0.9.0-alpha12
 ```
 
 ## 准备工具
@@ -34,36 +34,44 @@ python -m pip install --target "$env:ZHIMO_TOOLCHAIN\python" -r tools/requiremen
 python tools/bootstrap_native.py
 ```
 
-## 编译知墨与本次旧版迁移包
+## 编译知墨
 
 在仓库根目录依次执行。第一次构建主包时会从 C++ 源码编译两种 ABI。后续只改 Java 且已保留同一版原生库时，可以对主包使用 `--skip-native`。
 
 ```powershell
 python tools/test_core.py
 python tools/build.py
-python tools/build.py --updater
 python tools/audit_apk.py
 ```
 
 | 产物 | 如何确认 |
 |---|---|
-| `dist/ZhimoIME-0.8.0-alpha11.apk` | 输入法主包，含两种架构的 `libzhimo.so`、词典和模型。审计列出内置下载与安装更新的四项权限。 |
-| `dist/ZhimoHotwords-0.8.0-alpha11.apk` | 仅供 alpha10 旧客户端完成最后一次迁移。无请求权限，日常安装只选 ZhimoIME。 |
+| `dist/ZhimoIME-0.9.0-alpha12.apk` | 输入法主包，含两种架构的 `libzhimo.so`、词典和模型。审计列出内置下载与安装更新的四项权限。 |
 | `dist/*.apk.sha256`、`docs/apk-audit.json` | 记录这次构建的摘要与权限。`tools/test_core.py` 另会写入该版本的核心测试记录。 |
 
-最初验证这份指南时，从 `v0.4.0-alpha05` 的干净源码和空构建目录开始，使用预先装好的上述工具，重新编译了 ARM64 和 x86_64 原生库。本次 0.8.0-alpha11 复用同一版原生引擎，重新构建安卓界面，通过 89 项核心断言及两包审计。
+最初验证这份指南时，从 `v0.4.0-alpha05` 的干净源码和空构建目录开始，使用预先装好的上述工具，重新编译了 ARM64 和 x86_64 原生库。本次 0.9.0-alpha12 复用相同的原生库，重新构建主 APK，运行核心断言与主包审计。
 
 第一次在新的 `ZHIMO_WORK` 目录运行时，脚本会生成自己的开发签名，两个模块共用它。公开发行包使用维护者的密钥，Android 要求覆盖升级的签名匹配。验证自编译包可使用一台空白模拟器，以保留手机上公开版的本地词库。[公开版审计](apk-audit.json) · [Android 应用签名](https://developer.android.com/studio/publish/app-signing)
 
 ## 阅读构建链路
 
 1. 原生部分通过 CMake 把 Sime、ncnn 的 CPU 算子和知墨的 JNI 接口编入 `libzhimo.so`。[CMake 配置](../app/src/main/cpp/CMakeLists.txt)
-2. Python 脚本依次调用 Android 的资源、Java 和 DEX 工具，装入模型，对齐 APK 并签名。两个应用各有自己的清单和包名。[打包入口](../tools/build.py) · [键盘清单](../app/src/main/AndroidManifest.xml) · [迁移包清单](../updater/src/main/AndroidManifest.xml)
+2. Python 脚本依次调用 Android 的资源、Java 和 DEX 工具，装入模型，对齐 APK 并签名。当前只发行输入法主包，内置热词和软件更新。[打包入口](../tools/build.py) · [键盘清单](../app/src/main/AndroidManifest.xml)
 3. 想跟踪输入交互或覆盖升级，可从测试记录里的具体场景进入。仓库中的模拟器脚本使用维护环境的 ADB、AVD 和既有版本 APK，执行时会重置专用模拟器上的测试数据。[验证记录](VERIFICATION.md) · [界面测试](../tools/ui_smoke.py) · [软件更新测试](../tools/test_software_update.py)
 
-工程也保留 Gradle 8.9 和 Android Studio 配置，方便导入源码、跳转符号和调试。Gradle 路径的 CMake 版本在模块配置中单独固定为 3.31.6，其调试构建入口为 `.\gradlew.bat :app:assembleDebug`。如需本版旧客户端迁移包，使用 `.\gradlew.bat -PincludeLegacyUpdater=true :updater:assembleDebug`。上面的 Python 路径用于本版发行构建。[Gradle Wrapper 配置](../gradle/wrapper/gradle-wrapper.properties) · [输入法模块](../app/build.gradle.kts) · [更新器模块](../updater/build.gradle.kts)
+工程也保留 Gradle 8.9 和 Android Studio 配置，方便导入源码、跳转符号和调试。Gradle 路径的 CMake 版本在模块配置中单独固定为 3.31.6，其调试构建入口为 `.\gradlew.bat :app:assembleDebug`。维护已归档的 alpha11 旧客户端迁移工程时可使用 `.\gradlew.bat -PincludeLegacyUpdater=true :updater:assembleDebug`。上面的 Python 路径用于本版发行构建。[Gradle Wrapper 配置](../gradle/wrapper/gradle-wrapper.properties) · [输入法模块](../app/build.gradle.kts) · [更新器模块](../updater/build.gradle.kts)
 
-本版另有两项界面检测。候选录屏比较使用 Python 的 OpenCV 和 NumPy，测试两份发行包时选同一台已启动的专用 API 35 模拟器。符号视口测试会记录并恢复该模拟器的显示尺寸、旋转与深色模式。
+在两台专用模拟器完成启动后可运行以下命令，验证跨设备表情包迁移、输入和剪贴默认行为。
+
+```powershell
+python tools/build.py --skip-native --test-apk
+python tools/ui_smoke.py --serial emulator-5580
+python tools/ui_smoke.py --serial emulator-5582
+python tools/test_sticker_transfer.py
+python tools/test_upgrade.py
+```
+
+以往版本还提供以下两项界面检测。候选录屏比较使用 Python 的 OpenCV 和 NumPy，测试两份发行包时选同一台已启动的专用 API 35 模拟器。符号视口测试会记录并恢复该模拟器的显示尺寸、旋转与深色模式。
 
 ```powershell
 python tools/test_candidate_frames.py --after-pick --apk dist/ZhimoIME-0.7.1-alpha10.apk --output docs/pick-frames-0.7.1-alpha10.json

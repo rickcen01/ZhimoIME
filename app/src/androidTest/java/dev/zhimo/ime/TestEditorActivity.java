@@ -8,9 +8,12 @@ import android.widget.*;
 
 /** Synthetic editor fields for ADB/UI compatibility checks. */
 public final class TestEditorActivity extends Activity {
-    volatile boolean shortSelection;
+    volatile boolean shortSelection, acceptsGif;
+    volatile byte[] receivedMedia;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        grantUriPermission("dev.zhimo.ime",QaMedia.uri("fixture.gif"),android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        grantUriPermission("dev.zhimo.ime",QaMedia.uri("stickers.zip"),android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION|android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         LinearLayout column = new LinearLayout(this); column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(24, 70, 24, 12); setContentView(column);
         TextView title = new TextView(this); title.setText("知墨 · 输入兼容性验证"); title.setTextSize(22); column.addView(title);
@@ -26,7 +29,19 @@ public final class TestEditorActivity extends Activity {
             @Override public android.view.inputmethod.InputConnection onCreateInputConnection(EditorInfo info) {
                 android.view.inputmethod.InputConnection base = super.onCreateInputConnection(info);
                 if (id != 101 || base == null) return base;
+                if (acceptsGif) info.contentMimeTypes = new String[]{"image/gif"};
                 return new android.view.inputmethod.InputConnectionWrapper(base, false) {
+                    @Override public boolean commitContent(android.view.inputmethod.InputContentInfo data,int grant,android.os.Bundle options) {
+                        if (!acceptsGif) return false;
+                        try {
+                            data.requestPermission();
+                            try (java.io.InputStream in=getContentResolver().openInputStream(data.getContentUri());
+                                 java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()) {
+                                byte[] b=new byte[4096]; int n; while((n=in.read(b))!=-1) out.write(b,0,n); receivedMedia=out.toByteArray();
+                            } finally { data.releasePermission(); }
+                            return true;
+                        } catch(Exception e) { return false; }
+                    }
                     @Override public CharSequence getSelectedText(int flags) {
                         CharSequence text = super.getSelectedText(flags);
                         return shortSelection && text != null && text.length() > 2 ? text.subSequence(0, 2) : text;

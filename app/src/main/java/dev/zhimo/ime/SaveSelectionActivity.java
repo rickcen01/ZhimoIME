@@ -21,7 +21,7 @@ public final class SaveSelectionActivity extends Activity {
         setResult(RESULT_CANCELED);
         if (!Intent.ACTION_PROCESS_TEXT.equals(getIntent().getAction()) || !permitted()) { finish(); return; }
         CharSequence value = getIntent().getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
-        if (value == null || value.length() == 0 || value.length() > PrivateClipboard.MAX_UNITS) { finish(); return; }
+        if (value == null || value.length() == 0) { finish(); return; }
         String text = value.toString();
         LinearLayout body = Ui.page(this);
         body.addView(Ui.text(this, "存入知墨", 24, Ui.INK, true));

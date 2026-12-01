@@ -1,0 +1,26 @@
+INSTRUMENTATION_STATUS: stream=PASS dismiss predictions leaves committed editor text intact
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS number pad aligns 2, 5, 8 and 0
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS 知墨默认 first candidate is above Q
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS 讯飞习惯 first candidate is above Q
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS 搜狗习惯 first candidate is above Q
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS 微信习惯 first candidate is above Q
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS Gboard 习惯 first candidate is above Q
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS SwiftKey 习惯 first candidate is above Q
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=PASS 8 daily keyboard scenarios
+INSTRUMENTATION_CODE: -1

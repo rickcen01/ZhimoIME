@@ -4,6 +4,14 @@
     <instrumentation android:name="dev.zhimo.ime.UpgradeInstrumentation" android:targetPackage="dev.zhimo.ime" />
     <instrumentation android:name="dev.zhimo.ime.UiSmokeInstrumentation" android:targetPackage="dev.zhimo.ime.test" />
     <application android:label="Zhimo QA" android:theme="@style/AppTheme">
+        <provider android:name="dev.zhimo.ime.QaMedia" android:authorities="dev.zhimo.ime.test.files" android:exported="true" android:grantUriPermissions="true" />
+        <activity android:name="dev.zhimo.ime.QaShareReceiver" android:label="QA stickers" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/gif" />
+            </intent-filter>
+        </activity>
         <activity android:name="dev.zhimo.ime.TestEditorActivity" android:exported="true" android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

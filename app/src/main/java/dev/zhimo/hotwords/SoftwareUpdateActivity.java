@@ -98,7 +98,7 @@ public final class SoftwareUpdateActivity extends Activity {
         available = false;
         List<SoftwareRelease.Item> items = java.util.Collections.emptyList();
         try { if (release != null) items = release.pending(this); }
-        catch (PackageManager.NameNotFoundException e) { problem = "请先安装知墨输入法和更新器"; }
+        catch (PackageManager.NameNotFoundException e) { problem = "无法读取知墨的安装版本"; }
         available = !items.isEmpty();
         progress.setVisibility(View.GONE); primary.setEnabled(true);
         primary.setText(available ? "一键更新" : "重新检查");

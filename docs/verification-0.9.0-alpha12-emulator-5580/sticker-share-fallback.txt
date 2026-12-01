@@ -1,0 +1,3 @@
+INSTRUMENTATION_RESULT: stream=PASS non-image editor launches system chooser and selected external target receives original GIF with read grant
+
+INSTRUMENTATION_CODE: -1

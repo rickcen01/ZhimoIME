@@ -1,0 +1,48 @@
+INSTRUMENTATION_STATUS: stream=PASS toolbar, space, delete and editor action have visible glyphs in the screenshot
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS staggered row outer margins accept A and L
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS reversed two-finger lift order keeps ten letters in press order
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS caps lock changes case without discarding the overlapping finger
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS overlapping letters and spaces preserve both boundaries
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS edge jitter keeps the key and intentional slide selects its neighbour
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS canceled touch commits no text
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS flick and timed hold insert one literal alternate each
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS nine-key flick inserts a literal digit
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS normal nine-key taps immediately resume pinyin after a flick
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS symbol categories insert exact literals and return to the keyboard
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS email field offers direct at sign and dot
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS URI field offers slash and dot
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS signed decimal field accepts its sign and separator
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS phone keypad enters international prefix and dial symbols
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=PASS 15 touch keyboard scenarios
+
+INSTRUMENTATION_CODE: -1

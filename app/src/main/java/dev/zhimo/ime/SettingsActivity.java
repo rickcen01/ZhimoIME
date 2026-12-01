@@ -79,7 +79,8 @@ public final class SettingsActivity extends Activity {
         LinearLayout clipboard = section(body, "私人剪贴板");
         clipboard.addView(Ui.text(this, "选中文字，在键盘「编辑」点「私密复制」或「私密剪切」。在「工具 → 私人剪贴板」可粘贴、置顶和删除。保存的文字长期留在这台设备，卸载或清除应用数据后会移除。", 14, Ui.INK, false));
         Ui.gap(clipboard, 8);
-        toggle(clipboard, "自动收存系统复制", "知墨作为默认输入法时，将其他应用新复制的普通文字加密保存。锁屏、隐身、敏感输入框及来源标记为敏感的剪贴内容会跳过。", "autoClip", prefs.autoClip());
+        toggle(clipboard, "自动收存系统复制", "知墨作为默认输入法时，在设备解锁时将新复制的文字、图片和可读取的文件加密保存在本机，无条数限制。隐身时暂停。", "autoClip", prefs.autoClip());
+        toggle(clipboard, "收存敏感复制内容", "包括明确复制的密码和标为敏感的内容。列表遮住预览，关闭后跳过此类复制。", "sensitiveClips", prefs.sensitiveClips());
         toggle(clipboard, "收存后清除系统副本", "自动收存开启时，成功加密后尝试清除同一条系统文字。此后可从知墨粘贴，系统粘贴可能为空。清除前，前台应用仍可能读到原文。", "clearSystemClip", prefs.clearSystemClip());
         clipboard.addView(Ui.text(this, "敏感文字可用键盘「编辑 → 私密复制」，也可在支持的应用选中文字后点「存入知墨」。这两种方式直接写入本机，粘贴目标只收到所选条目。", 13, Ui.MUTED, false));
         Ui.gap(body, 18);

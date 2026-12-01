@@ -1,51 +1,64 @@
 package dev.zhimo.ime;
 
-import android.content.ClipData;
-import android.content.ClipDescription;
-import android.content.ClipboardManager;
-import android.content.Context;
+import android.content.*;
+import android.net.Uri;
 import android.os.Build;
 import android.os.PersistableBundle;
+import java.util.*;
 
-/** Android's shared clip. Only bounded literal text can enter the private store. */
+/** Capture only what Android has actually put on the shared clipboard. Never launch clipboard intents. */
 final class SystemClipImport {
     private final ClipboardManager manager;
-    SystemClipImport(Context context) { manager = context.getSystemService(ClipboardManager.class); }
-    void listen(ClipboardManager.OnPrimaryClipChangedListener listener) { manager.addPrimaryClipChangedListener(listener); }
-    void stop(ClipboardManager.OnPrimaryClipChangedListener listener) { manager.removePrimaryClipChangedListener(listener); }
-
-    static final class Snapshot {
-        final String text;
-        final long timestamp;
-        Snapshot(String text, long timestamp) { this.text = text; this.timestamp = timestamp; }
+    private final Prefs prefs;
+    SystemClipImport(Context context) { manager = context.getSystemService(ClipboardManager.class); prefs = new Prefs(context); }
+    void listen(ClipboardManager.OnPrimaryClipChangedListener l) { manager.addPrimaryClipChangedListener(l); }
+    void stop(ClipboardManager.OnPrimaryClipChangedListener l) { manager.removePrimaryClipChangedListener(l); }
+    static final class Part {
+        final String text; final Uri uri;
+        Part(String text, Uri uri) { this.text = text; this.uri = uri; }
+        @Override public boolean equals(Object other) {
+            if (!(other instanceof Part)) return false;
+            Part p = (Part) other; return Objects.equals(text, p.text) && Objects.equals(uri, p.uri);
+        }
+        @Override public int hashCode() { return Objects.hash(text, uri); }
     }
-    private static void eligible(ClipDescription description) throws PrivateClipboard.Problem {
-        if (description == null) throw new PrivateClipboard.Problem("系统剪贴板为空或暂不可读取");
-        PersistableBundle flags = description.getExtras();
-        if (flags != null && flags.getBoolean("android.content.extra.IS_SENSITIVE", false))
-            throw new PrivateClipboard.Problem("来源已标记为敏感内容，无法收存");
-        if (!description.hasMimeType("text/plain") && !description.hasMimeType("text/html"))
-            throw new PrivateClipboard.Problem("仅支持收存纯文字");
+    static final class Snapshot {
+        final List<Part> parts; final long timestamp; final boolean sensitive;
+        Snapshot(List<Part> parts, long timestamp, boolean sensitive) {
+            this.parts = parts; this.timestamp = timestamp; this.sensitive = sensitive;
+        }
+    }
+    private boolean marked(ClipDescription d) throws PrivateClipboard.Problem {
+        if (d == null) throw new PrivateClipboard.Problem("系统剪贴板为空或暂不可读取");
+        PersistableBundle flags = d.getExtras();
+        boolean sensitive = flags != null && flags.getBoolean("android.content.extra.IS_SENSITIVE", false);
+        if (sensitive && !prefs.sensitiveClips()) throw new PrivateClipboard.Problem("已按设置跳过敏感内容");
+        return sensitive;
     }
     Snapshot snapshot() throws PrivateClipboard.Problem {
-        eligible(manager.getPrimaryClipDescription());
+        marked(manager.getPrimaryClipDescription());
         ClipData clip = manager.getPrimaryClip();
-        if (clip == null || clip.getItemCount() != 1) throw new PrivateClipboard.Problem("请选择单条文字收存");
-        eligible(clip.getDescription());
-        ClipData.Item item = clip.getItemAt(0);
-        CharSequence text = item.getText();
-        if (item.getUri() != null || item.getIntent() != null || text == null || text.length() == 0)
-            throw new PrivateClipboard.Problem("仅支持收存纯文字");
-        if (text.length() > PrivateClipboard.MAX_UNITS) throw new PrivateClipboard.Problem("单条文字过长，请分段保存");
-        return new Snapshot(text.toString(), clip.getDescription().getTimestamp());
+        if (clip == null) throw new PrivateClipboard.Problem("系统剪贴板为空");
+        boolean secret = marked(clip.getDescription()); List<Part> parts = new ArrayList<>();
+        for (int i = 0; i < clip.getItemCount(); i++) {
+            ClipData.Item item = clip.getItemAt(i); int start = parts.size();
+            if (item.getText() != null && item.getText().length() > 0) parts.add(new Part(item.getText().toString(), null));
+            Uri uri = item.getUri();
+            if (uri != null) {
+                if ("content".equals(uri.getScheme())) parts.add(new Part(null, uri));
+                else if (parts.size() == start) parts.add(new Part(uri.toString(), null));
+            }
+            if (item.getIntent() != null && parts.size() == start) parts.add(new Part(item.getIntent().toUri(Intent.URI_INTENT_SCHEME), null));
+            if (parts.size() == start) throw new PrivateClipboard.Problem("此项没有可保存的内容");
+        }
+        if (parts.isEmpty()) throw new PrivateClipboard.Problem("系统剪贴板为空");
+        return new Snapshot(parts, clip.getDescription().getTimestamp(), secret);
     }
-    CharSequence read() throws PrivateClipboard.Problem { return snapshot().text; }
-
     void clearIfCurrent(Snapshot saved) throws PrivateClipboard.Problem {
         ClipDescription current = manager.getPrimaryClipDescription();
         if (saved.timestamp <= 0 || current == null || current.getTimestamp() != saved.timestamp) return;
         Snapshot latest = snapshot();
-        if (latest.timestamp != saved.timestamp || !latest.text.equals(saved.text)) return;
+        if (latest.timestamp != saved.timestamp || latest.sensitive != saved.sensitive || !latest.parts.equals(saved.parts)) return;
         if (Build.VERSION.SDK_INT >= 28) manager.clearPrimaryClip();
         else manager.setPrimaryClip(ClipData.newPlainText("", ""));
     }

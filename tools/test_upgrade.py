@@ -18,10 +18,10 @@ def adb(*command, check=True):
     print(output, flush=True)
     return output
 
-previous = '0.7.1-alpha10'
+previous = '0.8.0-alpha11'
 old = ROOT / 'dist' / f'ZhimoIME-{previous}.apk'
 new = ROOT / 'dist' / APK_NAME
-assert hashlib.sha256(old.read_bytes()).hexdigest() == '75bcd548d150e6d1dbd7738b354eebf1ee3d9eff6cc6cb7c48516edc78e21e8d'
+assert hashlib.sha256(old.read_bytes()).hexdigest() == '5a619e5961dc94d573edaee41dc610bcbe769c3c5064638f442cb5f1a75af78a'
 adb('uninstall', 'dev.zhimo.ime', check=False)
 adb('install', old)
 adb('install', '-r', ROOT / 'dist/zhimo-instrumentation.apk')
@@ -31,7 +31,8 @@ def clipboard(mode):
     log = adb('shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', mode,
               'dev.zhimo.ime.test/dev.zhimo.ime.SmokeInstrumentation')
     assert 'clipboard storage assertions' in log and 'INSTRUMENTATION_CODE: -1' in log
-clipboard('clipboard-store')
+legacy = adb('shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', 'clipboard-seed-legacy', 'dev.zhimo.ime.test/dev.zhimo.ime.SmokeInstrumentation')
+assert 'PASS legacy clipboard seed' in legacy
 adb('install', '-r', new)
 clipboard('clipboard-reopen')
 verify = adb('shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', 'verify', 'dev.zhimo.ime.test/dev.zhimo.ime.UpgradeInstrumentation')

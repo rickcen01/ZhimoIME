@@ -44,7 +44,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     private boolean capsLock;
     private final java.util.HashSet<Long> composingReturns = new java.util.HashSet<>();
     private int fieldType;
-    private long shiftPressedAt;
+
     private String buffer = "", mode = "zh", previousMode = "zh", scope = "", enterLabel = "换行";
     private String pendingSuffix;
     private List<Candidate> candidates = Collections.emptyList();
@@ -211,7 +211,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         render();
     }
     @Override public void onSharedPreferenceChanged(SharedPreferences shared, String key) {
-        if ("autoClip".equals(key) || "incognito".equals(key)) autoClipboard.configure(protectedClipField);
+        if ("autoClip".equals(key) || "sensitiveClips".equals(key) || "incognito".equals(key)) autoClipboard.configure(protectedClipField);
         if (keyboard != null && !keyboard.matchesStyle(prefs)) {
             keyboard = new KeyboardView(this, this); setInputView(keyboard); updateNavigationColor();
         }
@@ -291,6 +291,21 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             if (!choices.isEmpty() && t9.choose(choices.get(0), buffer)) requestCandidates();
             return;
         }
+        if (key.startsWith("STICKER_SEND:") || key.startsWith("STICKER_SHARE:")) {
+            if (!buffer.isEmpty()) { deferredKeys.addLast(key); commitTop(""); return; }
+            final long focus = focusSerial; final InputConnection target = getCurrentInputConnection();
+            clipboardWorker.execute(() -> {
+                try {
+                    StickerLibrary.Item item = StickerLibrary.get(this).item(key.substring(key.indexOf(':') + 1));
+                    main.post(() -> {
+                        if (!active || focus != focusSerial || getCurrentInputConnection() != target || !isInputViewShown()) return;
+                        if (key.startsWith("STICKER_SHARE:")) MediaSend.share(this, item.uri(), item.mime);
+                        else sendMedia(item.uri(), item.mime, item.name);
+                    });
+                } catch (Exception e) { main.post(() -> clipNotice("这张表情已删除")); }
+            });
+            return;
+        }
         if (key.startsWith("CLIP_")) { clipboardAction(key); return; }
         if (key.startsWith("INSERT:")) {
             String literal = key.substring(7);
@@ -299,6 +314,9 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             return;
         }
         switch (key) {
+            case "DISMISS_PREDICTIONS":
+                if (buffer.isEmpty()) { contextTokens = new int[0]; invalidate(); render(); }
+                return;
             case "UNDO": undoSelection(); return;
             case "LITERAL": flushRaw(); return;
             case "CLEAR": cancelComposition(); return;
@@ -329,6 +347,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                         android.widget.Toast.makeText(this, "当前输入框暂不支持此操作", android.widget.Toast.LENGTH_SHORT).show();
                 }
                 render(); return;
+            case "STICKER_MANAGE": open(StickerActivity.class); return;
             case "HOME": open(MainActivity.class); return;
             case "STYLE_SETTINGS": open(ProfilesActivity.class); return;
             case "SETTINGS": open(SettingsActivity.class); return;
@@ -343,12 +362,13 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                 mode = key.equals("NUMBER") ? "number" : "symbol"; render(); return;
             case "BACK_MODE": if (!numericField) { mode = forceAscii ? "en" : previousMode; render(); } return;
             case "SHIFT":
-                long now = android.os.SystemClock.uptimeMillis();
-                if (capsLock) { shift = false; capsLock = false; }
-                else if (shift && now - shiftPressedAt < 400) capsLock = true;
-                else shift = !shift;
-                shiftPressedAt = now; render(); return;
-            case "BACKSPACE": backspace(); return;
+                capsLock = !capsLock; shift = capsLock; render(); return;
+            case "BACKSPACE":
+                if (buffer.isEmpty() && !candidates.isEmpty() && contextTokens.length > 0) {
+                    contextTokens = new int[0]; invalidate(); render(); return;
+                }
+                backspace(); return;
+            case "HARD_DELETE": backspace(); return;
             case "SPACE": if (!buffer.isEmpty()) commitTop(""); else { commitDirect(" "); resetContext(); invalidate(); render(); } return;
             case "ENTER": if (!buffer.isEmpty()) flushRaw(); else { sendEnter(); resetContext(); invalidate(); render(); } return;
         }
@@ -362,14 +382,18 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         } else {
             String text = letter && shift && mode.equals("en") ? key.toUpperCase(Locale.ROOT) : key;
             if (!buffer.isEmpty()) commitTop(text); else { commitDirect(text); resetContext(); invalidate(); render(); }
-            if (letter && mode.equals("en") && shift && !capsLock) { shift = false; render(); }
         }
+    }
+    private void sendMedia(android.net.Uri uri, String mime, String name) {
+        if (MediaSend.commit(getCurrentInputEditorInfo(), getCurrentInputConnection(), uri, mime, name)) {
+            resetContext(); resetPhrase(); invalidate(); render();
+        } else MediaSend.share(this, uri, mime);
     }
     private boolean deviceLocked() {
         KeyguardManager guard = getSystemService(KeyguardManager.class);
         return guard == null || guard.isKeyguardLocked();
     }
-    private boolean clipboardAllowed() { return active && !destroyed && !privateMode() && !deviceLocked() && isInputViewShown(); }
+    private boolean clipboardAllowed() { return active && !destroyed && !prefs.incognito() && (!sensitive || prefs.sensitiveClips()) && !deviceLocked() && isInputViewShown(); }
     private void cancelClipboardJob() {
         if (clipboardJob != null && editorRead == clipboardJob) { editorRead = null; deferredKeys.clear(); }
         clipboardJob = null; clipboardListJob = null;
@@ -383,11 +407,11 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     private void refreshClips() {
         PrivateClipboardPanel panel = keyboard == null ? null : keyboard.clipboardPanel();
         if (panel == null || !clipboardAllowed()) return;
-        Object token = new Object(); clipboardListJob = token;
+        long offset = panel.offset(); Object token = new Object(); clipboardListJob = token;
         clipboardWorker.execute(() -> {
             if (clipboardListJob != token) return;
             try {
-                List<PrivateClipboard.Preview> rows = clips.previews();
+                PrivateClipboard.Page rows = clips.page(offset);
                 main.post(() -> { if (clipboardListJob == token && clipboardAllowed()) panel.show(rows); });
             } catch (PrivateClipboard.Problem error) {
                 main.post(() -> { if (clipboardListJob == token && clipboardAllowed()) panel.failed(error.getMessage()); });
@@ -401,20 +425,24 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             getWindow().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             keyboard.openClipboard(); refreshClips(); return;
         }
+        if (command.equals("CLIP_PREV") || command.equals("CLIP_NEXT")) {
+            PrivateClipboardPanel panel = keyboard.clipboardPanel();
+            if (panel != null) { panel.move(command.equals("CLIP_NEXT")); refreshClips(); }
+            return;
+        }
         boolean paste = command.equals("CLIP_LATEST") || command.startsWith("CLIP_PASTE:");
         boolean capture = command.equals("CLIP_COPY") || command.equals("CLIP_CUT");
         if (!capture && !command.equals("CLIP_LATEST") && keyboard.clipboardPanel() == null) return;
         if (paste && !buffer.isEmpty()) { deferredKeys.addLast(command); commitTop(""); return; }
         InputConnection connection = getCurrentInputConnection();
         if (connection == null) return;
-        int expectedLength = selection.selectedLength();
-        if (capture && expectedLength > PrivateClipboard.MAX_UNITS) { clipNotice("单条文字过长，请分段保存"); return; }
+        int expectedLength = selection.selectedLength(); final boolean secretSelection = sensitive;
         final SystemClipImport importer;
         try { importer = command.equals("CLIP_IMPORT") ? new SystemClipImport(this) : null; }
         catch (RuntimeException e) { clipNotice("系统剪贴板暂不可用"); return; }
         Object token = new Object(); clipboardJob = token; editorRead = token;
         clipboardWorker.execute(() -> {
-            String notice = null, insertion = null; boolean cut = false;
+            String notice = null, insertion = null; boolean cut = false; PrivateClipboard.Entry attachment = null;
             try {
                 if (!currentClipboardJob(token)) return;
                 int separator = command.indexOf(':');
@@ -422,29 +450,39 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                 if (capture) {
                     CharSequence selected = connection.getSelectedText(0);
                     if (selected == null || selected.length() == 0) throw new PrivateClipboard.Problem("请先选中要保存的文字");
-                    if (selected.length() > PrivateClipboard.MAX_UNITS) throw new PrivateClipboard.Problem("单条文字过长，请分段保存");
                     if (expectedLength > 0 && selected.length() != expectedLength)
                         throw new PrivateClipboard.Problem("输入框只返回了部分选区，请分段保存");
                     String original = selected.toString();
-                    clips.save(original, () -> currentClipboardJob(token));
+                    clips.saveText(original, secretSelection, () -> currentClipboardJob(token));
                     if (command.equals("CLIP_CUT") && currentClipboardJob(token)) {
                         cut = expectedLength == original.length() && android.text.TextUtils.equals(original, connection.getSelectedText(0));
                     }
                     notice = command.equals("CLIP_CUT") && !cut ? "已保存，选区未能核对，原文已保留" : "已长期保存到私人剪贴板";
-                } else if (paste) insertion = clips.text(id);
+                } else if (paste) {
+                    PrivateClipboard.Entry entry = clips.entry(id);
+                    if (entry.attachment) attachment = entry;
+                    else insertion = clips.text(entry.id);
+                }
                 else if (command.equals("CLIP_IMPORT")) {
-                    clips.save(importer.read(), () -> currentClipboardJob(token)); notice = "已加密收存，系统剪贴板保留原件";
+                    SystemClipImport.Snapshot source = importer.snapshot();
+                    clips.save(source, () -> currentClipboardJob(token)); notice = "已加密收存";
+                    if (prefs.clearSystemClip()) main.post(() -> {
+                        if (prefs.clearSystemClip() && !prefs.incognito() && !deviceLocked()) {
+                            try { importer.clearIfCurrent(source); } catch (Exception changed) { }
+                        }
+                    });
                 } else if (command.equals("CLIP_CLEAR")) { clips.clear(); notice = "私人剪贴板已清空"; }
                 else if (command.startsWith("CLIP_DELETE:")) clips.remove(id);
                 else if (command.startsWith("CLIP_PIN:")) clips.pin(id);
             } catch (PrivateClipboard.Problem error) { notice = error.getMessage(); }
             catch (RuntimeException error) { notice = "当前输入框或系统剪贴板暂不可用"; }
             finally {
-                final String text = insertion, message = notice; final boolean eraseSelection = cut;
+                final PrivateClipboard.Entry media = attachment; final String text = insertion, message = notice; final boolean eraseSelection = cut;
                 main.post(() -> {
                     if (clipboardJob != token || editorRead != token) return;
                     clipboardJob = null; editorRead = null;
                     if (clipboardAllowed() && getCurrentInputConnection() == connection) {
+                        if (media != null) sendMedia(media.uri(), media.mime, media.name);
                         if (text != null || eraseSelection) {
                             resetContext(); resetPhrase(); invalidate();
                             boolean ok = commitDirect(eraseSelection ? "" : text);
@@ -652,7 +690,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             // An English hardware keyboard sends printable keys straight to the editor. Let the
             // same editor handle its delete in order, unless an IME operation is already pending.
             if (mode.equals("en") && buffer.isEmpty() && editorRead == null) return super.onKeyDown(keyCode, event);
-            key("BACKSPACE"); return true;
+            key("HARD_DELETE"); return true;
         }
         if (keyCode == KeyEvent.KEYCODE_SPACE) { key("SPACE"); return true; }
         if (keyCode == KeyEvent.KEYCODE_ESCAPE && !buffer.isEmpty()) { cancelComposition(); return true; }

@@ -39,9 +39,13 @@ final class PrivateClipboardPanel extends LinearLayout {
         };
         list.setAdapter(adapter); addView(list, new LayoutParams(-1, 0, 1));
     }
-    void show(List<PrivateClipboard.Preview> values) {
-        rows = values; note = rows.isEmpty() ? "选中文字后可存入。内容会保留到你手动删除。"
-                : "已存 " + rows.size() + " / " + PrivateClipboard.MAX_ITEMS + " 条 · 点击文字粘贴";
+    private long offset, count;
+    long offset() { return offset; }
+    void move(boolean next) { offset = Math.max(0, offset + (next ? PrivateClipboard.PAGE_SIZE : -PrivateClipboard.PAGE_SIZE)); }
+    void show(PrivateClipboard.Page page) {
+        offset = page.offset; count = page.count;
+        rows = page.rows; note = rows.isEmpty() ? "选中文字后可存入。内容会保留到你手动删除。"
+                : "已存 " + count + " 条 · 点击粘贴";
         normal(); adapter.notifyDataSetChanged();
     }
     void failed(String message) { note = message; rows = Collections.emptyList(); normal(); adapter.notifyDataSetChanged(); }
@@ -64,9 +68,11 @@ final class PrivateClipboardPanel extends LinearLayout {
         Prefs prefs = new Prefs(getContext());
         option(prefs.autoClip() ? "自动收存 ✓" : "自动收存", () -> {
             boolean on = !prefs.autoClip(); prefs.put("autoClip", on);
-            notifyUser(on ? "其他应用新复制的普通文字将自动加密收存" : "已关闭自动收存"); normal();
+            notifyUser(on ? "新复制的内容将自动加密收存" : "已关闭自动收存"); normal();
         });
         option("清空", () -> confirm(null));
+        if (offset > 0) option("上一页", () -> action.accept("CLIP_PREV"));
+        if (offset + rows.size() < count) option("下一页", () -> action.accept("CLIP_NEXT"));
     }
     private void confirm(UUID id) {
         removeCallbacks(finishFeedback); feedback = null;

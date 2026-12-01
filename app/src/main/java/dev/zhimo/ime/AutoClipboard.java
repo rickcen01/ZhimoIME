@@ -9,7 +9,6 @@ import android.os.PowerManager;
 import android.os.UserManager;
 import android.provider.Settings;
 import java.util.concurrent.Executor;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /** Listens only as the selected keyboard. Nothing is read retroactively on enable. */
 final class AutoClipboard implements ClipboardManager.OnPrimaryClipChangedListener {
@@ -22,15 +21,14 @@ final class AutoClipboard implements ClipboardManager.OnPrimaryClipChangedListen
     private final Runnable refresh;
     private boolean listening, protectedField;
     private volatile long generation;
-    private final AtomicInteger queued = new AtomicInteger();
 
     AutoClipboard(Context context, Prefs prefs, PrivateClipboard store, Handler main, Executor writer, Runnable refresh) {
         this.context = context; this.prefs = prefs; this.store = store; this.main = main;
         this.writer = writer; this.refresh = refresh; system = new SystemClipImport(context);
     }
     void configure(boolean sensitive) {
-        if (protectedField != sensitive) { protectedField = sensitive; generation++; }
-        boolean enable = prefs.autoClip() && !prefs.incognito() && !protectedField;
+        protectedField = sensitive;
+        boolean enable = prefs.autoClip() && !prefs.incognito() && (!protectedField || prefs.sensitiveClips());
         if (enable == listening) return;
         generation++;
         try {
@@ -58,16 +56,17 @@ final class AutoClipboard implements ClipboardManager.OnPrimaryClipChangedListen
     }
     @Override public void onPrimaryClipChanged() {
         long ticket = generation;
-        if (!listening || protectedField || queued.get() >= 32 || !allowed(ticket)) return;
+        if (!listening || !allowed(ticket)) return;
         final SystemClipImport.Snapshot clip;
         try { clip = system.snapshot(); }
         catch (PrivateClipboard.Problem | RuntimeException unavailable) { return; }
-        boolean clear = prefs.clearSystemClip();
-        queued.incrementAndGet();
+        boolean clear = prefs.clearSystemClip(), fieldSecret = protectedField;
         writer.execute(() -> {
             try {
                 if (!allowed(ticket)) return;
-                store.save(clip.text, () -> allowed(ticket));
+                SystemClipImport.Snapshot saved = fieldSecret && !clip.sensitive
+                        ? new SystemClipImport.Snapshot(clip.parts, clip.timestamp, true) : clip;
+                store.save(saved, () -> allowed(ticket) && (!saved.sensitive || prefs.sensitiveClips()));
                 main.post(() -> {
                     if (clear && prefs.clearSystemClip() && listening && allowed(ticket)) {
                         try { system.clearIfCurrent(clip); }
@@ -77,7 +76,7 @@ final class AutoClipboard implements ClipboardManager.OnPrimaryClipChangedListen
                 });
             } catch (PrivateClipboard.Problem | RuntimeException unavailable) {
                 // A full or unavailable vault must leave the system copy available.
-            } finally { queued.decrementAndGet(); }
+            }
         });
     }
 }

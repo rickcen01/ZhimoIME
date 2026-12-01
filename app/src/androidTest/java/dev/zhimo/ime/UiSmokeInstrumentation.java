@@ -73,6 +73,33 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 report.putString("stream", "PASS " + passed.size() + " automatic clipboard scenarios\n"); finish(-1, report); return;
             }
             if (mode.equals("profiles")) { profiles(); report.putString("stream", "PASS " + passed.size() + " live profile scenarios\n"); finish(-1, report); return; }
+            if (mode.equals("daily-media") || mode.equals("transferred-media")) {
+                dailyMedia(mode.equals("daily-media")); report.putString("stream","PASS "+passed.size()+" media scenarios");
+                finish(-1,report); return;
+            }
+            if (mode.equals("sticker-share-fallback")) {
+                focus(101);
+                click("表情"); click("表情包"); click("表情包 fixture.gif");
+                click("QA stickers"); waitNode("QA received original GIF");
+                report.putString("stream", "PASS non-image editor launches system chooser and selected external target receives original GIF with read grant\n");
+                finish(-1, report); return;
+            }
+            if (mode.equals("daily-keys")) {
+                reset(101); chooseProfile("知墨默认");
+                if (find("9 → 26") != null) switchLayout("9 → 26");
+                type("nihao"); android.graphics.Rect pick=new android.graphics.Rect(); waitNihao().getBoundsInScreen(pick); tap(pick.centerX(),pick.centerY()); waitText(101,"你好"); click("关闭联想"); waitNode("工具");
+                check(text(101).equals("你好"),"dismiss predictions leaves committed editor text intact");
+                click("123"); android.graphics.Rect zero=bounds("0"), two=bounds("2"),eight=bounds("8");
+                check(Math.abs(zero.centerX()-two.centerX())<3 && Math.abs(eight.centerX()-two.centerX())<3,"number pad aligns 2, 5, 8 and 0");
+                capture("daily-number-pad"); click("1");click("2");click("0");waitText(101,"你好120");click("返回");
+                for(String name:new String[]{"知墨默认","讯飞习惯","搜狗习惯","微信习惯","Gboard 习惯","SwiftKey 习惯"}) {
+                    reset(101);chooseProfile(name);if(find("9 → 26")!=null)switchLayout("9 → 26");
+                    type("nihao");android.graphics.Rect first=new android.graphics.Rect();waitNihao().getBoundsInScreen(first);
+                    android.graphics.Rect q=bounds(find("Q")!=null?"Q":"q");
+                    check(first.left<=q.centerX() && first.right>=q.centerX(),name+" first candidate is above Q");
+                }
+                report.putString("stream","PASS "+passed.size()+" daily keyboard scenarios");finish(-1,report);return;
+            }
             if (mode.equals("candidate-profiles")) {
                 for (String[] profile : new String[][]{{"zhimo","知墨默认"},{"iflytek","讯飞习惯"},{"sogou","搜狗习惯"},
                         {"wetype","微信习惯"},{"gboard","Gboard 习惯"},{"swiftkey","SwiftKey 习惯"}}) {
@@ -324,6 +351,60 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         check(find("N") != null, "numbers and symbols share a visible route back to Chinese");
         chooseProfile("知墨默认");
     }
+    private void gifEditor() {
+        focus(101);
+        TestEditorActivity target=(TestEditorActivity)editor;
+        runOnMainSync(()->{
+            target.receivedMedia=null;target.acceptsGif=true;
+            EditText e=target.findViewById(101); target.getSystemService(InputMethodManager.class).restartInput(e);
+        });
+        SystemClock.sleep(350);
+    }
+    private void verifyGif(String why) {
+        TestEditorActivity target=(TestEditorActivity)editor;
+        for(int i=0;i<70 && target.receivedMedia==null;i++) SystemClock.sleep(100);
+        check(java.util.Arrays.equals(target.receivedMedia,QaMedia.GIF),why);
+    }
+    private void dailyMedia(boolean add) {
+        if(add) {
+            Intent send=new Intent(Intent.ACTION_SEND).setType("image/gif").setClassName("dev.zhimo.ime","dev.zhimo.ime.StickerActivity")
+                    .putExtra(Intent.EXTRA_STREAM,QaMedia.uri("fixture.gif")).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            runOnMainSync(()->editor.startActivity(send));click("保存"); waitNode("表情包 fixture.gif");
+            check(true,"actual Android share saves the GIF in the local sticker grid");
+            capture("daily-sticker-library"); key(KeyEvent.KEYCODE_BACK);
+            SystemClock.sleep(450);
+        }
+        if (add) {
+            try {
+                byte[] digest=java.security.MessageDigest.getInstance("SHA-256").digest(QaMedia.GIF);
+                StringBuilder id=new StringBuilder(); for(byte b:digest) id.append(String.format(java.util.Locale.ROOT,"%02x",b & 255));
+                android.net.Uri uri=android.net.Uri.parse("content://dev.zhimo.ime.media/sticker/"+id);
+                boolean blocked=false; try(java.io.InputStream in=editor.getContentResolver().openInputStream(uri)) { }
+                catch(SecurityException denied) { blocked=true; }
+                check(blocked,"ungranted editor cannot open a known sticker URI");
+            } catch(java.security.NoSuchAlgorithmException | java.io.IOException e) { throw new AssertionError(e); }
+        }
+        gifEditor();click("表情");click("表情包");click("表情包 fixture.gif");
+        verifyGif("MIME-matching external editor receives byte-identical animated GIF through a temporary grant");
+        if(add) {
+            gifEditor();
+            runOnMainSync(()->editor.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newUri(
+                    editor.getContentResolver(),"file",QaMedia.uri("fixture.gif"))));
+            for(int i=0;i<80 && readPublicClipPresent();i++) SystemClock.sleep(80);
+            check(!readPublicClipPresent(),"system file copy is cleared after encrypted storage");
+            focus(101);click("打开私人剪贴板");waitNode("粘贴第 1 条");click("粘贴第 1 条");
+            verifyGif("encrypted file still pastes after the original system copy is gone");
+        }
+    }
+    private boolean readPublicClipPresent() {
+        AtomicReference<Boolean> has=new AtomicReference<>(false);
+        runOnMainSync(()->{
+            ClipData c=editor.getSystemService(ClipboardManager.class).getPrimaryClip();
+            if(c!=null && c.getItemCount()>0) {
+                ClipData.Item i=c.getItemAt(0);has.set(i.getUri()!=null || i.getText()!=null && i.getText().length()>0);
+            }
+        });return has.get();
+    }
     private void publicClip(String text, boolean sensitive) {
         runOnMainSync(() -> {
             ClipData data = ClipData.newPlainText("QA", text);
@@ -360,21 +441,20 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             return Boolean.TRUE.equals(secure);
         } catch (IOException e) { throw new AssertionError("Cannot inspect fixture window flags"); }
     }
-    private void clipCount(int count) { waitNode("已存 " + count + " / 200 条 · 点击文字粘贴"); }
+    private void clipCount(int count) { waitNode("已存 " + count + " 条 · 点击粘贴"); }
     private boolean clipboardIsolatedFromEditor() {
         try {
             android.content.pm.ApplicationInfo keyboard = editor.getPackageManager().getApplicationInfo("dev.zhimo.ime", 0);
-            File vault = new File(keyboard.dataDir, "no_backup/clipboard.zcv");
+            File vault = new File(keyboard.dataDir, "no_backup/private-clips/index.db");
             java.security.KeyStore keys = java.security.KeyStore.getInstance("AndroidKeyStore");
             keys.load(null);
-            return keyboard.uid != android.os.Process.myUid() && !vault.canRead() && !keys.containsAlias("zhimo.clipboard.v1");
+            return keyboard.uid != android.os.Process.myUid() && !vault.canRead() && !keys.containsAlias("zhimo.clipboard.v2");
         } catch (Exception failure) { throw new AssertionError("Could not inspect test editor's sandbox", failure); }
     }
     private void autoClipboard(boolean clear) {
         reset(101); type("nihao"); waitNihao(); click("输入原始字母"); waitText(101, "nihao");
         click("打开私人剪贴板"); waitNode("从系统收存");
-        check(find("自动收存 ✓") == null, "automatic capture starts disabled");
-        click("自动收存"); waitNode("自动收存 ✓");
+        check(waitNode("自动收存 ✓") != null, "automatic capture enabled by default");
         click("返回");
         runOnMainSync(() -> {
             EditText field = editor.findViewById(101);
@@ -391,22 +471,22 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         }
         focus(101); click("打开私人剪贴板"); clipCount(1);
         check(true, "new copy reaches the vault with the keyboard hidden");
-        publicClip("marked secret", true); SystemClock.sleep(350); clipCount(1);
-        check(readPublicClip().equals("marked secret"), "sensitive source is neither captured nor cleared");
+        publicClip("marked secret", true); clipCount(2);
+        check(readPublicClip().equals(clear ? "" : "marked secret"), "labeled password is privately saved with the chosen clearing policy");
         click("返回"); focus(103); publicClip("password-field copy", false);
-        SystemClock.sleep(250); focus(101); click("打开私人剪贴板"); clipCount(1);
-        check(readPublicClip().equals("password-field copy"), "password editor disables shared capture");
+        SystemClock.sleep(450); focus(101); click("打开私人剪贴板"); clipCount(3);
+        check(readPublicClip().equals(clear ? "" : "password-field copy"), "an explicitly copied password-field item is captured");
         click("返回"); click("隐身"); publicClip("incognito copy", false); SystemClock.sleep(250);
-        click("隐身 ✓"); click("打开私人剪贴板"); clipCount(1);
+        click("隐身 ✓"); click("打开私人剪贴板"); clipCount(3);
         check(readPublicClip().equals("incognito copy"), "incognito suspends listener without importing old text on resume");
-        click("自动收存 ✓"); publicClip("manual only", false); SystemClock.sleep(250); clipCount(1);
+        click("自动收存 ✓"); publicClip("manual only", false); SystemClock.sleep(250); clipCount(3);
         check(readPublicClip().equals("manual only"), "disabling stops capture and clearing immediately");
         click("返回");
         Intent action = new Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain")
                 .setClassName("dev.zhimo.ime","dev.zhimo.ime.SaveSelectionActivity")
                 .putExtra(Intent.EXTRA_PROCESS_TEXT, "selected without public copy");
         runOnMainSync(() -> editor.startActivity(action)); click("保存选中文字");
-        focus(101); click("打开私人剪贴板"); clipCount(2);
+        focus(101); click("打开私人剪贴板"); clipCount(4);
         check(readPublicClip().equals("manual only"), "Android selection action saves without writing a system copy");
     }
     private void privateClipboard() {
@@ -451,12 +531,10 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         android.graphics.Rect q = bounds("q");
         tap(q.left + 1, q.top + 1); waitText(101, "q");
         check(text(101).equals("q"), "key visual gutters accept touch input");
-        reset(101); click("↑"); click("A"); click("b"); waitText(101, "Ab");
-        check(text(101).equals("Ab"), "shift returns to lowercase after one character");
-        android.graphics.Rect shift = bounds("↑");
-        tap(shift.centerX(), shift.centerY()); tap(shift.centerX(), shift.centerY());
-        waitNode("⇪"); click("C"); click("D"); waitText(101, "AbCD"); click("⇪");
-        check(find("a") != null, "double shift locks uppercase until switched off");
+        reset(101); click("↑"); click("A"); click("B"); waitText(101, "AB");
+        check(find("⇪") != null, "one tap locks English uppercase");
+        click("⇪"); click("c"); click("d"); waitText(101, "ABcd");
+        check(find("a") != null, "a second tap restores lowercase");
         reset(101); type("abc"); waitText(101, "abc"); click("编辑"); capture("keyboard-editor");
         click("全选"); click("私密复制"); click("移到行尾"); click("粘贴最近"); waitText(101, "abcabc");
         check(text(101).equals("abcabc"), "editor panel selects copies and pastes on explicit action");
@@ -605,8 +683,8 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         check(a.left == q.left && l.width() > w.width(), "staggered row outer margins accept A and L");
         reset(101); for (int i = 0; i < 5; i++) overlap(q, w);
         waitText(101, "qwqwqwqwqw"); check(true, "reversed two-finger lift order keeps ten letters in press order");
-        reset(101); click("↑"); overlap(q,w); waitText(101, "Qw");
-        check(true, "one-shot shift changes case without discarding the overlapping finger");
+        reset(101); click("↑"); overlap(q,w); waitText(101, "QW"); click("⇪");
+        check(true, "caps lock changes case without discarding the overlapping finger");
         reset(101); overlap(q, bounds("空格或选择首候选")); overlap(bounds("空格或选择首候选"), w);
         waitText(101, "q  w"); check(true, "overlapping letters and spaces preserve both boundaries");
         reset(101); long t = SystemClock.uptimeMillis();

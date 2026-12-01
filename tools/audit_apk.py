@@ -35,13 +35,17 @@ checked = []
 with zipfile.ZipFile(APK) as bundle:
     assert bundle.getinfo('resources.arsc').compress_type == zipfile.ZIP_STORED
     dex = bundle.read('classes.dex')
-    for excluded in [b'SmokeInstrumentation', b'TestEditorActivity', b'DailyChecks', b'UpgradeInstrumentation', b'Evaluation;', b'ClipboardChecks', b'java/net/Socket', b'ZhimoQA',
+    for excluded in [b'SmokeInstrumentation', b'TestEditorActivity', b'QaMedia;', b'QaShareReceiver;', b'UpgradeInstrumentation', b'Evaluation;', b'ClipboardChecks', b'java/net/Socket', b'ZhimoQA',
                      b'coerceToText', b'android/webkit/WebView']:
         assert excluded not in dex, 'Unexpected production dependency: ' + str(excluded)
     assert b'https://solarhell.github.io/hot-search-crawler/latest.json' in dex
     assert b'https://raw.githubusercontent.com/rickcen01/ZhimoIME/main/updates/android-single.json' in dex
     assert b'addPrimaryClipChangedListener' in dex and b'clearPrimaryClip' in dex
-    assert b'getPrimaryClip' in dex and b'clipboard.zcv' in dex and 'E: provider (' not in manifest
+    assert b'getPrimaryClip' in dex and b'clipboard.zcv' in dex and b'private-clips' in dex
+    assert manifest.count('E: provider (') == 1
+    provider = manifest.split('E: provider (',1)[1].split('E:',1)[0]
+    assert 'dev.zhimo.ime.media' in provider and re.search(r'exported[^\n]*=false', provider)
+    assert re.search(r'grantUriPermissions[^\n]*=true', provider) and b'commitContent' in dex
     for line in bundle.read('assets/MANIFEST.sha256').decode().splitlines():
         digest, name = line.split()
         if name in ['emoji.txt', 'sime.ft.dict.txt']: continue
@@ -61,16 +65,20 @@ with zipfile.ZipFile(APK) as bundle:
     assert not any(x.startswith('assets/') and ('sentences.txt' in x or 'memory.zmv' in x) for x in bundle.namelist())
 subprocess.run([str(SDK / 'build-tools/35.0.0/zipalign.exe'), '-c', '-P', '16', '4', str(copy)], check=True)
 report = {'apk': APK.name, 'sha256': hashlib.sha256(APK.read_bytes()).hexdigest(), 'bytes': APK.stat().st_size,
-          'requestedPermissions': sorted(requested), 'backupDisabled': True, 'clipboardAutoCaptureDefault': False,
-          'keyboardContentProviders': [], 'abis': ['arm64-v8a', 'x86_64'],
+          'requestedPermissions': sorted(requested), 'backupDisabled': True, 'clipboardAutoCaptureDefault': True, 'clipboardClearAfterSaveDefault': True,
+          'clipboardSensitiveCaptureDefault': True,
+          'mediaProvider': {'authority': 'dev.zhimo.ime.media', 'exported': False, 'individualReadGrants': True}, 'abis': ['arm64-v8a', 'x86_64'],
           'modelSha256Verified': checked, 'testCodeExcluded': True, 'zipAlignment16KB': True,
           'nativeSegmentAlignment16KB': True}
 # Only these two source files may open an HTTP connection. Keep editor and vault APIs out of download code.
 network = ROOT / 'app/src/main/java'
+preferences = (network/'dev/zhimo/ime/Prefs.java').read_text('utf8')
+for setting in ['autoClip', 'clearSystemClip', 'sensitiveClips']:
+    assert f'data.getBoolean("{setting}", true)' in preferences, setting
 callers = {p.name for p in network.rglob('*.java') if '.openConnection(' in p.read_text('utf8')}
 assert callers == {'PublicFeed.java', 'SoftwareRelease.java'}, callers
 for src in (network/'dev/zhimo/hotwords').glob('*.java'):
-    assert all(x not in src.read_text('utf8') for x in ['MemoryVault','PrivateClipboard','InputConnection','ClipboardManager','getTextBeforeCursor','getPrimaryClip','getOutputStream()','setDoOutput(true)']), src
+    assert all(x not in src.read_text('utf8') for x in ['MemoryVault','PrivateClipboard','InputConnection','ClipboardManager','getTextBeforeCursor','getPrimaryClip','StickerLibrary','ClipCipher','MediaProvider','getOutputStream()','setDoOutput(true)']), src
 jdk = Path(os.environ.get('JAVA_HOME', r'C:\Users\11\AppData\Local\SGMBuild\jdk\jdk-17.0.21.1+2'))
 def signer(path):
     details = subprocess.check_output([str(jdk/'bin/java.exe'), '-jar', str(aapt.parent/'lib/apksigner.jar'),

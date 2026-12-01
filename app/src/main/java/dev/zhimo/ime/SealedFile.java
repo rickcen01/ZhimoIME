@@ -29,7 +29,7 @@ final class SealedFile {
         file = new AtomicFile(new File(context.getNoBackupFilesDir(), name));
         this.alias = alias; aad = purpose.getBytes(StandardCharsets.UTF_8); this.limit = limit;
     }
-    private boolean exists() {
+    boolean exists() {
         return file.getBaseFile().exists() || new File(file.getBaseFile() + ".bak").exists();
     }
     private byte[] envelope() throws IOException {

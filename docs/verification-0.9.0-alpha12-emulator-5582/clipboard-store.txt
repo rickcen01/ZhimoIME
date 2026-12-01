@@ -1,0 +1,3 @@
+INSTRUMENTATION_RESULT: stream=PASS 16 clipboard storage assertions
+
+INSTRUMENTATION_CODE: -1

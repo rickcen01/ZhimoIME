@@ -1,0 +1,12 @@
+{
+  "apkSha256": "7ff8c63043ede25aa8c7cbeed5ccf76f3a1e387c0bedc94f852a9edd1e3ef824",
+  "source": "Android 15",
+  "destination": "Android 8",
+  "animatedGifSha256": "0553312dfa6647c755e3580d0e1c137e07428e58c1c75af79fcce8b74948d26c",
+  "androidShareImport": true,
+  "byteIdenticalCommit": true,
+  "systemChooserDelivery": true,
+  "zipTransfer": true,
+  "duplicateSkipped": true,
+  "encryptedFilePaste": true
+}

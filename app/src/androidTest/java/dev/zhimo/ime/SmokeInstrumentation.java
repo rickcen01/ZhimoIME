@@ -18,9 +18,30 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (mode.equals("daily-defaults")) {
+                Prefs p=new Prefs(context); android.content.SharedPreferences.Editor options=p.data.edit();
+                for(KeyboardProfile profile:KeyboardProfile.values()) options.remove(profile.setting("candidateToolsLeft"));
+                options.putBoolean("t9",false).putBoolean("english",false).putBoolean("incognito",false).putBoolean("predictions",true)
+                        .putString("profile","zhimo").commit();
+                report.putString("stream","PASS defaults ready");finish(-1,report);return;
+            }
+            if (mode.equals("clipboard-seed-legacy")) {
+                new ClipboardChecks().seedLegacy(context); report.putString("stream","PASS legacy clipboard seed"); finish(-1,report); return;
+            }
+            if (mode.equals("sticker-export") || mode.equals("sticker-import")) {
+                StickerLibrary lib=StickerLibrary.get(context); android.net.Uri zip=android.net.Uri.parse("content://dev.zhimo.ime.test.files/stickers.zip");
+                if(mode.equals("sticker-export")) lib.exportTo(zip);
+                else { for(StickerLibrary.Item i:lib.list()) lib.remove(i.id); check(lib.importFrom(zip,true)==1,"imported ZIP");
+                    check(lib.importFrom(zip,true)==0,"ZIP duplicates skipped");
+                    check("image/gif".equals(lib.list().get(0).mime),"animated GIF retained"); }
+                report.putString("stream","PASS "+mode); finish(-1,report); return;
+            }
             if (mode.equals("auto-setup") || mode.equals("auto-setup-clear") || mode.equals("auto-reset")) {
                 Prefs p = new Prefs(context);
-                check(p.data.edit().putBoolean("autoClip", false).putBoolean("clearSystemClip", mode.equals("auto-setup-clear"))
+                android.content.SharedPreferences.Editor setup=p.data.edit().remove("autoClip").remove("clearSystemClip").remove("sensitiveClips");
+                if(mode.equals("auto-reset")) setup.putBoolean("autoClip",false).putBoolean("sensitiveClips",false);
+                if(!mode.equals("auto-setup-clear")) setup.putBoolean("clearSystemClip",false);
+                check(setup
                         .putBoolean("incognito", false).putBoolean("english", false).putBoolean("t9", false).commit(), "persist fixture options");
                 PrivateClipboard.get(context).clear();
                 report.putString("stream", "PASS clipboard fixture ready"); finish(-1, report); return;
