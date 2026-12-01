@@ -22,6 +22,8 @@
 
 在 Android 8 安装真实的 0.6.0-alpha08 签名主包，写入词条、别名、选用次数、偏好和置顶剪贴内容，覆盖升级到本版后继续读写。Android 8 和 15 均通过本地测试源的损坏下载拒收、系统安装取消后重试和两个组件升级。[旧版数据升级](upgrade-0.7.0-alpha09.json) · [Android 8 更新器](software-update-0.7.0-alpha09-emulator-5582-loopback.json) · [Android 15 更新器](software-update-0.7.0-alpha09-emulator-5580-loopback.json)
 
+两个签名附件公开后，分别从 GitHub 匿名下载并核对摘要，再更新主分支上的手机更新清单。在 Android 8、15 安装公开的 0.6.0-alpha08 主包和更新器，从主页进入「软件更新 → 一键更新」。两个系统均能取消安装、重试、通过 Android 安装确认升级两个组件。再次打开更新页显示当前版本 0.7.0-alpha09 和「已是最新版本」。[Android 8 公网升级](software-update-0.7.0-alpha09-emulator-5582-github.json) · [Android 15 公网升级](software-update-0.7.0-alpha09-emulator-5580-github.json)
+
 Android 15 上的独立热词更新器下载了 19 条公开热词，随后打开飞行模式，从本地候选在输入框上屏。另清空测试快照，触发 Android 已登记的刷新任务，核对快照重新到达。[公开热词与定时刷新](live-hotwords-0.7.0-alpha09.json)
 
 ## 发布包
