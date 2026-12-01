@@ -10,4 +10,10 @@ Android 15 后台测试由另一个应用向系统相册发布 GIF。表情面�
 
 主机端通过 90 项断言。APK 审计核对了签名、随包模型、两种 ABI 和实际权限。本版沿用既有签名与权限；授权相册通过 Android 系统目录选择器读取。[核心回归](core-tests-0.12.0-alpha16.txt) · [发布包审计](apk-audit.json)
 
+两台设备分别通过 145 项引擎与记忆库断言、16 项私人剪贴板存储断言和 3 项重开存储断言。[Android 8 记录](verification-0.12.0-alpha16-emulator-5592/) · [Android 15 记录](verification-0.12.0-alpha16-emulator-5590/)
+
+## 两个更新源
+
+分别从已签名的 alpha15 安装包开始，经知墨内置的 GitLab 和 GitHub 更新入口下载，并在 Android 安装确认中取消后重试。两台设备均通过一次安装确认完成覆盖升级，重新打开显示 alpha16 为最新版本，从设备读回的 APK 摘要与发行包一致。[GitLab · Android 15](software-update-0.12.0-alpha16-emulator-5590-gitlab.json) · [GitHub · Android 8](software-update-0.12.0-alpha16-emulator-5592-github.json)
+
 上一版的系统屏幕收录、文字识别和升级测试见 [alpha15 验证记录](https://github.com/rickcen01/ZhimoIME/blob/113c7984ad3bc4c532071145fa56677a5f5843ae/docs/VERIFICATION.md)。
