@@ -32,4 +32,6 @@ Android 8.0（API 26）与 Android 15（API 35）的独立模拟器安装同一�
 
 在两台模拟器上从较低版本的单包测试客户端进入「软件更新」。本地测试源先返回损坏 APK，客户端校验失败。取消一次系统安装后再试，实际发行主包覆盖成功，都只需一次系统安装确认。首次允许安装此来源由 Android 单独询问。随后通过包管理器核对设备中只装了知墨主包。[Android 8](software-update-0.8.0-alpha11-emulator-5582-loopback.json) · [Android 15](software-update-0.8.0-alpha11-emulator-5580-loopback.json)
 
+发行公开后，在 Android 15 用较低版本的单包测试客户端，直接通过 GitHub HTTPS 检查、下载并覆盖安装公开的签名主包。一次系统安装确认完成升级，重开应用显示「已是最新版本」。Android 8 另安装实际发布过的 alpha10 主包和更新器，从它原有的按钮升级。旧客户端依次安装新主包和最后一次迁移包，出现两次确认，重开的是已内置更新的知墨。alpha10 用户从发布页直接覆盖主包即可跳过这段旧流程。两条路径均验证了取消后重试。[Android 15 公开单包更新](software-update-0.8.0-alpha11-emulator-5580-github.json) · [Android 8 真实旧版迁移](software-update-0.8.0-alpha11-emulator-5582-github.json)
+
 主包 SHA-256 为 `5a619e5961dc94d573edaee41dc610bcbe769c3c5064638f442cb5f1a75af78a`，沿用旧版证书。审计检查了四项权限、禁用备份、无导出内容提供器、联网代码对输入及剪贴接口的依赖限制、模型摘要，以及两个 ABI 的 16 KB 对齐。[APK 审计](apk-audit.json) · [单包更新清单](../updates/android-single.json) · [上一版验证记录](https://github.com/rickcen01/ZhimoIME/blob/v0.7.1-alpha10/docs/VERIFICATION.md)

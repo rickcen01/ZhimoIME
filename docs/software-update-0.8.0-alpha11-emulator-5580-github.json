@@ -1,0 +1,15 @@
+{
+  "version": "0.8.0-alpha11",
+  "serial": "emulator-5580",
+  "transport": "github",
+  "sourceConsent": true,
+  "scheduledCheckAndBadge": true,
+  "cancelAndRetry": true,
+  "keyboardUpdated": true,
+  "singlePackage": true,
+  "installConfirmations": 1,
+  "sha256": {
+    "ZhimoIME-0.8.0-alpha11.apk": "5a619e5961dc94d573edaee41dc610bcbe769c3c5064638f442cb5f1a75af78a"
+  },
+  "latestVersionDisplayed": true
+}
