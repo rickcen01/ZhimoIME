@@ -10,8 +10,11 @@ import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
 import android.provider.MediaStore;
 import java.io.*;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.security.SecureRandom;
 import java.util.Arrays;
+import java.util.zip.CRC32;
 
 /** Synthetic document trees, run by the separate QA APK under its own UID. */
 public final class StickerFolderFixture extends ContentProvider {
@@ -84,24 +87,57 @@ public final class StickerFolderFixture extends ContentProvider {
     }
 
     private byte[] image(String id) {
+        if (id.startsWith("unrelated") || ("replacement".equals(id) && phase < 2)) return new byte[QaMedia.GIF.length];
+        if ("b".equals(id)) {
+            byte[] webp = Arrays.copyOf(QaMedia.WEBP, QaMedia.WEBP.length + 8 + palette.length);
+            ByteBuffer bytes = ByteBuffer.wrap(webp).order(ByteOrder.LITTLE_ENDIAN);
+            bytes.putInt(4, webp.length - 8);
+            bytes.position(QaMedia.WEBP.length);
+            bytes.put(new byte[]{'T', 'E', 'S', 'T'}).putInt(palette.length).put(palette);
+            return webp;
+        }
+        if ("partial".equals(id)) {
+            // A unique valid ancillary chunk before IEND avoids overlap with other tests' APNGs.
+            int end = QaMedia.APNG.length - 12;
+            byte[] png = Arrays.copyOf(QaMedia.APNG, QaMedia.APNG.length + 12 + palette.length);
+            ByteBuffer chunk = ByteBuffer.wrap(png);
+            chunk.position(end);
+            chunk.putInt(palette.length).put(new byte[]{'z','m','Q','a'}).put(palette);
+            CRC32 crc = new CRC32();
+            crc.update(png, end + 4, palette.length + 4);
+            chunk.putInt((int) crc.getValue()).put(QaMedia.APNG, end, 12);
+            return phase == 0 ? Arrays.copyOf(png, png.length - 1) : png;
+        }
         byte[] gif = QaMedia.GIF.clone();
         System.arraycopy(palette, 0, gif, 13, palette.length);
         gif[13] ^= switch (id) {
             case "a", "renamed" -> (byte)("a".equals(id) && phase >= 2 ? 4 : 1);
-            case "b" -> (byte)2;
-            case "partial" -> (byte)3;
+            case "replacement" -> (byte)3;
             case "saved" -> (byte)5;
             default -> throw new IllegalArgumentException();
         };
-        return "partial".equals(id) && phase == 0 ? Arrays.copyOf(gif, gif.length - 1) : gif;
+        return gif;
     }
 
     private void row(MatrixCursor result, String id) {
         boolean dir = "sub".equals(id);
-        result.newRow().add(Document.COLUMN_DOCUMENT_ID, id).add(Document.COLUMN_DISPLAY_NAME, dir ? id : id + ".gif")
-                .add(Document.COLUMN_MIME_TYPE, dir ? Document.MIME_TYPE_DIR : "image/gif")
+        String name = switch (id) {
+            case "a", "sub", "replacement" -> id;
+            case "b" -> "b.dat";
+            case "partial" -> "partial.jpeg";
+            default -> id + ".gif";
+        };
+        String mime = switch (id) {
+            case "sub" -> Document.MIME_TYPE_DIR;
+            case "b" -> "text/plain";
+            case "saved" -> "image/gif";
+            default -> "application/octet-stream";
+        };
+        boolean replaced = ("a".equals(id) || "replacement".equals(id)) && phase >= 2;
+        result.newRow().add(Document.COLUMN_DOCUMENT_ID, id).add(Document.COLUMN_DISPLAY_NAME, name)
+                .add(Document.COLUMN_MIME_TYPE, mime)
                 .add(Document.COLUMN_FLAGS, 0).add(Document.COLUMN_SIZE, dir ? null : image(id).length)
-                .add(Document.COLUMN_LAST_MODIFIED, "saved".equals(id) ? mediaCreated : 100 + ("a".equals(id) && phase >= 2 ? 1 : 0));
+                .add(Document.COLUMN_LAST_MODIFIED, "saved".equals(id) ? mediaCreated : 100 + (replaced ? 1 : 0));
     }
 
     @Override public synchronized Cursor query(Uri uri, String[] projection, String selection, String[] args, String order) {
@@ -111,7 +147,10 @@ public final class StickerFolderFixture extends ContentProvider {
         if (!"children".equals(uri.getLastPathSegment())) row(result, id);
         else if ("M".equals(id)) { mediaLists++; if (media != null) row(result, "saved"); }
         else if ("A".equals(id)) row(result, "sub");
-        else if ("sub".equals(id)) { row(result, "a"); row(result, "partial"); }
+        else if ("sub".equals(id)) {
+            row(result, "a"); row(result, "partial"); row(result, "replacement");
+            for (int i = 0; i < 32; i++) row(result, "unrelated" + i);
+        }
         else if ("B".equals(id)) { row(result, "b"); if (phase >= 1) row(result, "renamed"); }
         return result;
     }

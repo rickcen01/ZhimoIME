@@ -29,6 +29,8 @@
             android:grantUriPermissions="true">
             <intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER" /></intent-filter>
         </provider>
+        <activity android:name=".StickerPathActivity" android:label="查找动图目录" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".StickerActivity" android:label="知墨表情包" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>

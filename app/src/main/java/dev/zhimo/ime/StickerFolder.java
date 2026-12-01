@@ -22,7 +22,8 @@ import java.util.concurrent.Executors;
 /** Reconciles only explicitly granted document trees, when the sticker UI is opened. */
 final class StickerFolder {
     private static final int READ = Intent.FLAG_GRANT_READ_URI_PERMISSION;
-    private static final long MAX_BYTES = 32L * 1024 * 1024;
+    private static final long MAX_BYTES = StickerFileFormat.MAX_BYTES;
+    private static final long NEGATIVE_RECHECK_MS = 60L * 60 * 1000;
     private static final String[] COLUMNS = {Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
             Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED, Document.COLUMN_FLAGS};
     private static final ExecutorService worker = Executors.newSingleThreadExecutor(job -> new Thread(job, "sticker-folders"));
@@ -54,6 +55,7 @@ final class StickerFolder {
             MediaUris.external(context, uri);
             if (!DocumentsContract.isTreeUri(uri) || uri.getPathSegments().size() != 2 || (result.getFlags() & READ) == 0)
                 return false;
+            if (MediaUris.privateExternalDirectory(uri,DocumentsContract.getTreeDocumentId(uri))) return false;
             context.getContentResolver().takePersistableUriPermission(uri, READ);
             Set<String> next = new HashSet<>(prefs(context).getStringSet("trees", Collections.emptySet()));
             if (!next.add(uri.toString())) return true;
@@ -135,6 +137,10 @@ final class StickerFolder {
         try (SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(state, null)) {
             db.execSQL("CREATE TABLE IF NOT EXISTS documents (source TEXT PRIMARY KEY, bytes INTEGER, modified INTEGER)");
             db.execSQL("CREATE TABLE IF NOT EXISTS imported (digest TEXT PRIMARY KEY)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS unrecognized (source TEXT PRIMARY KEY, bytes INTEGER, modified INTEGER, checked INTEGER)");
+            long now = System.currentTimeMillis();
+            db.delete("unrecognized", "checked < ? OR checked > ?",
+                    new String[]{Long.toString(now - NEGATIVE_RECHECK_MS), Long.toString(now)});
             for (Uri tree : trees) {
                 if (!readable.contains(tree)) {
                     synchronized (StickerFolder.class) {
@@ -160,6 +166,7 @@ final class StickerFolder {
         int added = 0;
         while (!folders.isEmpty() && active(context, tree)) {
             String folder = folders.removeFirst();
+            if (MediaUris.privateExternalDirectory(tree,folder)) continue;
             if (!seen.add(folder)) continue;
             Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folder);
             try (Cursor row = resolver.query(children, COLUMNS, null, null, null)) {
@@ -168,9 +175,8 @@ final class StickerFolder {
                     if (id == null || id.isEmpty()) continue;
                     if (Document.MIME_TYPE_DIR.equals(mime)) { folders.addLast(id); continue; }
                     long size = row.isNull(3) ? -1 : row.getLong(3);
-                    if (size == 0 || size > MAX_BYTES || (row.getInt(5) & (Document.FLAG_PARTIAL | Document.FLAG_VIRTUAL_DOCUMENT)) != 0) continue;
-                    if (!(mime != null && mime.startsWith("image/")) &&
-                            !(name != null && name.toLowerCase(Locale.ROOT).matches(".+\\.(gif|webp|png|jpe?g)"))) continue;
+                    if ((size >= 0 && size < StickerFileFormat.HEADER_BYTES) || size > MAX_BYTES ||
+                            (row.getInt(5) & (Document.FLAG_PARTIAL | Document.FLAG_VIRTUAL_DOCUMENT)) != 0) continue;
                     long modified = row.isNull(4) ? 0 : row.getLong(4);
                     Uri document = DocumentsContract.buildDocumentUriUsingTree(tree, id);
                     try { added += importDocument(context, tree, document, name, size, modified, db); }
@@ -190,26 +196,45 @@ final class StickerFolder {
         String key = hex(MessageDigest.getInstance("SHA-256").digest(
                 (document.getAuthority() + "\n" + DocumentsContract.getDocumentId(document))
                         .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-        if (size > 0 && modified > 0 && exists(db, "SELECT 1 FROM documents WHERE source=? AND bytes=? AND modified=?",
-                key, Long.toString(size), Long.toString(modified))) return 0;
+        long now = System.currentTimeMillis();
+        boolean stamped = size > 0 && modified > 0;
+        if (stamped && exists(db, "SELECT 1 FROM documents WHERE source=? AND bytes=? AND modified=?", key,
+                Long.toString(size), Long.toString(modified))) return 0;
+        if (stamped && exists(db, "SELECT 1 FROM unrecognized WHERE source=? AND bytes=? AND modified=? AND checked BETWEEN ? AND ?",
+                key, Long.toString(size), Long.toString(modified), Long.toString(now - NEGATIVE_RECHECK_MS), Long.toString(now))) return 0;
 
+        try (InputStream in = context.getContentResolver().openInputStream(document)) {
+            if (in == null) return 0;
+            byte[] header = new byte[StickerFileFormat.HEADER_BYTES];
+            new DataInputStream(in).readFully(header);
+            if (!StickerFileFormat.supportedHeader(header, header.length)) {
+                if (stamped && active(context, tree))
+                    db.execSQL("INSERT OR REPLACE INTO unrecognized(source,bytes,modified,checked) VALUES(?,?,?,?)",
+                            new Object[]{key, size, modified, now});
+                return 0;
+            }
+            return importImage(context, tree, document, key, name, size, modified, db, in, header);
+        }
+    }
+
+    private static int importImage(Context context, Uri tree, Uri document, String key, String name, long size,
+                                   long modified, SQLiteDatabase db, InputStream in, byte[] header) throws Exception {
         File copy = File.createTempFile("sticker-folder-", ".part", context.getCacheDir());
         try (RandomAccessFile scratch = new RandomAccessFile(copy, "rw")) {
             if (!copy.delete()) throw new IOException("无法准备私有临时文件");
             MessageDigest sha = MessageDigest.getInstance("SHA-256");
-            long count = 0;
-            try (InputStream in = context.getContentResolver().openInputStream(document)) {
-                if (in == null) return 0;
-                byte[] buf = new byte[32 * 1024];
-                int n;
-                while ((n = in.read(buf)) != -1) {
-                    count += n;
-                    if (count > MAX_BYTES || !active(context, tree)) return 0;
-                    scratch.write(buf, 0, n);
-                    sha.update(buf, 0, n);
-                }
+            scratch.write(header);
+            sha.update(header);
+            long count = header.length;
+            byte[] buf = new byte[32 * 1024];
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                count += n;
+                if (count > MAX_BYTES || !active(context, tree)) return 0;
+                scratch.write(buf, 0, n);
+                sha.update(buf, 0, n);
             }
-            if ((size >= 0 && size != count) || !complete(scratch) || !active(context, tree)) return 0;
+            if ((size >= 0 && size != count) || StickerFileFormat.frameCount(scratch) == 0 || !active(context, tree)) return 0;
             String[] verify = {Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED, Document.COLUMN_FLAGS};
             try (Cursor current = context.getContentResolver().query(document, verify, null, null, null)) {
                 if (current == null || !current.moveToFirst() || (current.getInt(2) & Document.FLAG_PARTIAL) != 0) return 0;
@@ -234,35 +259,11 @@ final class StickerFolder {
                 db.execSQL("INSERT OR IGNORE INTO imported(digest) VALUES(?)", new Object[]{digest});
                 db.execSQL("INSERT OR REPLACE INTO documents(source,bytes,modified) VALUES(?,?,?)",
                         new Object[]{key, size, modified});
+                db.delete("unrecognized", "source=?", new String[]{key});
                 db.setTransactionSuccessful();
             } finally { db.endTransaction(); }
             return added;
         } finally { copy.delete(); }
-    }
-
-    // A readable image header alone is insufficient while a chat app is still writing an animation.
-    private static boolean complete(RandomAccessFile image) throws IOException {
-        image.seek(0);
-        long size = image.length();
-        if (size < 12) return false;
-        int header = image.readInt();
-        if ((header >>> 8) == 0x474946) {
-            image.seek(size - 1);
-            return image.readUnsignedByte() == 0x3b;
-        }
-        if (header == 0x52494646) {
-            long payload = Integer.toUnsignedLong(Integer.reverseBytes(image.readInt()));
-            return image.readInt() == 0x57454250 && payload + 8 == size;
-        }
-        if (header == 0x89504e47) {
-            image.seek(size - 12);
-            return image.readInt() == 0 && image.readInt() == 0x49454e44 && image.readInt() == 0xae426082;
-        }
-        if ((header >>> 16) == 0xffd8) {
-            image.seek(size - 2);
-            return image.readUnsignedShort() == 0xffd9;
-        }
-        return false;
     }
 
     private static String hex(byte[] bytes) {

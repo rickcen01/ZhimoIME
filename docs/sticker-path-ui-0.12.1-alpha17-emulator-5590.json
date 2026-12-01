@@ -1,0 +1,14 @@
+{
+  "version": "0.12.1-alpha17",
+  "avd": "Zhimo_API35",
+  "apkSha256": "2c507c080cca24a34a3754048ef3865cb6a8d41d6d4b86ba4588d3eb0c88d282",
+  "frames": 2,
+  "sourceFilenameExtension": "",
+  "sourceAndExportSha256": "d0fb3b3ca4fbb60f8d6b7569108be0c63335402b26dcf573b8ab32468d325fc4",
+  "fullSharedStoragePathVisible": true,
+  "unchangedFileExcluded": true,
+  "exportedViaCreateDocument": true,
+  "selectedExactSubfolderInSystemPicker": true,
+  "laterFileImportedOnLibraryOpen": true,
+  "producer": "synthetic external writer"
+}

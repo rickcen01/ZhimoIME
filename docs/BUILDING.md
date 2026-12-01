@@ -1,6 +1,6 @@
 # 从源码构建知墨安卓版
 
-以下是生成 `0.12.0-alpha16` 发布包所用的 Windows 构建路径。仓库包含词典、GRU 权重、热词读音表、Tesseract4Android 本地 AAR 和简体中文、英文 OCR 模型。准备好开发工具后，编译时可以断网。[构建脚本](../tools/build.py) · [固定依赖](../third_party/README.md) · [OCR 依赖和摘要](../third_party/ocr/README.md)
+以下是生成 `0.12.1-alpha17` 发布包所用的 Windows 构建路径。仓库包含词典、GRU 权重、热词读音表、Tesseract4Android 本地 AAR 和简体中文、英文 OCR 模型。准备好开发工具后，编译时可以断网。[构建脚本](../tools/build.py) · [固定依赖](../third_party/README.md) · [OCR 依赖和摘要](../third_party/ocr/README.md)
 
 ## 取得对应版本
 
@@ -9,7 +9,7 @@
 ```powershell
 git clone https://gitlab.com/rickcen01/ZhimoIME.git
 cd ZhimoIME
-git switch --detach v0.12.0-alpha16
+git switch --detach v0.12.1-alpha17
 ```
 
 ## 准备工具
@@ -46,7 +46,7 @@ python tools/audit_apk.py
 
 | 产物 | 如何确认 |
 |---|---|
-| `dist/ZhimoIME-0.12.0-alpha16.apk` | 输入法主包，包含 ARM64、x86_64 的输入引擎及 OCR 原生库，内置词典、输入模型与两个 OCR 语言模型。审计核对主包声明的七项权限。 |
+| `dist/ZhimoIME-0.12.1-alpha17.apk` | 输入法主包，包含 ARM64、x86_64 的输入引擎及 OCR 原生库，内置词典、输入模型与两个 OCR 语言模型。审计核对主包声明的七项权限。 |
 | `dist/*.apk.sha256`、`docs/apk-audit.json` | 记录这次构建的摘要与权限。`tools/test_core.py` 另会写入该版本的核心测试记录。 |
 
 最初验证这份指南时，从 `v0.4.0-alpha05` 的干净源码和空构建目录开始，重新编译了 ARM64 和 x86_64 输入引擎。本次发布复用已编译的输入引擎，从仓库内的固定 AAR 加入 OCR 库，并核对两份语言模型的 SHA-256。[本版验证记录](VERIFICATION.md)

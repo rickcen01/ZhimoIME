@@ -29,6 +29,39 @@ final class StickerFolderChecks {
             if (name.equals(item.name) && !original.contains(item.id)) return item;
         throw new AssertionError("missing fixture " + name);
     }
+    private static void original(ContentResolver resolver, Uri tree, String document, StickerLibrary library,
+                                 StickerLibrary.Item item) throws IOException {
+        Uri source = DocumentsContract.buildDocumentUriUsingTree(tree, document);
+        try (InputStream in = resolver.openInputStream(source); ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[1024]; int n;
+            while ((n = in.read(buffer)) != -1) bytes.write(buffer, 0, n);
+            File stored = library.file(item.id);
+            check(Arrays.equals(bytes.toByteArray(), Files.readAllBytes(stored.toPath())), "byte identity: " + item.name);
+            try (RandomAccessFile image = new RandomAccessFile(stored, "r")) {
+                check(StickerFileFormat.frameCount(image) == 2, "preserved both frames: " + item.name);
+            }
+        }
+    }
+    private static void formatChecks(File state) throws IOException {
+        File path = new File(state, "frames.bin");
+        try (RandomAccessFile image = new RandomAccessFile(path, "rw")) {
+            for (byte[] data : Arrays.asList(QaMedia.GIF, QaMedia.WEBP, QaMedia.APNG)) {
+                image.setLength(0); image.seek(0); image.write(data);
+                check(StickerFileFormat.frameCount(image) == 2, "two frame blocks in original");
+                image.setLength(data.length - 1);
+                check(StickerFileFormat.frameCount(image) == 0, "truncated end of animation");
+            }
+            image.setLength(0); image.seek(0); image.write(QaMedia.GIF, 0, QaMedia.GIF.length - 5);
+            image.write(0x3b);
+            check(StickerFileFormat.frameCount(image) == 0, "GIF trailer inside unfinished frame");
+            image.setLength(0); image.seek(0); image.write(QaMedia.APNG);
+            image.seek(41); image.writeInt(20); // acTL declares twenty, only two fcTL chunks exist.
+            check(StickerFileFormat.frameCount(image) == 0, "APNG frame count mismatch");
+            image.setLength(0); image.seek(0); image.write(QaMedia.WEBP);
+            image.seek(48); image.writeInt(0xffffffff); // ANMF length exceeds its enclosing RIFF.
+            check(StickerFileFormat.frameCount(image) == 0, "oversized WebP frame chunk");
+        } finally { path.delete(); }
+    }
     static String run(Context target) throws Exception {
         File state = Files.createTempDirectory(target.getCacheDir().toPath(), "folder-qa").toFile();
         Context local = new ContextWrapper(target) {
@@ -46,6 +79,7 @@ final class StickerFolderChecks {
         Prefs options = new Prefs(local);
         StickerFolder.clear(local);
         try {
+            formatChecks(state);
             resolver.call(first, "reset", null, null);
             for (Uri tree : Arrays.asList(first, second)) {
                 resolver.call(tree, "grant", DocumentsContract.getTreeDocumentId(tree), null);
@@ -65,19 +99,17 @@ final class StickerFolderChecks {
             options.put("incognito", true);
             check(StickerFolder.scan(local) == 0 && reads(resolver, first) == 0, "incognito opens no files");
             options.put("incognito", false);
-            check(StickerFolder.scan(local) == 2, "nested GIF and second album imported; truncated image deferred");
+            check(StickerFolder.scan(local) == 2, "extensionless GIF and mislabeled WebP imported; truncated APNG deferred");
             StickerLibrary.Item gif = find(library, "a.gif", originals);
-            Uri source = DocumentsContract.buildDocumentUriUsingTree(first, "a");
-            try (InputStream in = resolver.openInputStream(source); ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
-                byte[] buffer = new byte[1024]; int n;
-                while ((n = in.read(buffer)) != -1) bytes.write(buffer, 0, n);
-                check(Arrays.equals(bytes.toByteArray(), Files.readAllBytes(library.file(gif.id).toPath())), "original GIF bytes");
-            }
+            original(resolver, first, "a", library, gif);
+            original(resolver, second, "b", library, find(library, "b.webp", originals));
             int before = reads(resolver, first);
-            check(StickerFolder.scan(local) == 0 && reads(resolver, first) == before + 1, "only failed file reopened");
+            check(StickerFolder.scan(local) == 0 && reads(resolver, first) == before + 1,
+                    "only incomplete image reopened; unchanged unrelated files were skipped");
             library.remove(gif.id);
             resolver.call(first, "advance", null, null);
             check(StickerFolder.scan(local) == 1, "completed file recovered without resurrecting renamed duplicate");
+            original(resolver, first, "partial", library, find(library, "partial.png", originals));
             for (StickerLibrary.Item item : library.list()) check(!gif.id.equals(item.id), "deleted GIF stays deleted");
             before = reads(resolver, first);
             CountDownLatch callbacks = new CountDownLatch(2);
@@ -86,18 +118,19 @@ final class StickerFolderChecks {
             StickerFolder.refreshForJob(local, done);
             check(callbacks.await(10, TimeUnit.SECONDS) && reads(resolver, first) == before, "jobs share incremental scans and finish");
             resolver.call(first, "advance", null, null);
-            check(StickerFolder.scan(local) == 1, "changed original imported");
+            check(StickerFolder.scan(local) == 2, "changed original and formerly unrelated same-size file imported");
+            original(resolver, first, "replacement", library, find(library, "replacement.gif", originals));
             StickerFolder.remove(local, second);
             check(!hasGrant(resolver, second) && hasGrant(resolver, first) && StickerFolder.entries(local).size() == 1,
                     "removing one tree releases only its grant");
             resolver.releasePersistableUriPermission(first, Intent.FLAG_GRANT_READ_URI_PERMISSION);
             check(StickerFolder.scan(local) == 0 && !StickerFolder.configured(local), "revocation drops stale configuration");
-            return "PASS two persisted read-only trees, recursive GIF byte identity, retry of incomplete files, "
-                    + "incremental reads, deletion and rename, replacement, main-thread job completion and revocation";
+            return "PASS two persisted read-only trees, two-frame GIF/WebP/APNG bytes despite wrong names and MIME, "
+                    + "incremental non-images, replacement with GIF, partial file retry, deletion and rename, job completion and revocation";
         } finally {
             StickerFolder.clear(local);
             for (StickerLibrary.Item item : library.list())
-                if (!originals.contains(item.id) && Arrays.asList("a.gif", "b.gif", "partial.gif", "renamed.gif").contains(item.name))
+                if (!originals.contains(item.id) && Arrays.asList("a.gif", "b.webp", "partial.png", "renamed.gif", "replacement.gif").contains(item.name))
                     library.remove(item.id);
             target.deleteSharedPreferences("qa-sticker-folder-preferences");
             target.deleteSharedPreferences("qa-sticker-folder-sticker-folders");

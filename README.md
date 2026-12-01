@@ -1,6 +1,6 @@
 # 知墨输入法 · Android
 
-一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.12.0-alpha16**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
+一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.12.1-alpha17**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
 
 知墨的出发点是让键盘记住你常选的词，同时把每次敲下的拼音留在手机上。全拼、九宫格、纠错和个人记忆都在本机工作。想用新梗或获取新版时，可以用知墨内置的下载功能获取公开热榜与签名安装包。
 
@@ -17,9 +17,9 @@
 
 ## 安装试用
 
-GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.12.0-alpha16.apk/raw?ref=android-v0.12.0-alpha16) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.12.0-alpha16/ZhimoIME-0.12.0-alpha16.apk)
+GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.12.1-alpha17.apk/raw?ref=android-v0.12.1-alpha17) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.12.1-alpha17/ZhimoIME-0.12.1-alpha17.apk)
 
-想自动收表情，打开「我的表情包 → 自动收录」，也可在这里添加常用的表情相册目录。支持的来源操作见[表情包指南](docs/STICKERS.md)。
+想查动图写入了哪个共享目录，打开「我的表情包 → 自动收录 → 查找动图目录」。收录后可以单张导出原文件。支持的来源操作见[表情包指南](docs/STICKERS.md)。
 
 安装后打开「知墨输入法」，依次点击「在系统中启用知墨」和「切换到知墨输入法」。随后可在应用内的试用框或其他应用中输入。已安装旧版的设备可直接覆盖安装，保留加密记忆和偏好。卸载会清除应用数据。
 

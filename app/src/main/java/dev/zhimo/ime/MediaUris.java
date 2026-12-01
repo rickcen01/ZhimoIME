@@ -10,6 +10,11 @@ import java.util.Locale;
 
 final class MediaUris {
     static final String AUTHORITY = "dev.zhimo.ime.media";
+    static boolean privateExternalDirectory(Uri tree,String id) {
+        if (!"com.android.externalstorage.documents".equals(tree.getAuthority())) return false;
+        String path=id.substring(id.indexOf(':')+1).toLowerCase(Locale.ROOT)+"/";
+        return path.startsWith("android/data/") || path.startsWith("android/obb/");
+    }
     static void external(Context context, Uri uri) throws IOException {
         if (uri == null || !"content".equals(uri.getScheme()) || uri.getAuthority() == null || uri.getUserInfo() != null
                 || AUTHORITY.equalsIgnoreCase(uri.getAuthority())

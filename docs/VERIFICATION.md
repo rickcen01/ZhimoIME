@@ -1,19 +1,13 @@
-# Android 0.12.0-alpha16 验证
+# Android 0.12.1-alpha17 验证
 
-## 表情原文件与相册自动收录
+专项验证使用知墨的隔离模拟器和合成的动图。测试来源包括系统文件选择器中可见的共享目录，以及测试 APK 提供的临时只读目录。各平台内部「添加到表情」对设备文件的实际影响不属于这些测试的结论。
 
-测试在独立的 Android 8 和 Android 15 模拟器上进行。知墨与测试来源应用各自使用独立的 UID。测试使用双帧 GIF、动态 WebP 和 APNG，通过读取最终入库文件逐字节核对动画。目录测试覆盖两份独立的只读授权、递归读取、部分写入稍后重试、增量跳过、删除和撤销授权。[复现脚本](../tools/test_sticker_autocollect.py)
+使用知墨时可以在[表情指南](STICKERS.md)查找路径与导出按钮。目录比较与自动收录测试脚本覆盖无后缀文件、误报的 MIME 类型、旧文件与新增动图区分、撤销授权；界面脚本逐字节比对原始 GIF 和从系统文件选择器导出的副本。[目录比较与回归脚本](../tools/test_sticker_autocollect.py) · [文件选择器界面测试](../tools/test_sticker_path_ui.py)
 
-两个版本均完成复制普通图片、敏感图片只进私人剪贴板、系统副本清除、分享文件后返回、按内容去重，以及两个应用之间的真实拖放。拖放结束后验证了临时读取授权已经释放。[Android 8 记录](sticker-autocollect-0.12.0-alpha16-emulator-5592.json) · [Android 15 记录](sticker-autocollect-0.12.0-alpha16-emulator-5590.json)
+目录比较按实际文件摘要核对内容，覆盖文件大小相同、没有修改时间却被原地替换的情况。专项测试也验证了非平台提供方使用不透明文档 ID 时只展示目录名、临时授权撤销和隐身时停止。Android 8 的回归另包含默认输入法复制文件、分享后返回、跨应用拖入及原件字节核对。
 
-Android 15 后台测试由另一个应用向系统相册发布 GIF。表情面板关闭，系统自然触发目录检查，2350 毫秒后第一次收录完成。对输入和输出分别计算的 SHA-256 完全相同。删除表情后再次变更源媒体，文件没有重新进入表情库。[实际相册通知记录](sticker-folder-job-0.12.0-alpha16-emulator-5590.json)
+Android 15 的系统文件选择器实测中，独立写入程序创建了一张无后缀双帧 GIF。知墨显示了共享存储的绝对路径，新授权子目录后，随后写入的第二张 GIF 在打开表情库时自动入库。首张动图经界面导出，与原文件的 SHA-256 一致。[界面测试记录](sticker-path-ui-0.12.1-alpha17-emulator-5590.json) · [Android 8 回归](sticker-autocollect-0.12.1-alpha17-emulator-5592.json) · [Android 15 回归](sticker-autocollect-0.12.1-alpha17-emulator-5590.json)
 
-主机端通过 90 项断言。APK 审计核对了签名、随包模型、两种 ABI 和实际权限。本版沿用既有签名与权限；授权相册通过 Android 系统目录选择器读取。[核心回归](core-tests-0.12.0-alpha16.txt) · [发布包审计](apk-audit.json)
+主机端核心测试通过 90 项断言。APK 审计核对签名、随包模型、实际权限、原生库和安装包对齐。本版使用系统目录授权，无需申请读取全部图片或管理所有文件的权限。[核心测试](core-tests-0.12.1-alpha17.txt) · [安装包审计](apk-audit.json)
 
-两台设备分别通过 145 项引擎与记忆库断言、16 项私人剪贴板存储断言和 3 项重开存储断言。[Android 8 记录](verification-0.12.0-alpha16-emulator-5592/) · [Android 15 记录](verification-0.12.0-alpha16-emulator-5590/)
-
-## 两个更新源
-
-分别从已签名的 alpha15 安装包开始，经知墨内置的 GitLab 和 GitHub 更新入口下载，并在 Android 安装确认中取消后重试。两台设备均通过一次安装确认完成覆盖升级，重新打开显示 alpha16 为最新版本，从设备读回的 APK 摘要与发行包一致。[GitLab · Android 15](software-update-0.12.0-alpha16-emulator-5590-gitlab.json) · [GitHub · Android 8](software-update-0.12.0-alpha16-emulator-5592-github.json)
-
-上一版的系统屏幕收录、文字识别和升级测试见 [alpha15 验证记录](https://github.com/rickcen01/ZhimoIME/blob/113c7984ad3bc4c532071145fa56677a5f5843ae/docs/VERIFICATION.md)。
+上一版自动收录、后台系统相册通知和两站升级的实测数据见[alpha16 验证记录](https://github.com/rickcen01/ZhimoIME/blob/5b2da8577c0a80ff98de3fd010da8746a1ba817d/docs/VERIFICATION.md)。

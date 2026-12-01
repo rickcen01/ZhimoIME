@@ -12,10 +12,11 @@ import android.widget.*;
 import java.util.*;
 
 public final class StickerActivity extends Activity {
-    private static final int IMAGES=1, IMPORT=2, EXPORT=3, FOLDER=4;
+    private static final int IMAGES=1, IMPORT=2, EXPORT=3, FOLDER=4, EXPORT_ONE=5;
     private StickerGrid grid; private TextView status; private LinearLayout controls; private boolean busy;
     private StickerLibrary library;
     private boolean received;
+    private String exportId;
     private Button autoButton;
     private Prefs prefs;
     @Override public void onCreate(Bundle state) {
@@ -43,6 +44,7 @@ public final class StickerActivity extends Activity {
         String action=getIntent().getAction();
         String message="";
         received=state!=null && state.getBoolean("received");
+        if(state!=null) exportId=state.getString("exportSticker");
         if (!received && (Intent.ACTION_SEND.equals(action)||Intent.ACTION_SEND_MULTIPLE.equals(action)||Intent.ACTION_VIEW.equals(action))) {
             try {
                 List<Uri> images=uris(getIntent(),true);
@@ -73,12 +75,15 @@ public final class StickerActivity extends Activity {
             row.setOnClickListener(v->{StickerFolder.remove(this,tree); StickerAlbumJob.reconcile(this); options.removeView(row);});
         }
         Button add=Ui.button(this,"添加相册目录",false); options.addView(add); add.setEnabled(enabled.isChecked());
+        Ui.gap(options,8);
+        Button locate=Ui.button(this,"查找动图目录",false); options.addView(locate);
         enabled.setOnCheckedChangeListener((v,on)->{
             prefs.autoStickerCapture(on); add.setEnabled(on); updateAutoButton();
             StickerAlbumJob.reconcile(this); if(on) refreshFolders();
         });
         ScrollView scroll=new ScrollView(this); scroll.addView(options);
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle("自动收录").setView(scroll).setPositiveButton("完成",null).create();
+        locate.setOnClickListener(v->{dialog.dismiss(); startActivity(new Intent(this,StickerPathActivity.class));});
         add.setOnClickListener(v->{
             try { startActivityForResult(StickerFolder.picker(),FOLDER); dialog.dismiss(); }
             catch(ActivityNotFoundException e) { Toast.makeText(this,"系统文件选择器不可用",Toast.LENGTH_SHORT).show(); }
@@ -86,7 +91,7 @@ public final class StickerActivity extends Activity {
         dialog.show();
     }
     private void refreshFolders() { StickerFolder.refresh(this,()->{}); }
-    @Override protected void onResume() { super.onResume(); StickerAlbumJob.reconcile(this); refreshFolders(); }
+    @Override protected void onResume() { super.onResume(); updateAutoButton(); StickerAlbumJob.reconcile(this); refreshFolders(); }
 
     private boolean canAutoReceive(Intent data,List<Uri> files) {
         if(!prefs.autoStickerCapture() || !allowAutomatic(data.getClipData()==null?null:data.getClipData().getDescription())
@@ -133,7 +138,7 @@ public final class StickerActivity extends Activity {
         }
     }
     @Override protected void onSaveInstanceState(Bundle state) {
-        super.onSaveInstanceState(state); state.putBoolean("received",received);
+        super.onSaveInstanceState(state); state.putBoolean("received",received); state.putString("exportSticker",exportId);
     }
     private void action(String title,int request) {
         Button b=Ui.button(this,title,request==IMAGES); controls.addView(b,new LinearLayout.LayoutParams(0,-2,1));
@@ -160,7 +165,16 @@ public final class StickerActivity extends Activity {
         return new ArrayList<>(set);
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
-        super.onActivityResult(request,result,data); if(result!=RESULT_OK || data==null) return;
+        super.onActivityResult(request,result,data);
+        if(request==EXPORT_ONE) {
+            String id=exportId; exportId=null;
+            if(result==RESULT_OK && data!=null && data.getData()!=null && id!=null) {
+                Uri destination=data.getData();
+                work(()->{library.exportOriginal(id,destination); return "已导出原文件";});
+            }
+            return;
+        }
+        if(result!=RESULT_OK || data==null) return;
         if(request==FOLDER) {
             if(StickerFolder.select(this,data)) { StickerAlbumJob.reconcile(this); refreshFolders(); reload("已添加相册目录"); }
             else reload("未取得目录读取授权，请选择本机图片目录");
@@ -186,8 +200,16 @@ public final class StickerActivity extends Activity {
     }
     private void menu(StickerLibrary.Item i) {
         if(busy) return;
-        new AlertDialog.Builder(this).setTitle(i.name).setItems(new String[]{"发送原文件","按图片分享","从表情包删除"},(d,w)->{
+        new AlertDialog.Builder(this).setTitle(i.name).setItems(new String[]{"发送原文件","按图片分享","导出原文件","从表情包删除"},(d,w)->{
             if(w<2) { MediaSend.shareSticker(this,i,w==0); return; }
+            if(w==2) {
+                Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType(i.mime).putExtra(Intent.EXTRA_TITLE,i.name);
+                exportId=i.id;
+                try { startActivityForResult(save,EXPORT_ONE); }
+                catch(ActivityNotFoundException e) { exportId=null; reload("系统文件选择器不可用"); }
+                return;
+            }
             new AlertDialog.Builder(this).setMessage("从本机表情包删除这张图片？").setNegativeButton("取消",null)
                 .setPositiveButton("删除",(dialog,which)->work(()->{ library.remove(i.id); return "已删除"; })).show();
         }).show();

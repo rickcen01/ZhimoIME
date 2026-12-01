@@ -20,7 +20,7 @@ def main():
     digest = hashlib.sha256((ROOT / 'dist' / APK_NAME).read_bytes()).hexdigest()
     prepare(serial, digest)
     results = {}
-    modes = ['sticker-folder', 'sticker-copy', 'sticker-reset', 'auto-setup-clear', 'sticker-auto-ui',
+    modes = ['sticker-path', 'sticker-folder', 'sticker-copy', 'sticker-reset', 'auto-setup-clear', 'sticker-auto-ui',
              'sticker-auto-verify', 'sticker-drag']
     for mode in modes:
         runner = 'UiSmokeInstrumentation' if mode == 'sticker-auto-ui' else 'SmokeInstrumentation'

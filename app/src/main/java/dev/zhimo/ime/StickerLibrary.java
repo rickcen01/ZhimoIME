@@ -109,6 +109,19 @@ final class StickerLibrary {
     synchronized int importCaptured(InputStream input, String name) throws Exception {
         return importStream(input, name, false, null);
     }
+    synchronized int importMatch(StickerPathProbe.Match match, BooleanSupplier permitted) throws Exception {
+        MediaUris.external(context,match.document);
+        MessageDigest sha=MessageDigest.getInstance("SHA-256");
+        String name=MediaUris.name(context,match.document,"表情");
+        try(InputStream raw=context.getContentResolver().openInputStream(match.document)) {
+            if(raw==null) throw new IOException("文件无法读取");
+            return importStream(new java.security.DigestInputStream(raw,sha),name,false,commit->{
+                if(!permitted.getAsBoolean()) throw new InterruptedIOException("收录已停止");
+                if(!hex(sha.digest()).equals(match.sha256)) throw new IOException("文件内容已变化，请重新查看变化");
+                commit.run(); return true;
+            });
+        }
+    }
     synchronized int importCaptured(InputStream input, String name, BooleanSupplier permitted) throws Exception {
         return importStream(input, name, false, commit -> {
             if (!permitted.getAsBoolean()) throw new InterruptedIOException("表情收录已取消");
@@ -195,6 +208,15 @@ final class StickerLibrary {
                     zip.closeEntry();
                 }
             }
+        }
+    }
+    synchronized void exportOriginal(String id,Uri destination) throws IOException {
+        MediaUris.external(context,destination);
+        try(InputStream source=new FileInputStream(file(item(id).id));
+                OutputStream out=context.getContentResolver().openOutputStream(destination,"wt")) {
+            if(out==null) throw new IOException("目标文件无法写入");
+            byte[] buffer=new byte[32768]; int n;
+            while((n=source.read(buffer))!=-1) out.write(buffer,0,n);
         }
     }
     Bitmap thumb(String id, int pixels) throws IOException {

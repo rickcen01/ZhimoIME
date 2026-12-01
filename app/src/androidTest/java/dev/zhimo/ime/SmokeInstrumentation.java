@@ -18,6 +18,9 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (mode.equals("sticker-path")) {
+                report.putString("stream",StickerPathProbeChecks.run(context)); finish(-1,report); return;
+            }
             if (mode.equals("sticker-auto-verify")) {
                 StickerLibrary lib=StickerLibrary.get(context);
                 check(lib.list().size()==2,"exactly the two ordinary files, no sensitive APNG");
