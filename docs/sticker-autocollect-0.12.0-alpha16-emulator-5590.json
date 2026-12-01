@@ -1,0 +1,14 @@
+{
+  "version": "0.12.0-alpha16",
+  "avd": "Zhimo_API35",
+  "apkSha256": "d0a242ce8e345581e90a1e77d43263a33775ecae61863447f695d9057717014b",
+  "checks": {
+    "sticker-folder": "PASS two persisted read-only trees, recursive GIF byte identity, retry of incomplete files, incremental reads, deletion and rename, replacement, main-thread job completion and revocation",
+    "sticker-copy": "PASS private clipboard image collection, format, deduplication, sensitivity, revocation and integrity",
+    "sticker-reset": "PASS sticker-reset",
+    "auto-setup-clear": "PASS clipboard fixture ready",
+    "sticker-auto-ui": "PASS system back to source; shared WebP collected without confirmation and returned to sender, including duplicate; system back to source; system copy cleared after vault write: fixture.gif; system copy cleared after vault write: animated; system back to source",
+    "sticker-auto-verify": "PASS exact bytes of shared WebP and copied GIF; sensitive copy excluded",
+    "sticker-drag": "PASS Cross-UID global drag imported a byte-identical two-frame GIF and released its read grant"
+  }
+}

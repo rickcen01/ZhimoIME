@@ -144,7 +144,7 @@ final class PrivateClipboard {
         if (end < s.length() && Character.isHighSurrogate(s.charAt(end - 1))) end--;
         return s.substring(0,end).replace('\n',' ').replace('\r',' ').replace('\t',' ') + (end < s.length() ? "…" : "");
     }
-    private void put(SQLiteDatabase db, ClipCipher keys, SystemClipImport.Part part, boolean secret, UUID id, boolean pinned,
+    private UUID put(SQLiteDatabase db, ClipCipher keys, SystemClipImport.Part part, boolean secret, UUID id, boolean pinned,
                      BooleanSupplier current, List<File> created) throws Exception {
         boolean attachment = part.uri != null;
         String type = "text/plain", name = "", line; byte[] plain = null;
@@ -181,6 +181,7 @@ final class PrivateClipboard {
         values.put("meta", keys.seal(id, meta.toString().getBytes(StandardCharsets.UTF_8)));
         values.put("pinned", pinned ? 1 : 0); values.put("secret", secret ? 1 : 0);
         db.insertOrThrow("clips", null, values);
+        return attachment && !secret ? id : null;
     }
     void save(CharSequence text, BooleanSupplier current) throws Problem {
         if (text == null || text.length() == 0) throw new Problem("请先选中要保存的文字");
@@ -189,15 +190,17 @@ final class PrivateClipboard {
     void saveText(String text, boolean secret, BooleanSupplier current) throws Problem {
         save(new SystemClipImport.Snapshot(Collections.singletonList(new SystemClipImport.Part(text,null)), 0, secret), current);
     }
-    void save(SystemClipImport.Snapshot clip, BooleanSupplier current) throws Problem {
-        access((db, keys) -> {
+    List<UUID> save(SystemClipImport.Snapshot clip, BooleanSupplier current) throws Problem {
+        return access((db, keys) -> {
             List<File> created = new ArrayList<>(); boolean committed = false;
+            List<UUID> attachments = new ArrayList<>();
             try {
                 db.beginTransaction();
                 try {
                     for (int i = clip.parts.size() - 1; i >= 0; i--) {
                         if (!current.getAsBoolean()) throw new Problem("已取消保存");
-                        put(db, keys, clip.parts.get(i), clip.sensitive, UUID.randomUUID(), false, current, created);
+                        UUID id = put(db, keys, clip.parts.get(i), clip.sensitive, UUID.randomUUID(), false, current, created);
+                        if (id != null) attachments.add(id);
                     }
                     if (!current.getAsBoolean()) throw new Problem("已取消保存");
                     if (!created.isEmpty()) syncDirectory(bodies);
@@ -205,8 +208,23 @@ final class PrivateClipboard {
                 } finally { db.endTransaction(); }
                 committed = true;
             } finally { finishFiles(created, committed); }
-            return null;
+            return attachments;
         });
+    }
+    // Check the exact saved ID under the same lock as delete, clear and sensitivity upgrades.
+    Entry stickerSource(UUID id, BooleanSupplier permitted, Runnable publish) throws Problem {
+        synchronized (LOCK) {
+            if (!database.isFile()) return null;
+            return access((db, keys) -> {
+                try (Cursor c = db.rawQuery("SELECT id,meta FROM clips WHERE id=? AND secret=0", new String[]{id.toString()})) {
+                    if (!c.moveToFirst()) return null;
+                    Entry source = entry(keys, c);
+                    if (!source.attachment || !permitted.getAsBoolean()) return null;
+                    if (publish != null) publish.run();
+                    return source;
+                }
+            });
+        }
     }
     private static Entry entry(ClipCipher keys, Cursor c) throws Exception {
         UUID id = UUID.fromString(c.getString(0)); byte[] meta = keys.unseal(id, c.getBlob(1));
@@ -236,7 +254,11 @@ final class PrivateClipboard {
     }
     void copyBody(UUID id, OutputStream out) throws Problem {
         // A slow receiving app must not hold the vault lock while it drains its granted attachment.
-        ClipCipher cipher = access((db, keys) -> keys);
+        ClipCipher cipher;
+        synchronized (LOCK) {
+            if (!database.isFile() || !body(id).isFile()) throw new Problem("条目已删除或内容不可读取");
+            cipher = access((db, keys) -> keys);
+        }
         try (FileInputStream in = new FileInputStream(body(id))) { cipher.read(in,id,out); }
         catch (Exception e) { throw new Problem("条目已删除或内容不可读取"); }
     }

@@ -21,7 +21,7 @@ public final class StickerDocumentsProvider extends DocumentsProvider {
     static final String AUTHORITY = "dev.zhimo.ime.stickers.documents";
     private static final String ALBUM = "stickers";
     private static final String TITLE = "知墨表情包";
-    private static final Uri CHILDREN = DocumentsContract.buildChildDocumentsUri(AUTHORITY, ALBUM);
+    static final Uri CHILDREN = DocumentsContract.buildChildDocumentsUri(AUTHORITY, ALBUM);
     private static final String[] ROOT_COLUMNS = {Root.COLUMN_ROOT_ID, Root.COLUMN_DOCUMENT_ID,
             Root.COLUMN_TITLE, Root.COLUMN_FLAGS, Root.COLUMN_ICON, Root.COLUMN_MIME_TYPES};
     private static final String[] FILE_COLUMNS = {Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,

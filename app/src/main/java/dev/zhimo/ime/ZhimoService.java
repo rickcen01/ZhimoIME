@@ -34,6 +34,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     private volatile Object clipboardJob, clipboardListJob;
     private final BroadcastReceiver screenOff = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
+            if (Intent.ACTION_USER_PRESENT.equals(intent.getAction())) { autoClipboard.invalidateStickerCapture(); return; }
             autoClipboard.invalidate(); cancelClipboardJob(); if (keyboard != null) { keyboard.cancelTouches(); keyboard.clearSymbolSession(); if (keyboard.clipboardPanel() != null) keyboard.closePanel(); }
         }
     };
@@ -103,6 +104,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         autoClipboard = new AutoClipboard(this, prefs, clips, main, clipboardWorker, this::refreshClips);
         autoClipboard.configure(false);
         IntentFilter off = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        off.addAction(Intent.ACTION_USER_PRESENT);
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(screenOff, off, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(screenOff, off);
         worker.setRemoveOnCancelPolicy(true); prefs.data.registerOnSharedPreferenceChangeListener(this);
@@ -211,6 +213,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         render();
     }
     @Override public void onSharedPreferenceChanged(SharedPreferences shared, String key) {
+        if ("autoStickerCapture".equals(key)) autoClipboard.invalidateStickerCapture();
         if ("autoClip".equals(key) || "sensitiveClips".equals(key) || "incognito".equals(key)) autoClipboard.configure(protectedClipField);
         if (keyboard != null && !keyboard.matchesStyle(prefs)) {
             keyboard = new KeyboardView(this, this); setInputView(keyboard); updateNavigationColor();

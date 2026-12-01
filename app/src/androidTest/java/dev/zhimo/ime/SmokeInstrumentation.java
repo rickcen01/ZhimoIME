@@ -18,6 +18,22 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (mode.equals("sticker-auto-verify")) {
+                StickerLibrary lib=StickerLibrary.get(context);
+                check(lib.list().size()==2,"exactly the two ordinary files, no sensitive APNG");
+                Set<String> types=new HashSet<>();
+                for(StickerLibrary.Item item:lib.list()) {
+                    types.add(item.mime);
+                    byte[] original="image/gif".equals(item.mime)?QaMedia.GIF:QaMedia.WEBP;
+                    check(Arrays.equals(original,Files.readAllBytes(lib.file(item.id).toPath())),"original animated bytes");
+                }
+                check(types.equals(new HashSet<>(Arrays.asList("image/gif","image/webp"))),"GIF and WebP signature verified");
+                report.putString("stream","PASS exact bytes of shared WebP and copied GIF; sensitive copy excluded"); finish(-1,report); return;
+            }
+            if (mode.equals("sticker-folder") || mode.equals("sticker-copy")) {
+                report.putString("stream",mode.equals("sticker-folder")?StickerFolderChecks.run(context):AutoStickerChecks.run(context));
+                finish(-1,report); return;
+            }
             if (mode.equals("offline-ocr")) {
                 report.putString("stream", OcrChecks.run(context)); finish(-1, report); return;
             }
@@ -43,6 +59,9 @@ public final class SmokeInstrumentation extends Instrumentation {
             }
             if (mode.equals("clipboard-seed-legacy")) {
                 new ClipboardChecks().seedLegacy(context); report.putString("stream","PASS legacy clipboard seed"); finish(-1,report); return;
+            }
+            if (mode.equals("sticker-folder-job")) {
+                report.putString("stream", StickerFolderChecks.mediaJob(context)); finish(-1, report); return;
             }
             if (mode.equals("sticker-reset") || mode.equals("sticker-export") || mode.equals("sticker-import")) {
                 StickerLibrary lib=StickerLibrary.get(context); android.net.Uri zip=android.net.Uri.parse("content://dev.zhimo.ime.test.files/stickers.zip");

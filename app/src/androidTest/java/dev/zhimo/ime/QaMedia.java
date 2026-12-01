@@ -18,6 +18,7 @@ public final class QaMedia extends ContentProvider {
             case "fixture.bin": case "fixture.gif": return GIF;
             case "motion.jpg": return WEBP;
             case "animated": return APNG;
+            case "not-an-image.gif": return new byte[]{'G','I','F','?','?'};
             default: return null;
         }
     }

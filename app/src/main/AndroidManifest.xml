@@ -46,6 +46,13 @@
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
+        <service android:name=".StickerAlbumJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name=".StickerAlbumJob$Restore" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <activity android:name=".HotActivity" android:exported="false" />
         <activity android:name=".CaptureActivity" android:exported="false" android:excludeFromRecents="true"
             android:taskAffinity="dev.zhimo.ime.capture" android:launchMode="singleTask" />

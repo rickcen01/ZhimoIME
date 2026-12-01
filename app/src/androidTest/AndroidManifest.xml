@@ -3,7 +3,11 @@
     <instrumentation android:name="dev.zhimo.ime.SmokeInstrumentation" android:targetPackage="dev.zhimo.ime" />
     <instrumentation android:name="dev.zhimo.ime.UpgradeInstrumentation" android:targetPackage="dev.zhimo.ime" />
     <instrumentation android:name="dev.zhimo.ime.UiSmokeInstrumentation" android:targetPackage="dev.zhimo.ime.test" />
+    <instrumentation android:name="dev.zhimo.ime.StickerDragCheck" android:targetPackage="dev.zhimo.ime" />
     <application android:label="Zhimo QA" android:theme="@style/AppTheme">
+        <activity android:name="dev.zhimo.ime.StickerDragSource" android:theme="@android:style/Theme.Material.Light.Dialog.NoActionBar" android:exported="true" />
+        <provider android:name="dev.zhimo.ime.StickerDragSource$Files" android:authorities="dev.zhimo.ime.test.drag" android:exported="false" android:grantUriPermissions="true" />
+        <provider android:name="dev.zhimo.ime.StickerFolderFixture" android:authorities="dev.zhimo.ime.test.stickerfolder" android:exported="true" android:grantUriPermissions="true" />
         <activity android:name="dev.zhimo.ime.CaptureFixtureActivity" android:exported="true" />
         <provider android:name="dev.zhimo.ime.QaMedia" android:authorities="dev.zhimo.ime.test.files" android:exported="true" android:grantUriPermissions="true" />
         <activity android:name="dev.zhimo.ime.QaShareReceiver" android:label="QA stickers" android:exported="true">

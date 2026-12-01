@@ -14,6 +14,8 @@ final class Prefs {
     int feedbackStyle() { return Math.max(0, Math.min(2, data.getInt("feedbackStyle", 1))); }
     int soundVolume() { return Math.max(0, Math.min(100, data.getInt("soundVolume", 35))); }
     boolean autoClip() { return data.getBoolean("autoClip", true); }
+    boolean autoStickerCapture() { return data.getBoolean("autoStickerCapture", false); }
+    void autoStickerCapture(boolean value) { put("autoStickerCapture", value); }
     boolean clearSystemClip() { return data.getBoolean("clearSystemClip", true); }
     boolean sensitiveClips() { return data.getBoolean("sensitiveClips", true); }
     boolean preview() { return data.getBoolean("pressPreview", true); }

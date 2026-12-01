@@ -12,10 +12,12 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import java.util.zip.*;
 
 /** Stores original image bytes. Only thumbnails are decoded, so GIF and animated WebP survive a transfer. */
 final class StickerLibrary {
+    private static final long MAX_BYTES = 32L * 1024 * 1024;
     static final class Item {
         final String id, name, mime;
         Item(String id, String name, String mime) { this.id = id; this.name = fileName(name, mime); this.mime = mime; }
@@ -26,7 +28,7 @@ final class StickerLibrary {
         if (instance == null) instance = new StickerLibrary(context.getApplicationContext()); return instance;
     }
     private final Context context; private final File dir;
-    private StickerLibrary(Context context) { this.context=context; dir=new File(context.getNoBackupFilesDir(),"stickers"); }
+    StickerLibrary(Context context) { this.context=context; dir=new File(context.getNoBackupFilesDir(),"stickers"); }
     private SQLiteDatabase db() throws IOException {
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("无法打开表情包目录");
         SQLiteDatabase db=SQLiteDatabase.openOrCreateDatabase(new File(dir,"library.db"),null);
@@ -70,6 +72,13 @@ final class StickerLibrary {
         if (stem.isEmpty() || stem.equals(".") || stem.equals("..")) stem = "表情";
         return stem.substring(0, Math.min(stem.length(), 159 - suffix.length())) + "." + suffix;
     }
+    private static String imageMime(BitmapFactory.Options info) throws IOException {
+        String mime = info.outMimeType;
+        if (info.outWidth <= 0 || info.outHeight <= 0 || (long)info.outWidth * info.outHeight > 64_000_000
+                || !Arrays.asList("image/gif", "image/webp", "image/png", "image/jpeg").contains(mime))
+            throw new IOException("请选择有效的 GIF、WebP、PNG 或 JPEG 表情");
+        return mime;
+    }
     private boolean add(SQLiteDatabase db, InputStream in, String title, List<File> created) throws Exception {
         File tmp=File.createTempFile("import-",".tmp",dir);
         try {
@@ -77,15 +86,12 @@ final class StickerLibrary {
             try (FileOutputStream out=new FileOutputStream(tmp)) {
                 byte[] b=new byte[32768]; int n;
                 while ((n=in.read(b))!=-1) {
-                    total+=n; if(total>32L*1024*1024) throw new IOException("单张表情超过 32 MiB");
+                    total+=n; if(total>MAX_BYTES) throw new IOException("单张表情超过 32 MiB");
                     out.write(b,0,n); sha.update(b,0,n);
                 } out.getFD().sync();
             }
             BitmapFactory.Options info=new BitmapFactory.Options(); info.inJustDecodeBounds=true;
-            BitmapFactory.decodeFile(tmp.getPath(),info); String mime=info.outMimeType;
-            if (info.outWidth<=0 || info.outHeight<=0 || (long)info.outWidth*info.outHeight>64_000_000
-                    || !Arrays.asList("image/gif","image/webp","image/png","image/jpeg").contains(mime))
-                throw new IOException("请选择有效的 GIF、WebP、PNG 或 JPEG 表情");
+            BitmapFactory.decodeFile(tmp.getPath(),info); String mime=imageMime(info);
             String id=hex(sha.digest()); File dest=file(id);
             ContentValues v=new ContentValues(); v.put("id",id); v.put("name",fileName(title,mime)); v.put("mime",mime);
             boolean added=db.insertWithOnConflict("stickers",null,v,SQLiteDatabase.CONFLICT_IGNORE)!=-1;
@@ -97,13 +103,59 @@ final class StickerLibrary {
         MediaUris.external(context,uri); String name=MediaUris.name(context,uri,"表情");
         try (InputStream raw=context.getContentResolver().openInputStream(uri)) {
             if (raw == null) throw new IOException("文件不可读");
-            return importStream(raw, name, archive);
+            return importStream(raw, name, archive, null);
         }
     }
     synchronized int importCaptured(InputStream input, String name) throws Exception {
-        return importStream(input, name, false);
+        return importStream(input, name, false, null);
     }
-    private int importStream(InputStream raw, String name, boolean archive) throws Exception {
+    synchronized int importCaptured(InputStream input, String name, BooleanSupplier permitted) throws Exception {
+        return importStream(input, name, false, commit -> {
+            if (!permitted.getAsBoolean()) throw new InterruptedIOException("表情收录已取消");
+            commit.run();
+            return true;
+        });
+    }
+    int importCopied(PrivateClipboard vault, UUID id, BooleanSupplier permitted) throws Exception {
+        if (!permitted.getAsBoolean()) return 0;
+        PrivateClipboard.Entry entry = vault.stickerSource(id, permitted, null);
+        if (entry == null) return 0;
+        // Unlink while empty: even a process death during GCM verification leaves no plaintext file.
+        File temporary = File.createTempFile("copied-image-", ".tmp", context.getCacheDir());
+        try (RandomAccessFile scratch = new RandomAccessFile(temporary, "rw")) {
+            if (!temporary.delete()) throw new IOException("无法准备私有临时文件");
+            vault.copyBody(id, new OutputStream() {
+                @Override public void write(int value) throws IOException { write(new byte[]{(byte)value}, 0, 1); }
+                @Override public void write(byte[] data, int offset, int count) throws IOException {
+                    long position = scratch.getFilePointer();
+                    if (position == 0 && count > 0) {
+                        int first = data[offset] & 255;
+                        // Avoid copying whole PDFs, videos and archives before checking the decoded image type.
+                        if (first != 'G' && first != 'R' && first != 0x89 && first != 0xff)
+                            throw new IOException("不是可收藏的图片");
+                    }
+                    if (position + count > MAX_BYTES) throw new IOException("单张表情超过 32 MiB");
+                    scratch.write(data, offset, count);
+                }
+            });
+            // copyBody must return successfully, including authentication of the terminal record.
+            scratch.seek(0);
+            BitmapFactory.Options info = new BitmapFactory.Options();
+            info.inJustDecodeBounds = true;
+            BitmapFactory.decodeFileDescriptor(scratch.getFD(), null, info);
+            imageMime(info);
+            scratch.seek(0);
+            synchronized (this) {
+                if (!permitted.getAsBoolean()) return 0;
+                try (InputStream input = java.nio.channels.Channels.newInputStream(scratch.getChannel())) {
+                    return importStream(input, entry.name, false,
+                            publish -> vault.stickerSource(id, permitted, publish) != null);
+                }
+            }
+        } finally { temporary.delete(); }
+    }
+    private interface CommitGuard { boolean publish(Runnable commit) throws Exception; }
+    private int importStream(InputStream raw, String name, boolean archive, CommitGuard guard) throws Exception {
         try (SQLiteDatabase db=db()) {
             List<File> created=new ArrayList<>(); boolean committed=false; int added=0,seen=0;
             try {
@@ -121,7 +173,8 @@ final class StickerLibrary {
                         }
                         if(seen==0) throw new IOException("未找到表情图片");
                     }
-                    db.setTransactionSuccessful();
+                    if (guard == null) db.setTransactionSuccessful();
+                    else if (!guard.publish(db::setTransactionSuccessful)) return 0;
                 } finally { db.endTransaction(); }
                 committed=true;
                 if (added > 0) StickerDocumentsProvider.changed(context.getContentResolver());

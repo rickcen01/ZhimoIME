@@ -894,6 +894,7 @@ final class KeyboardView extends LinearLayout {
             StickerGrid grid = new StickerGrid(getContext(), item -> actions.key("STICKER_SEND:" + item.id),
                     this::showStickerActions);
             utilityPanel.addView(grid, new LayoutParams(-1, 0, 1));
+            StickerFolder.refresh(getContext(),()->{});
             grid.reload(n -> text.setText(n == 0 ? "从右侧添加表情" : n < 0 ? "暂时无法打开" : "点按发文件 · 长按更多"));
         } else if (name.equals("emoji")) {
             heading.addView(small("表情包", "STICKERS"), new LayoutParams(Ui.dp(getContext(), 64), -1));

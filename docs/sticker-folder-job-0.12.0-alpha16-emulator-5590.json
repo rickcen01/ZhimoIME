@@ -1,0 +1,17 @@
+{
+  "version": "0.12.0-alpha16",
+  "emulator": "emulator-5590",
+  "avd": "Zhimo_API35",
+  "androidApi": 35,
+  "apkSha256": "d0a242ce8e345581e90a1e77d43263a33775ecae61863447f695d9057717014b",
+  "testMode": "sticker-folder-job",
+  "result": "PASS",
+  "instrumentationCode": -1,
+  "mediaUri": "content://media/external_primary/images/media/1000000038",
+  "sourceAndLibraryGifSha256": "c5b52783bba6d0464701a1422119d9e0247ab1e00e53ab6bf02a6e6c8fd3767c",
+  "firstImportMs": 2350,
+  "stickerPanelOpen": false,
+  "forcedJobRuns": 0,
+  "secondMediaChangeTriggeredScan": true,
+  "deletedStickerStayedDeleted": true
+}

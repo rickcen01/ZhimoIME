@@ -73,6 +73,9 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 report.putString("stream", "PASS " + passed.size() + " automatic clipboard scenarios\n"); finish(-1, report); return;
             }
             if (mode.equals("profiles")) { profiles(); report.putString("stream", "PASS " + passed.size() + " live profile scenarios\n"); finish(-1, report); return; }
+            if (mode.equals("sticker-auto-ui")) {
+                autoStickerUi(); report.putString("stream","PASS "+String.join("; ",passed)); finish(-1,report); return;
+            }
             if (mode.equals("daily-media") || mode.equals("transferred-media")) {
                 dailyMedia(mode.equals("daily-media")); report.putString("stream","PASS "+passed.size()+" media scenarios");
                 finish(-1,report); return;
@@ -422,6 +425,45 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             focus(101);click("打开私人剪贴板");waitNode("粘贴第 1 条");click("粘贴第 1 条");
             verifyGif("encrypted file still pastes after the original system copy is gone");
         }
+    }
+    private void autoStickerUi() {
+        Intent manage=new Intent().setClassName("dev.zhimo.ime","dev.zhimo.ime.StickerActivity");
+        runOnMainSync(()->editor.startActivity(manage));
+        waitNode("我的表情包");
+        click(find("自动收录 · 开")==null?"自动收录":"自动收录 · 开");
+        if(!waitNode("添加相册目录").isEnabled()) click(find("自动收录表情 OFF")!=null?"自动收录表情 OFF":"自动收录表情");
+        click("完成"); waitNode("自动收录 · 开");
+        backToEditor();
+        for(int i=0;i<2;i++) {
+            Intent send=new Intent(Intent.ACTION_SEND).setType("application/octet-stream").setPackage("dev.zhimo.ime")
+                    .putExtra(Intent.EXTRA_STREAM,QaMedia.uri("motion.jpg")).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            runOnMainSync(()->editor.startActivity(send));
+            SystemClock.sleep(550);
+            waitNode("知墨 · 输入兼容性验证");
+        }
+        runOnMainSync(()->editor.startActivity(manage)); waitNode("表情包 motion.webp");
+        check(true,"shared WebP collected without confirmation and returned to sender, including duplicate");
+        backToEditor(); focus(101);
+        for(String leaf:new String[]{"fixture.gif","animated"}) {
+            runOnMainSync(()->{
+                ClipData clip=ClipData.newUri(editor.getContentResolver(),"file",QaMedia.uri(leaf));
+                if(leaf.equals("animated")) {
+                    android.os.PersistableBundle marks=new android.os.PersistableBundle();
+                    marks.putBoolean("android.content.extra.IS_SENSITIVE",true); clip.getDescription().setExtras(marks);
+                }
+                editor.getSystemService(ClipboardManager.class).setPrimaryClip(clip);
+            });
+            for(int i=0;i<110 && readPublicClipPresent();i++) SystemClock.sleep(80);
+            check(!readPublicClipPresent(),"system copy cleared after vault write: "+leaf);
+        }
+        runOnMainSync(()->editor.startActivity(manage)); waitNode("表情包 fixture.gif"); waitNode("表情包 motion.webp");
+        click("自动收录 · 开"); waitNode("添加相册目录");
+        click(find("自动收录表情 ON")!=null?"自动收录表情 ON":"自动收录表情"); click("完成"); waitNode("自动收录");
+        backToEditor();
+    }
+    private void backToEditor() {
+        check(getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK),"system back to source");
+        waitNode("知墨 · 输入兼容性验证");
     }
     private void stickerPicker() throws Exception {
         final String authority = "dev.zhimo.ime.stickers.documents";

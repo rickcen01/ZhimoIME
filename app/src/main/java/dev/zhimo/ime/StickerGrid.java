@@ -17,6 +17,12 @@ final class StickerGrid extends GridView {
     private final StickerLibrary library;
     private List<StickerLibrary.Item> items = Collections.emptyList();
     private final Handler main = new Handler(Looper.getMainLooper());
+    private Consumer<Integer> onLoaded;
+    private int generation;
+    private final Runnable refresh=()->{if(onLoaded!=null)reload(onLoaded);};
+    private final android.database.ContentObserver changes=new android.database.ContentObserver(main) {
+        @Override public void onChange(boolean self) { main.removeCallbacks(refresh); main.postDelayed(refresh,100); }
+    };
     private static final ExecutorService images = Executors.newFixedThreadPool(2);
     private static final LruCache<String,Bitmap> cache = new LruCache<String,Bitmap>(4*1024*1024) {
         @Override protected int sizeOf(String key,Bitmap b) { return b.getAllocationByteCount(); }
@@ -63,11 +69,21 @@ final class StickerGrid extends GridView {
         setAdapter(cells);
     }
     void reload(Consumer<Integer> loaded) {
+        onLoaded=loaded; int current=++generation;
         images.execute(()->{
             try {
                 List<StickerLibrary.Item> list=library.list();
-                main.post(()->{items=list; cells.notifyDataSetChanged(); loaded.accept(list.size());});
-            } catch(Exception e) { main.post(()->loaded.accept(-1)); }
+                main.post(()->{if(current==generation){items=list; cells.notifyDataSetChanged(); loaded.accept(list.size());}});
+            } catch(Exception e) { main.post(()->{if(current==generation)loaded.accept(-1);}); }
         });
+    }
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        getContext().getContentResolver().registerContentObserver(StickerDocumentsProvider.CHILDREN,false,changes);
+        main.post(refresh);
+    }
+    @Override protected void onDetachedFromWindow() {
+        getContext().getContentResolver().unregisterContentObserver(changes);
+        main.removeCallbacks(refresh); ++generation; super.onDetachedFromWindow();
     }
 }
