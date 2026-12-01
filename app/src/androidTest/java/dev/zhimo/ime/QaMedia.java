@@ -13,11 +13,13 @@ public final class QaMedia extends ContentProvider {
     static final byte[] GIF = android.util.Base64.decode("R0lGODlhBAAEAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACwAAACwAAAAABAAEAAAICQABCBxIsCCAgAAh+QQBCwABACwAAAAABAAEAIEAAP8AAAAAAAAAAAAICQABCBxIsCCAgAA7",android.util.Base64.DEFAULT);
     static final byte[] WEBP = android.util.Base64.decode("UklGRoQAAABXRUJQVlA4WAoAAAACAAAAAwAAAwAAQU5JTQYAAAAAAAAAAABBTk1GKAAAAAAAAAAAAAMAAAMAAGQAAAJWUDhMDwAAAC8DwAAABxD9j/4HIqL/AQBBTk1GKAAAAAAAAAAAAAMAAAMAAGQAAABWUDhMDwAAAC8DwAAABxDR//4HIqL/AQA=",android.util.Base64.DEFAULT);
     static final byte[] APNG = android.util.Base64.decode("iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAAEAAAABAAAAAAAAAAAAAEACgAAV3ID4QAAABVJREFUeJxj/M/A8J8BCTAhc4gTAACD0QIGBLwkRwAAABpmY1RMAAAAAQAAAAQAAAAEAAAAAAAAAAAAAQAKAADMAek1AAAAGWZkQVQAAAACeJxjZGD4/58BCTAhc4gTAACB0wIGSo/wYAAAAABJRU5ErkJggg==",android.util.Base64.DEFAULT);
+    static final byte[] STILL_PNG = android.util.Base64.decode("iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAAE0lEQVR4nGOUj65nAAMmCIXCAgAbVAD/aSlhfwAAAABJRU5ErkJggg==", android.util.Base64.DEFAULT);
     static byte[] contents(String name) {
         switch (name) {
             case "fixture.bin": case "fixture.gif": return GIF;
             case "motion.jpg": return WEBP;
             case "animated": return APNG;
+            case "tap-still.png": return STILL_PNG;
             case "not-an-image.gif": return new byte[]{'G','I','F','?','?'};
             default: return null;
         }

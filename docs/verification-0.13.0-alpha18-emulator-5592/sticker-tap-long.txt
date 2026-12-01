@@ -1,0 +1,11 @@
+INSTRUMENTATION_STATUS: stream=PASS long press offers all three actions before sending any content
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS external editor reads byte-identical original image/gif
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS one commit advertises the original format and offers a URI read grant
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=PASS long press offers all three actions before sending any content; external editor reads byte-identical original image/gif; one commit advertises the original format and offers a URI read grant
+INSTRUMENTATION_CODE: -1

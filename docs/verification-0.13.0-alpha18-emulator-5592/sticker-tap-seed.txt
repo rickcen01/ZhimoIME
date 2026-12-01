@@ -1,0 +1,2 @@
+INSTRUMENTATION_RESULT: stream=PASS seeded original GIF and static PNG for cross-UID editor checks
+INSTRUMENTATION_CODE: -1

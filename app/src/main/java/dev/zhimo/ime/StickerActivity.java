@@ -4,7 +4,9 @@ import android.app.*;
 import android.content.*;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
 import android.content.pm.PackageManager;
+import android.view.View;
 import android.view.DragEvent;
 import android.view.DragAndDropPermissions;
 import android.provider.DocumentsContract;
@@ -13,12 +15,24 @@ import java.util.*;
 
 public final class StickerActivity extends Activity {
     private static final int IMAGES=1, IMPORT=2, EXPORT=3, FOLDER=4, EXPORT_ONE=5;
+    private static final int CACHE_ENABLE=6, CACHE_SELECT_IMAGES=7, CACHE_SYSTEM_SETTINGS=8;
     private StickerGrid grid; private TextView status; private LinearLayout controls; private boolean busy;
     private StickerLibrary library;
     private boolean received;
     private String exportId;
     private Button autoButton;
+    private Button manageButton, selectAll, deleteSelected, clearLibrary;
+    private LinearLayout management;
+    private String feedback="";
+    private android.window.OnBackInvokedCallback managementBack;
     private Prefs prefs;
+    private AlertDialog optionsDialog;
+    private Switch cacheSwitch;
+    private TextView cacheAccess;
+    private Button cachePermission;
+    private boolean cacheGrantDenied, updatingCache;
+    private static final java.util.concurrent.ExecutorService cacheSettingsWorker=
+            java.util.concurrent.Executors.newSingleThreadExecutor(task->new Thread(task,"sticker-cache-settings"));
     @Override public void onCreate(Bundle state) {
         super.onCreate(state); library=StickerLibrary.get(this); prefs=new Prefs(this);
         LinearLayout body=Ui.column(this); body.setBackgroundColor(Ui.color(this,Ui.BG));
@@ -33,13 +47,26 @@ public final class StickerActivity extends Activity {
         });body.requestApplyInsets();
         LinearLayout heading=new LinearLayout(this); heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
         body.addView(heading);
-        heading.addView(Ui.text(this,"我的表情包",25,Ui.INK,true),new LinearLayout.LayoutParams(0,-2,1));
+        heading.addView(Ui.text(this,"我的表情包",23,Ui.INK,true),new LinearLayout.LayoutParams(0,-2,1));
+        manageButton=Ui.button(this,"管理",false); manageButton.setMinimumWidth(0); manageButton.setMinWidth(0);
+        heading.addView(manageButton);
         autoButton=Ui.button(this,"",false); heading.addView(autoButton); updateAutoButton();
         autoButton.setOnClickListener(v->collectionSettings()); Ui.gap(body,8);
         controls=new LinearLayout(this); body.addView(controls);
         action("添加文件",IMAGES); action("导入 ZIP",IMPORT); action("导出 ZIP",EXPORT);
+        management=new LinearLayout(this); body.addView(management);
+        selectAll=manageAction("全选"); deleteSelected=manageAction("删除所选"); clearLibrary=manageAction("清空表情库");
         status=Ui.text(this,"",14,Ui.MUTED,false); body.addView(status); Ui.gap(body,8);
-        grid=new StickerGrid(this,this::menu,this::menu); body.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
+        grid=new StickerGrid(this,i->activate(i,false),i->activate(i,true)); body.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
+        manageButton.setOnClickListener(v->setManaging(!grid.managing()));
+        selectAll.setOnClickListener(v->{grid.selectAllOrNone(); feedback=""; updateManagement();});
+        deleteSelected.setOnClickListener(v->confirmDelete(grid.snapshot(false),false));
+        clearLibrary.setOnClickListener(v->confirmDelete(grid.snapshot(true),true));
+        if(state!=null && state.getBoolean("managing")) {
+            grid.setManaging(true);
+            if(getLastNonConfigurationInstance() instanceof Selection) grid.restoreSelection(((Selection)getLastNonConfigurationInstance()).ids);
+        }
+        updateManagement();
         grid.setOnDragListener((v,event)->receiveDrop(event));
         String action=getIntent().getAction();
         String message="";
@@ -57,9 +84,69 @@ public final class StickerActivity extends Activity {
             } catch(RuntimeException e) { message="未收到可读取的文件"; }
         }
         reload(message);
+        if(state!=null) {
+            cacheGrantDenied=state.getBoolean("cacheGrantDenied");
+            if(state.getBoolean("collectionSettings")) collectionSettings();
+        }
+    }
+    private Button manageAction(String label) {
+        Button button=Ui.button(this,label,false);
+        management.addView(button,new LinearLayout.LayoutParams(0,-2,1)); return button;
+    }
+    private void setManaging(boolean value) {
+        if(busy) return;
+        grid.setManaging(value); feedback=""; updateManagement();
+    }
+    private void activate(StickerLibrary.Item item,boolean held) {
+        if(busy) return;
+        if(held && !grid.managing()) setManaging(true);
+        if(grid.managing()) { grid.toggle(item.id); feedback=""; updateManagement(); }
+        else menu(item);
+    }
+    private void updateManagement() {
+        boolean managing=grid.managing(); int total=grid.getCount(), count=grid.selectionCount();
+        manageButton.setText(managing?"完成":"管理"); manageButton.setEnabled(!busy && (total>0 || managing));
+        autoButton.setVisibility(managing?View.GONE:View.VISIBLE);
+        controls.setVisibility(managing?View.GONE:View.VISIBLE); management.setVisibility(managing?View.VISIBLE:View.GONE);
+        selectAll.setText(total>0 && count==total?"取消全选":"全选"); selectAll.setEnabled(!busy && total>0);
+        deleteSelected.setEnabled(!busy && count>0); clearLibrary.setEnabled(!busy && total>0);
+        if(Build.VERSION.SDK_INT>=33) {
+            if(managing && managementBack==null) {
+                managementBack=()->setManaging(false);
+                getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                        android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,managementBack);
+            } else if(!managing && managementBack!=null) {
+                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(managementBack); managementBack=null;
+            }
+        }
+        if(busy) return;
+        String detail=managing?"已选 "+count+" / "+total+" 张":total==0?"添加 GIF、WebP、PNG、JPEG，也可从其他应用分享或拖入图片文件":"本机 "+total+" 张 · 点选发送原文件";
+        status.setText(feedback.isEmpty()?detail:feedback+" · "+detail);
+    }
+    private void confirmDelete(Set<String> ids,boolean clear) {
+        if(busy || ids.isEmpty()) return;
+        String title=clear?"清空这 "+ids.size()+" 张表情？":"删除选中的 "+ids.size()+" 张表情？";
+        new AlertDialog.Builder(this).setTitle(title)
+                .setMessage("将删除知墨保存的原文件。相册里的源文件会保留，稍后新收录的表情也会保留。")
+                .setNegativeButton("取消",null).setPositiveButton(clear?"清空":"删除",(dialog,which)->work(()->{
+                    int count=library.removeItems(ids); return "已删除 "+count+" 张";
+                })).show();
+    }
+    @Override public void onBackPressed() {
+        if(grid!=null && grid.managing() && !busy) { setManaging(false); return; }
+        super.onBackPressed();
+    }
+    private static final class Selection {
+        final Set<String> ids;
+        Selection(Set<String> ids) { this.ids=ids; }
+    }
+    @Override public Object onRetainNonConfigurationInstance() {
+        return grid.managing()?new Selection(grid.snapshot(false)):null;
     }
     private void updateAutoButton() {
-        autoButton.setText(prefs.autoStickerCapture()?"自动收录 · 开":"自动收录");
+        boolean cache=StickerCacheWrites.enabled(this);
+        boolean on=prefs.autoStickerCapture() || (cache && StickerCacheWrites.hasPermission(this));
+        autoButton.setText(on?"自动收录 · 开":cache?"自动收录 · 待授权":"自动收录");
     }
     private void collectionSettings() {
         LinearLayout options=Ui.column(this);
@@ -77,6 +164,7 @@ public final class StickerActivity extends Activity {
         Button add=Ui.button(this,"添加相册目录",false); options.addView(add); add.setEnabled(enabled.isChecked());
         Ui.gap(options,8);
         Button locate=Ui.button(this,"查找动图目录",false); options.addView(locate);
+        addCacheSettings(options);
         enabled.setOnCheckedChangeListener((v,on)->{
             prefs.autoStickerCapture(on); add.setEnabled(on); updateAutoButton();
             StickerAlbumJob.reconcile(this); if(on) refreshFolders();
@@ -88,10 +176,93 @@ public final class StickerActivity extends Activity {
             try { startActivityForResult(StickerFolder.picker(),FOLDER); dialog.dismiss(); }
             catch(ActivityNotFoundException e) { Toast.makeText(this,"系统文件选择器不可用",Toast.LENGTH_SHORT).show(); }
         });
+        optionsDialog=dialog;
+        dialog.setOnDismissListener(d->{optionsDialog=null; cacheSwitch=null; cacheAccess=null; cachePermission=null;});
         dialog.show();
     }
+
+    private void addCacheSettings(LinearLayout options) {
+        Ui.gap(options,12);
+        cacheSwitch=new Switch(this); cacheSwitch.setText("收录微信和抖音动图");
+        options.addView(cacheSwitch);
+        String scope=Build.VERSION.SDK_INT>=29
+                ?"扫描两款应用写入共享图片库的动图，应用私有缓存受系统保护。"
+                :"扫描系统允许读取的微信和抖音表情缓存目录。";
+        options.addView(Ui.text(this,scope+"开启后新写入或改写的完整动图会存到本机，包括只看过的表情。系统可能延后后台检查。",14,Ui.MUTED,false));
+        cacheAccess=Ui.text(this,"",14,Ui.MUTED,false); options.addView(cacheAccess);
+        cachePermission=Ui.button(this,"",false); options.addView(cachePermission);
+        cacheSwitch.setOnClickListener(v->{
+            boolean on=cacheSwitch.isChecked();
+            if(on && !StickerCacheWrites.hasPermission(this)) {
+                updateCacheControls();
+                requestPermissions(StickerCacheWrites.permissionNames(),CACHE_ENABLE);
+            } else setCacheEnabled(on);
+        });
+        cachePermission.setOnClickListener(v->{
+            if(StickerCacheWrites.hasPermission(this)) {
+                requestPermissions(StickerCacheWrites.permissionNames(),CACHE_SELECT_IMAGES);
+            } else {
+                Intent settings=new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package",getPackageName(),null));
+                try { startActivityForResult(settings,CACHE_SYSTEM_SETTINGS); }
+                catch(ActivityNotFoundException unavailable) { Toast.makeText(this,"请在系统设置中打开知墨的图片读取权限",Toast.LENGTH_LONG).show(); }
+            }
+        });
+        updateCacheControls();
+    }
+
+    private void updateCacheControls() {
+        if(cacheSwitch==null) return;
+        boolean on=StickerCacheWrites.enabled(this), granted=StickerCacheWrites.hasPermission(this);
+        boolean limited=granted && Build.VERSION.SDK_INT>=34 &&
+                checkSelfPermission(android.Manifest.permission.READ_MEDIA_IMAGES)!=PackageManager.PERMISSION_GRANTED;
+        cacheSwitch.setChecked(on);
+        cacheSwitch.setEnabled(!updatingCache);
+        boolean needsPermission=!granted && (on || cacheGrantDenied);
+        String access=needsPermission?"等待系统图片读取权限":on?(limited?"仅能收录系统已授权的图片":"已获得图片读取权限"):"";
+        if(updatingCache) access="正在应用设置…";
+        cacheAccess.setText(access); cacheAccess.setVisibility(access.isEmpty()?View.GONE:View.VISIBLE);
+        cachePermission.setText(needsPermission?"前往系统设置":"管理可读取的图片");
+        cachePermission.setEnabled(!updatingCache);
+        cachePermission.setVisibility(needsPermission || (on && limited)?View.VISIBLE:View.GONE);
+    }
+
+    private void setCacheEnabled(boolean on) {
+        if(updatingCache) return;
+        cacheGrantDenied=false;
+        updatingCache=true; updateCacheControls();
+        Context app=getApplicationContext();
+        cacheSettingsWorker.execute(()->{
+            try {
+                // Enabling snapshots the current media generation on each mounted external volume.
+                StickerCacheWrites.setEnabled(app,on);
+                StickerAlbumJob.reconcile(app);
+                if(on) StickerFolder.refreshCacheForJob(app,null);
+            } catch(RuntimeException unavailable) {
+                // The permission or a media volume may have disappeared before the baseline.
+            } finally {
+                runOnUiThread(()->{
+                    if(isDestroyed() || isFinishing()) return;
+                    updatingCache=false;
+                    if(on!=StickerCacheWrites.enabled(this))
+                        Toast.makeText(this,"设置未完成，请检查图片权限后重试",Toast.LENGTH_SHORT).show();
+                    updateCacheControls(); updateAutoButton();
+                });
+            }
+        });
+    }
+
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] result) {
+        super.onRequestPermissionsResult(request,permissions,result);
+        if(request!=CACHE_ENABLE && request!=CACHE_SELECT_IMAGES) return;
+        if(StickerCacheWrites.hasPermission(this)) setCacheEnabled(true);
+        else {
+            cacheGrantDenied=true;
+            updateCacheControls(); updateAutoButton(); StickerAlbumJob.reconcile(this);
+        }
+    }
     private void refreshFolders() { StickerFolder.refresh(this,()->{}); }
-    @Override protected void onResume() { super.onResume(); updateAutoButton(); StickerAlbumJob.reconcile(this); refreshFolders(); }
+    @Override protected void onResume() { super.onResume(); updateAutoButton(); updateCacheControls(); StickerAlbumJob.reconcile(this); refreshFolders(); }
 
     private boolean canAutoReceive(Intent data,List<Uri> files) {
         if(!prefs.autoStickerCapture() || !allowAutomatic(data.getClipData()==null?null:data.getClipData().getDescription())
@@ -139,6 +310,9 @@ public final class StickerActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state); state.putBoolean("received",received); state.putString("exportSticker",exportId);
+        state.putBoolean("collectionSettings",optionsDialog!=null && optionsDialog.isShowing());
+        state.putBoolean("cacheGrantDenied",cacheGrantDenied);
+        state.putBoolean("managing",grid.managing());
     }
     private void action(String title,int request) {
         Button b=Ui.button(this,title,request==IMAGES); controls.addView(b,new LinearLayout.LayoutParams(0,-2,1));
@@ -166,6 +340,11 @@ public final class StickerActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if(request==CACHE_SYSTEM_SETTINGS) {
+            if(StickerCacheWrites.hasPermission(this)) setCacheEnabled(true);
+            else updateCacheControls();
+            return;
+        }
         if(request==EXPORT_ONE) {
             String id=exportId; exportId=null;
             if(result==RESULT_OK && data!=null && data.getData()!=null && id!=null) {
@@ -210,12 +389,11 @@ public final class StickerActivity extends Activity {
                 catch(ActivityNotFoundException e) { exportId=null; reload("系统文件选择器不可用"); }
                 return;
             }
-            new AlertDialog.Builder(this).setMessage("从本机表情包删除这张图片？").setNegativeButton("取消",null)
-                .setPositiveButton("删除",(dialog,which)->work(()->{ library.remove(i.id); return "已删除"; })).show();
+            confirmDelete(Collections.singleton(i.id),false);
         }).show();
     }
     private void work(java.util.concurrent.Callable<String> job) {
-        if(busy) return; busy=true; status.setText("正在处理…");
+        if(busy) return; busy=true; status.setText("正在处理…"); updateManagement();
         for(int i=0;i<controls.getChildCount();i++) controls.getChildAt(i).setEnabled(false);
         new Thread(()->{
             String message;
@@ -228,6 +406,10 @@ public final class StickerActivity extends Activity {
         },"sticker-files").start();
     }
     private void reload(String msg) {
-        grid.reload(n->{if(!busy)status.setText((msg.isEmpty()?"":msg+" · ")+(n<0?"无法打开表情包":n==0?"添加 GIF、WebP、PNG、JPEG，也可从其他应用分享或拖入图片文件":"本机 "+n+" 张 · 点选发送原文件"));});
+        feedback=msg;
+        grid.reload(n->{
+            updateManagement();
+            if(n<0 && !busy) status.setText("无法打开表情包");
+        });
     }
 }

@@ -1,0 +1,8 @@
+INSTRUMENTATION_STATUS: stream=PASS both fallback actions remain in the keyboard over the original editor
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS GIF is never flattened, renamed or committed to a PNG-only editor
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=PASS both fallback actions remain in the keyboard over the original editor; GIF is never flattened, renamed or committed to a PNG-only editor
+INSTRUMENTATION_CODE: -1

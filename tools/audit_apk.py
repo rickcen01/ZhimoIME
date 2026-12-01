@@ -9,6 +9,7 @@ import struct
 import subprocess
 import zipfile
 from build_config import APK_NAME, UPDATER_NAME, VERSION_CODE
+from sign_release import keyboard_permissions
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = Path(os.environ.get('ZHIMO_WORK', r'C:\Users\11\AppData\Local\BuildTestArchive\Work\zhimo-build'))
@@ -18,10 +19,7 @@ copy = WORK / 'audit.apk'; shutil.copy2(APK, copy)
 aapt = SDK / 'build-tools/35.0.0/aapt2.exe'
 permissions = subprocess.check_output([str(aapt), 'dump', 'permissions', str(copy)], text=True)
 requested = set(re.findall(r"uses-permission: name='([^']+)'", permissions))
-assert requested == {'android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE',
-                     'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.REQUEST_INSTALL_PACKAGES',
-                     'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION',
-                     'android.permission.POST_NOTIFICATIONS'}, requested
+assert requested == keyboard_permissions(int(VERSION_CODE)), requested
 def checked_manifest(package):
     tree = subprocess.check_output([str(aapt), 'dump', 'xmltree', str(package), '--file', 'AndroidManifest.xml'], text=True)
     assert tree.count('E: uses-sdk (') == 1, 'Expected one SDK declaration'
@@ -29,6 +27,10 @@ def checked_manifest(package):
     return tree
 
 manifest = checked_manifest(copy)
+if int(VERSION_CODE) >= 18:
+    declarations = [part.split('E:', 1)[0] for part in manifest.split('E: uses-permission (')[1:]]
+    legacy_read = next(p for p in declarations if 'android.permission.READ_EXTERNAL_STORAGE' in p)
+    assert re.search(r'maxSdkVersion[^\n]*=32\b', legacy_read), 'Legacy storage access must end at API 32'
 assert 'SmokeInstrumentation' not in manifest and 'TestEditorActivity' not in manifest
 assert 'BIND_INPUT_METHOD' in manifest
 assert 'android.permission.BIND_QUICK_SETTINGS_TILE' in manifest

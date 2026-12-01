@@ -891,11 +891,11 @@ final class KeyboardView extends LinearLayout {
                     new String[]{"CURSOR_LEFT", "CURSOR_DOWN", "CURSOR_RIGHT", "BACKSPACE"});
         } else if (name.equals("stickers")) {
             heading.addView(small("添加 / 管理", "STICKER_MANAGE"), new LayoutParams(Ui.dp(getContext(), 88), -1));
-            StickerGrid grid = new StickerGrid(getContext(), item -> actions.key("STICKER_SEND:" + item.id),
+            StickerGrid grid = new StickerGrid(getContext(), item -> actions.key("STICKER_INSERT:" + item.id),
                     this::showStickerActions);
             utilityPanel.addView(grid, new LayoutParams(-1, 0, 1));
             StickerFolder.refresh(getContext(),()->{});
-            grid.reload(n -> text.setText(n == 0 ? "从右侧添加表情" : n < 0 ? "暂时无法打开" : "点按发文件 · 长按更多"));
+            grid.reload(n -> text.setText(n == 0 ? "从右侧添加表情" : n < 0 ? "暂时无法打开" : "点按插入 · 长按更多"));
         } else if (name.equals("emoji")) {
             heading.addView(small("表情包", "STICKERS"), new LayoutParams(Ui.dp(getContext(), 64), -1));
             String[] categories = {"笑脸", "手势", "生活"};
@@ -946,19 +946,32 @@ final class KeyboardView extends LinearLayout {
         });
     }
     private void showStickerActions(StickerLibrary.Item item) {
+        showStickerActions(item, false);
+    }
+    void stickerInserted() {
+        if (panel.equals("sticker_actions")) showPanel("stickers");
+    }
+    void showStickerActions(StickerLibrary.Item item, boolean declined) {
+        if (!panel.equals("stickers") && !panel.equals("sticker_actions")) return;
         View grid = utilityPanel.getChildAt(utilityPanel.getChildCount() - 1);
         panel = "sticker_actions";
         utilityPanel.removeAllViews();
         LinearLayout heading = new LinearLayout(getContext());
         heading.setGravity(Gravity.CENTER_VERTICAL);
         heading.addView(small("返回", "STICKERS"), new LayoutParams(Ui.dp(getContext(), 56), -1));
-        TextView name = Ui.text(getContext(), item.name, 14, ink, true);
+        String title = declined ? "此输入框未接收，可选择分享" : item.name;
+        TextView name = Ui.text(getContext(), title, 14, ink, true);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         heading.addView(name, new LayoutParams(0, -2, 1));
         utilityPanel.addView(heading, new LayoutParams(-1, Ui.dp(getContext(), 38)));
-        panelRow(new String[]{"发送原文件", "按图片分享", "插入输入框"},
-                new String[]{"STICKER_SEND:" + item.id, "STICKER_SHARE:" + item.id, "STICKER_INSERT:" + item.id});
+        if (declined) {
+            panelRow(new String[]{"按图片分享", "发送原文件"},
+                    new String[]{"STICKER_SHARE:" + item.id, "STICKER_SEND:" + item.id});
+        } else {
+            panelRow(new String[]{"插入输入框", "按图片分享", "发送原文件"},
+                    new String[]{"STICKER_INSERT:" + item.id, "STICKER_SHARE:" + item.id, "STICKER_SEND:" + item.id});
+        }
         utilityPanel.getChildAt(1).setLayoutParams(new LayoutParams(-1, Ui.dp(getContext(), 48)));
         utilityPanel.addView(grid, new LayoutParams(-1, 0, 1));
     }

@@ -61,7 +61,7 @@ Android 宿主为独立实现，没有整体复制上游前端，因此不存在
 
 ## 隐私边界
 
-主 APK 声明七项权限。网络和网络状态用于下载公开热词及版本信息，开机广播用于恢复已启用的定时任务，安装来源权限用于发起系统安装确认。屏幕收录另外声明 `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_MEDIA_PROJECTION` 和 `POST_NOTIFICATIONS`。每次收录都向 Android 请求屏幕共享，短时前台服务仅在本次授权范围内取样。Android 13 及以上用户可选择是否允许完成提醒，收录后也可从磁贴返回裁剪页。[主包权限审计](apk-audit.json) · [屏幕收录的数据流](SCREEN_COLLECTION.md)
+主 APK 声明十项权限。网络和网络状态用于下载公开热词及版本信息，开机广播用于恢复已启用的定时任务，安装来源权限用于发起系统安装确认。屏幕收录另外声明 `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_MEDIA_PROJECTION` 和 `POST_NOTIFICATIONS`。使用屏幕收录时向 Android 请求屏幕共享，短时前台服务仅在本次授权范围内取样。Android 13 及以上用户可选择是否允许完成提醒，收录后也可从磁贴返回裁剪页。缓存动图收录在用户启用时请求图片读取权限。Android 12L 及更早版本使用 READ_EXTERNAL_STORAGE，Android 13 起使用 READ_MEDIA_IMAGES，Android 14 起支持系统授予的所选照片范围。表情文件在本机识别与去重。[主包权限审计](apk-audit.json) · [屏幕收录的数据流](SCREEN_COLLECTION.md)
 
 Android 通过 `BIND_INPUT_METHOD` 绑定输入法服务。文字选区与文字分享由系统交付，用户确认后写入本机加密库。图片分享向接收方临时授予单个内容 URI 的读取权限。系统文件选择器另有仅展示表情库的只读入口。自动收存、收存敏感复制和清除系统副本可独立控制。SQLite 保存剪贴索引，每条正文和附件单独分块加密，导出的表情 ZIP 只包含用户保存在图库中的文件。[剪贴板边界](PRIVATE_CLIPBOARD.md) · [表情文件与授权](STICKERS.md)
 

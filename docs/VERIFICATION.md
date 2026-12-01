@@ -1,15 +1,21 @@
-# Android 0.12.1-alpha17 验证
+# Android 0.13.0-alpha18 验证
 
-专项验证使用知墨的隔离模拟器和合成的动图。测试来源包括系统文件选择器中可见的共享目录，以及测试 APK 提供的临时只读目录。各平台内部「添加到表情」对设备文件的实际影响不属于这些测试的结论。
+主机端的输入核心测试通过 90 项断言。发行构建复用已编译的输入引擎，APK 审计核对实际权限、两种 ABI、16 KiB 对齐、字典与模型哈希，以及覆盖升级所需的原签名。[核心测试](core-tests-0.13.0-alpha18.txt) · [APK 审计](apk-audit.json)
 
-使用知墨时可以在[表情指南](STICKERS.md)查找路径与导出按钮。目录比较与自动收录测试脚本覆盖无后缀文件、误报的 MIME 类型、旧文件与新增动图区分、撤销授权；界面脚本逐字节比对原始 GIF 和从系统文件选择器导出的副本。[目录比较与回归脚本](../tools/test_sticker_autocollect.py) · [文件选择器界面测试](../tools/test_sticker_path_ui.py)
+## 表情管理与输入
 
-目录比较按实际文件摘要核对内容，覆盖文件大小相同、没有修改时间却被原地替换的情况。专项测试也验证了非平台提供方使用不透明文档 ID 时只展示目录名、临时授权撤销和隐身时停止。Android 8 的回归另包含默认输入法复制文件、分享后返回、跨应用拖入及原件字节核对。
+通过系统输入法在独立应用的编辑器里轻点表情，分别比对收到的两帧 GIF 和静态 PNG 的原始字节、MIME 和临时授权。只接受 PNG 的编辑器收到 GIF 点按时会留在键盘选择分享。另一组测试由编辑器声明支持 GIF，再主动拒绝，检查键盘提供的后续操作。[Android 8 记录](sticker-tap-0.13.0-alpha18-emulator-5592.json) · [Android 15 记录](sticker-tap-0.13.0-alpha18-emulator-5590.json)
 
-Android 15 的系统文件选择器实测中，独立写入程序创建了一张无后缀双帧 GIF。知墨显示了共享存储的绝对路径，新授权子目录后，随后写入的第二张 GIF 在打开表情库时自动入库。首张动图经界面导出，与原文件的 SHA-256 一致。[界面测试记录](sticker-path-ui-0.12.1-alpha17-emulator-5590.json) · [Android 8 回归](sticker-autocollect-0.12.1-alpha17-emulator-5592.json) · [Android 15 回归](sticker-autocollect-0.12.1-alpha17-emulator-5590.json)
+表情管理测试在界面上执行多选、全选、取消确认和清空。在「清空」确认框已经显示后加入一张新图，再确认清空，验证新图仍在。存储测试另外检查一次删除 1,100 条、回滚、文件清理重试及手动重新添加。[管理测试代码](../app/src/androidTest/java/dev/zhimo/ime/StickerManagementChecks.java)
 
-主机端核心测试通过 90 项断言。APK 审计核对签名、随包模型、实际权限、原生库和安装包对齐。本版使用系统目录授权，无需申请读取全部图片或管理所有文件的权限。[核心测试](core-tests-0.12.1-alpha17.txt) · [安装包审计](apk-audit.json)
+## 动图收录
 
-两台隔离模拟器先安装已发布的 alpha16，再通过知墨主页从公开更新源下载。Android 8 使用 GitHub，Android 15 使用 GitLab。两端都能在取消后重试，用一次系统安装确认升级到 alpha17，重开后显示已是最新版本。测试比对了已安装 APK 与发布文件的 SHA-256。[GitHub 升级记录](software-update-0.12.1-alpha17-emulator-5592-github.json) · [GitLab 升级记录](software-update-0.12.1-alpha17-emulator-5590-gitlab.json)
+缓存用例在隔离的 Android 8 和 Android 15 模拟器中运行，由合成应用产生可识别来源的图片文件。测试涵盖系统交付给知墨的字节和权限，不涉及登录微信或抖音，也不能据此判断某个客户端版本的收藏按钮会不会写出共享动图。[Android 图片键盘接口](https://developer.android.com/develop/ui/views/touch-and-input/image-keyboard) · [微信与抖音的收录范围](STICKERS.md)
 
-上一版自动收录、后台系统相册通知和两站升级的实测数据见[alpha16 验证记录](https://github.com/rickcen01/ZhimoIME/blob/5b2da8577c0a80ff98de3fd010da8746a1ba817d/docs/VERIFICATION.md)。
+两端均校验首次新写入的两帧 GIF、完整 WebP、覆写完成的 GIF、去重和撤销授权。测试带错后缀的文件，并排除不完整文件、静态图、开启前的存量和无关来源。首次入库和补写收录在测试里分别计时，期间没有主动打开知墨或调用扫描。Android 8 使用外部缓存目录，Android 15 使用带有来源应用归属的系统图片记录。[Android 8 跨应用记录](sticker-cache-writes-0.13.0-alpha18-emulator-5592.json) · [Android 15 跨应用记录](sticker-cache-writes-0.13.0-alpha18-emulator-5590.json)
+
+Android 15 的权限界面用例从全新应用数据开始，依次验证默认关闭、拒绝、重新授权、重开后保留和主动关闭。[权限测试记录](sticker-cache-permission-0.13.0-alpha18-emulator-5590.json)
+
+既有表情路径的回归覆盖目录授权、目录变化、原件摘要比对、跨应用复制与拖入，以及私人剪贴板对敏感复制的处理。[Android 8 回归](sticker-autocollect-0.13.0-alpha18-emulator-5592.json) · [Android 15 回归](sticker-autocollect-0.13.0-alpha18-emulator-5590.json)
+
+上版的目录比较、单张原件导出及从 alpha16 升级的记录见 [alpha17 验证记录](https://github.com/rickcen01/ZhimoIME/blob/ee50b57f64eccad83347d9b54d8dea9d2e88e9ac/docs/VERIFICATION.md)。

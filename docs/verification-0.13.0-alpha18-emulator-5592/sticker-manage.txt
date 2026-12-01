@@ -1,0 +1,2 @@
+INSTRUMENTATION_RESULT: stream=PASS management screen select all, deselect, cancel both dialogs, selected deletion, rotation request, back, long press, clear with concurrent auto import, empty controls; 1100 IDs, rollback, crash cleanup, suppression and explicit re-import
+INSTRUMENTATION_CODE: -1

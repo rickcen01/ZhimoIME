@@ -1,0 +1,8 @@
+INSTRUMENTATION_STATUS: stream=PASS both fallback actions remain in the keyboard over the original editor
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS editor declined the only attempt and no substitute was inserted
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=PASS both fallback actions remain in the keyboard over the original editor; editor declined the only attempt and no substitute was inserted
+INSTRUMENTATION_CODE: -1

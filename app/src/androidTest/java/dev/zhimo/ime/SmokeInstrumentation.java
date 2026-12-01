@@ -18,6 +18,12 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (mode.equals("sticker-manage")) {
+                report.putString("stream", StickerManagementChecks.run(this)); finish(-1, report); return;
+            }
+            if (mode.startsWith("sticker-cache-write-")) {
+                report.putString("stream", StickerCacheWriteChecks.run(context, mode)); finish(-1, report); return;
+            }
             if (mode.equals("sticker-path")) {
                 report.putString("stream",StickerPathProbeChecks.run(context)); finish(-1,report); return;
             }
@@ -65,6 +71,19 @@ public final class SmokeInstrumentation extends Instrumentation {
             }
             if (mode.equals("sticker-folder-job")) {
                 report.putString("stream", StickerFolderChecks.mediaJob(context)); finish(-1, report); return;
+            }
+            if (mode.equals("sticker-tap-seed")) {
+                StickerLibrary library = StickerLibrary.get(context);
+                for (String name : Arrays.asList("fixture.gif", "tap-still.png")) {
+                    byte[] image = QaMedia.contents(name);
+                    byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(image);
+                    StringBuilder id = new StringBuilder();
+                    for (byte part : digest) id.append(String.format(Locale.ROOT, "%02x", part & 255));
+                    library.remove(id.toString());
+                    check(library.importCaptured(new ByteArrayInputStream(image), name) == 1, "seeded " + name);
+                }
+                report.putString("stream", "PASS seeded original GIF and static PNG for cross-UID editor checks");
+                finish(-1, report); return;
             }
             if (mode.equals("sticker-reset") || mode.equals("sticker-export") || mode.equals("sticker-import")) {
                 StickerLibrary lib=StickerLibrary.get(context); android.net.Uri zip=android.net.Uri.parse("content://dev.zhimo.ime.test.files/stickers.zip");

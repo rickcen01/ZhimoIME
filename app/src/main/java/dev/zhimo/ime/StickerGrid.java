@@ -28,16 +28,25 @@ final class StickerGrid extends GridView {
         @Override protected int sizeOf(String key,Bitmap b) { return b.getAllocationByteCount(); }
     };
     private final BaseAdapter cells;
+    private final Set<String> selected=new LinkedHashSet<>();
+    private boolean managing;
     private final class Tile extends LinearLayout {
         final ImageView image;
         final TextView name;
+        final CheckBox mark;
         StickerLibrary.Item item;
         Tile(Context c, Consumer<StickerLibrary.Item> pick, Consumer<StickerLibrary.Item> hold) {
             super(c); setOrientation(VERTICAL); setGravity(Gravity.CENTER);
             setLayoutParams(new AbsListView.LayoutParams(-1,Ui.dp(c,82))); int pad=Ui.dp(c,3); setPadding(pad,pad,pad,pad);
             setFocusable(true); setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
             image=new ImageView(c); image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            image.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); addView(image,new LayoutParams(-1,0,1));
+            image.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            FrameLayout preview=new FrameLayout(c); addView(preview,new LayoutParams(-1,0,1));
+            preview.addView(image,new FrameLayout.LayoutParams(-1,-1));
+            mark=new CheckBox(c);
+            mark.setClickable(false); mark.setLongClickable(false); mark.setFocusable(false);
+            mark.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            preview.addView(mark,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END));
             name=Ui.text(c,"",11,Ui.MUTED,false); name.setSingleLine(); name.setGravity(Gravity.CENTER);
             name.setEllipsize(TextUtils.TruncateAt.END); name.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             addView(name,new LayoutParams(-1,-2));
@@ -45,6 +54,7 @@ final class StickerGrid extends GridView {
         }
         void bind(StickerLibrary.Item next) {
             item=next; name.setText(item.name); setContentDescription("表情包 "+item.name);
+            mark.setVisibility(managing?VISIBLE:GONE); mark.setChecked(selected.contains(item.id));
             Bitmap hit=cache.get(next.id); image.setImageBitmap(hit);
             if(hit!=null) return;
             images.execute(()->{
@@ -53,6 +63,10 @@ final class StickerGrid extends GridView {
                     cache.put(next.id,b); main.post(()->{ if(next.id.equals(item.id)) image.setImageBitmap(b); });
                 } catch(Exception unreadable) { }
             });
+        }
+        @Override public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(info);
+            if(managing && item!=null) { info.setCheckable(true); info.setChecked(selected.contains(item.id)); }
         }
     }
     StickerGrid(Context c, Consumer<StickerLibrary.Item> pick, Consumer<StickerLibrary.Item> hold) {
@@ -68,12 +82,40 @@ final class StickerGrid extends GridView {
         };
         setAdapter(cells);
     }
+    boolean managing() { return managing; }
+    void setManaging(boolean value) {
+        managing=value; selected.clear(); cells.notifyDataSetChanged();
+    }
+    int selectionCount() { return selected.size(); }
+    void toggle(String id) {
+        if(!selected.remove(id)) selected.add(id);
+        cells.notifyDataSetChanged();
+    }
+    Set<String> snapshot(boolean all) {
+        if(!all) return new LinkedHashSet<>(selected);
+        Set<String> ids=new LinkedHashSet<>();
+        for(StickerLibrary.Item item:items) ids.add(item.id);
+        return ids;
+    }
+    void selectAllOrNone() {
+        if(selected.size()==items.size()) selected.clear();
+        else selected.addAll(snapshot(true));
+        cells.notifyDataSetChanged();
+    }
+    void restoreSelection(Collection<String> ids) {
+        managing=true; selected.addAll(ids); cells.notifyDataSetChanged();
+    }
     void reload(Consumer<Integer> loaded) {
         onLoaded=loaded; int current=++generation;
         images.execute(()->{
             try {
                 List<StickerLibrary.Item> list=library.list();
-                main.post(()->{if(current==generation){items=list; cells.notifyDataSetChanged(); loaded.accept(list.size());}});
+                main.post(()->{
+                    if(current!=generation) return;
+                    items=list;
+                    if(!selected.isEmpty()) selected.retainAll(snapshot(true));
+                    cells.notifyDataSetChanged(); loaded.accept(list.size());
+                });
             } catch(Exception e) { main.post(()->{if(current==generation)loaded.accept(-1);}); }
         });
     }

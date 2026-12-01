@@ -80,12 +80,18 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 dailyMedia(mode.equals("daily-media")); report.putString("stream","PASS "+passed.size()+" media scenarios");
                 finish(-1,report); return;
             }
+            if (mode.startsWith("sticker-tap-")) {
+                verifyStickerTap();
+                report.putString("stream", "PASS " + String.join("; ", passed));
+                finish(-1, report); return;
+            }
             if (mode.startsWith("sticker-share-")) {
                 boolean asImage = mode.equals("sticker-share-image");
                 if (mode.equals("sticker-share-capable")) gifEditor(); else focus(101);
                 click("表情"); click("表情包");
-                if (asImage) { longClick("表情包 fixture.gif"); click("按图片分享"); }
+                if (asImage || mode.equals("sticker-share-capable")) longClick("表情包 fixture.gif");
                 else click("表情包 fixture.gif");
+                click(asImage ? "按图片分享" : "发送原文件");
                 String receipt=asImage ? "QA received original GIF" : "QA received original file";
                 for (int attempt=0; attempt<45; attempt++) {
                     if (find(receipt)!=null) break;
@@ -373,13 +379,61 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         chooseProfile("知墨默认");
     }
     private void gifEditor() {
+        mediaEditor("image/gif", false);
+    }
+    private void mediaEditor(String mime, boolean decline) {
         focus(101);
-        TestEditorActivity target=(TestEditorActivity)editor;
-        runOnMainSync(()->{
-            target.receivedMedia=null;target.acceptsGif=true;
-            EditText e=target.findViewById(101); target.getSystemService(InputMethodManager.class).restartInput(e);
+        TestEditorActivity target = (TestEditorActivity) editor;
+        runOnMainSync(() -> {
+            target.advertisedMime = mime;
+            target.rejectContent = decline;
+            target.receivedMedia = null;
+            target.receivedMime = null;
+            target.receivedUri = null;
+            target.receivedFlags = 0;
+            target.commitAttempts = 0;
+            EditText input = target.findViewById(101);
+            target.getSystemService(InputMethodManager.class).restartInput(input);
         });
         SystemClock.sleep(350);
+    }
+    private void verifyStickerTap() {
+        boolean still = mode.equals("sticker-tap-png");
+        boolean mismatch = mode.equals("sticker-tap-mismatch");
+        boolean decline = mode.equals("sticker-tap-declined");
+        boolean longPress = mode.equals("sticker-tap-long");
+        TestEditorActivity target = (TestEditorActivity) editor;
+        String mime = still ? "image/png" : "image/gif";
+        String tile = still ? "表情包 tap-still.png" : "表情包 fixture.gif";
+        mediaEditor(mismatch ? "image/png" : mime, decline);
+        click("表情"); click("表情包");
+        if (longPress) {
+            longClick(tile);
+            waitNode("发送原文件"); waitNode("按图片分享"); waitNode("插入输入框");
+            check(target.commitAttempts == 0, "long press offers all three actions before sending any content");
+            click("插入输入框");
+        } else click(tile);
+        if (mismatch || decline) {
+            AccessibilityNodeInfo share = waitNode("按图片分享");
+            AccessibilityNodeInfo file = waitNode("发送原文件");
+            boolean inKeyboard = false;
+            for (AccessibilityWindowInfo window : getUiAutomation().getWindows()) {
+                if (window.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD
+                        && window.getId() == share.getWindowId() && window.getId() == file.getWindowId()) inKeyboard = true;
+            }
+            check(inKeyboard && editor.hasWindowFocus(), "both fallback actions remain in the keyboard over the original editor");
+            check(target.commitAttempts == (decline ? 1 : 0) && target.receivedMedia == null && text(101).isEmpty(),
+                    decline ? "editor declined the only attempt and no substitute was inserted"
+                            : "GIF is never flattened, renamed or committed to a PNG-only editor");
+            return;
+        }
+        for (int i = 0; i < 70 && target.receivedMedia == null; i++) SystemClock.sleep(100);
+        check(Arrays.equals(still ? QaMedia.STILL_PNG : QaMedia.GIF, target.receivedMedia),
+                "external editor reads byte-identical original " + mime);
+        check(target.commitAttempts == 1 && mime.equals(target.receivedMime)
+                        && target.receivedUri != null && "dev.zhimo.ime.media".equals(target.receivedUri.getAuthority())
+                        && (target.receivedFlags & android.view.inputmethod.InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION) != 0,
+                "one commit advertises the original format and offers a URI read grant");
     }
     private void verifyGif(String why) {
         TestEditorActivity target=(TestEditorActivity)editor;
@@ -414,9 +468,10 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 check(blocked,"ungranted editor cannot open a known sticker URI");
             } catch(java.security.NoSuchAlgorithmException | java.io.IOException e) { throw new AssertionError(e); }
         }
-        gifEditor();click("表情");click("表情包");longClick("表情包 fixture.gif");click("插入输入框");
+        gifEditor();click("表情");click("表情包");click("表情包 fixture.gif");
         verifyGif("MIME-matching external editor receives byte-identical animated GIF through a temporary grant");
         if(add) {
+            click("返回");
             gifEditor();
             runOnMainSync(()->editor.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newUri(
                     editor.getContentResolver(),"file",QaMedia.uri("fixture.gif"))));

@@ -1,0 +1,16 @@
+{
+  "version": "0.13.0-alpha18",
+  "apkSha256": "48adc08761a4be367763599abb60b8ae59b01d2b436cb056d1fb840459ac08d7",
+  "avd": "Zhimo_API35",
+  "passed": [
+    "sticker-manage",
+    "sticker-tap-gif",
+    "sticker-tap-png",
+    "sticker-tap-mismatch",
+    "sticker-tap-declined",
+    "sticker-tap-long",
+    "sticker-share-capable",
+    "sticker-share-fallback",
+    "sticker-share-image"
+  ]
+}

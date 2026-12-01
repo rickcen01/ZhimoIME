@@ -8,7 +8,10 @@ import android.widget.*;
 
 /** Synthetic editor fields for ADB/UI compatibility checks. */
 public final class TestEditorActivity extends Activity {
-    volatile boolean shortSelection, acceptsGif;
+    volatile boolean shortSelection, rejectContent;
+    volatile String advertisedMime, receivedMime;
+    volatile int commitAttempts, receivedFlags;
+    volatile android.net.Uri receivedUri;
     volatile byte[] receivedMedia;
     volatile android.net.Uri pickedSticker;
     @Override protected void onActivityResult(int request,int result,android.content.Intent data) {
@@ -34,15 +37,19 @@ public final class TestEditorActivity extends Activity {
             @Override public android.view.inputmethod.InputConnection onCreateInputConnection(EditorInfo info) {
                 android.view.inputmethod.InputConnection base = super.onCreateInputConnection(info);
                 if (id != 101 || base == null) return base;
-                if (acceptsGif) info.contentMimeTypes = new String[]{"image/gif"};
+                if (advertisedMime != null) info.contentMimeTypes = new String[]{advertisedMime};
                 return new android.view.inputmethod.InputConnectionWrapper(base, false) {
                     @Override public boolean commitContent(android.view.inputmethod.InputContentInfo data,int grant,android.os.Bundle options) {
-                        if (!acceptsGif) return false;
+                        commitAttempts++;
+                        if (rejectContent || advertisedMime == null || !data.getDescription().hasMimeType(advertisedMime)) return false;
                         try {
                             data.requestPermission();
                             try (java.io.InputStream in=getContentResolver().openInputStream(data.getContentUri());
                                  java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()) {
-                                byte[] b=new byte[4096]; int n; while((n=in.read(b))!=-1) out.write(b,0,n); receivedMedia=out.toByteArray();
+                                byte[] b=new byte[4096]; int n; while((n=in.read(b))!=-1) out.write(b,0,n);
+                                receivedMime=data.getDescription().getMimeType(0); receivedUri=data.getContentUri();
+                                receivedFlags=grant;
+                                receivedMedia=out.toByteArray();
                             } finally { data.releasePermission(); }
                             return true;
                         } catch(Exception e) { return false; }

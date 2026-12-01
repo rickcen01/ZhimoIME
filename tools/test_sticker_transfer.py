@@ -92,7 +92,7 @@ def main():
             assert set(hashes) == set(formats)
         record = dict(apkSha256=digest, source='Android 15', destination='Android 8', animatedFilesSha256=hashes,
                       androidShareImport=True, byteIdenticalCommit=True, systemChooserDelivery=True,
-                      privateSelectionAndTextShare=True, filePickerReadOnly=True, defaultFileEvenForRichEditor=True,
+                      privateSelectionAndTextShare=True, filePickerReadOnly=True, explicitFileShareForRichEditor=True,
                       zipTransfer=True, duplicateSkipped=True, encryptedFilePaste=True)
         (ROOT / 'docs' / ('sticker-transfer-' + VERSION + '.json')).write_text(
             json.dumps(record, indent=2) + '\n', encoding='utf8')

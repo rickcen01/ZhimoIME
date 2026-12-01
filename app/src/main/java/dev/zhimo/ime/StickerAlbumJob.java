@@ -9,26 +9,41 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.provider.MediaStore;
+import android.util.SparseArray;
 
-/** A media notification is only a wake-up signal. The scanner reads the user's SAF trees. */
+/** Media notifications are hints. A separate periodic job also covers unindexed cache writes. */
 public final class StickerAlbumJob extends JobService {
-    private static final int ID=33;
-    private JobParameters active;
+    private static final int MEDIA_CHANGES=33, CACHE_CATCH_UP=34;
+    private final SparseArray<JobParameters> active=new SparseArray<>();
 
-    private static boolean wanted(Context c) {
-        return new Prefs(c).autoStickerCapture() && StickerFolder.configured(c);
+    private static boolean cacheWanted(Context c) {
+        return StickerCacheWrites.enabled(c) && StickerCacheWrites.hasPermission(c);
+    }
+    private static boolean wanted(Context c,int id) {
+        return cacheWanted(c) || (id==MEDIA_CHANGES && new Prefs(c).autoStickerCapture() && StickerFolder.configured(c));
     }
 
     static void reconcile(Context c) {
+        if(cacheWanted(c)) StickerCacheObserver.observeMedia(c);
+        else StickerCacheObserver.clear();
         JobScheduler scheduler=c.getSystemService(JobScheduler.class);
         if(scheduler==null) return;
-        if(wanted(c)) {
-            if(scheduler.getPendingJob(ID)==null) schedule(c,scheduler);
-        } else if(scheduler.getPendingJob(ID)!=null) scheduler.cancel(ID);
+        for(int id:new int[]{MEDIA_CHANGES,CACHE_CATCH_UP}) {
+            boolean scheduled=scheduler.getPendingJob(id)!=null;
+            if(wanted(c,id)) {
+                if(!scheduled) schedule(c,scheduler,id);
+            } else if(scheduled) scheduler.cancel(id);
+        }
     }
 
-    private static boolean schedule(Context c,JobScheduler scheduler) {
-        JobInfo.Builder job=new JobInfo.Builder(ID,new ComponentName(c,StickerAlbumJob.class));
+    private static boolean schedule(Context c,JobScheduler scheduler,int id) {
+        JobInfo.Builder job=new JobInfo.Builder(id,new ComponentName(c,StickerAlbumJob.class));
+        if(id==CACHE_CATCH_UP) {
+            // MediaStore cannot wake a killed process for legacy files outside its index.
+            long interval=android.os.Build.VERSION.SDK_INT<=28?15*60_000L:60*60_000L;
+            try { return scheduler.schedule(job.setPeriodic(interval).build())==JobScheduler.RESULT_SUCCESS; }
+            catch(RuntimeException unavailable) { return false; }
+        }
         job.addTriggerContentUri(new JobInfo.TriggerContentUri(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                 JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS));
         if(android.os.Build.VERSION.SDK_INT>=29) {
@@ -42,20 +57,28 @@ public final class StickerAlbumJob extends JobService {
     }
 
     @Override public boolean onStartJob(JobParameters params) {
-        if(!wanted(this)) return false;
-        active=params;
-        StickerFolder.refreshForJob(this,()->{
-            if(active!=params) return;
-            active=null;
-            JobScheduler scheduler=getSystemService(JobScheduler.class);
-            // Replacing this job after its scan carries forward notifications received during the scan.
-            if(!wanted(this) || scheduler==null || !schedule(this,scheduler)) jobFinished(params,false);
-        });
+        int id=params.getJobId();
+        if(!wanted(this,id)) { reconcile(this); return false; }
+        if(cacheWanted(this)) StickerCacheObserver.observeMedia(this);
+        active.put(id,params);
+        Runnable finished=()->{
+            if(active.get(id)!=params) return;
+            active.remove(id);
+            if(id==MEDIA_CHANGES && wanted(this,id)) {
+                JobScheduler scheduler=getSystemService(JobScheduler.class);
+                // Replacing a triggered job preserves changes that arrived during the scan.
+                if(scheduler!=null && schedule(this,scheduler,id)) return;
+            }
+            jobFinished(params,false);
+        };
+        if(id==CACHE_CATCH_UP) StickerFolder.refreshCacheForJob(this,finished);
+        else StickerFolder.refreshForJob(this,finished);
         return true;
     }
     @Override public boolean onStopJob(JobParameters params) {
-        if(active!=params) return false;
-        active=null; return wanted(this);
+        int id=params.getJobId();
+        if(active.get(id)!=params) return false;
+        active.remove(id); return id==MEDIA_CHANGES && wanted(this,id);
     }
 
     public static final class Restore extends BroadcastReceiver {

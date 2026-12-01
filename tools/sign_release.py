@@ -67,6 +67,17 @@ def atomic_copy(source, destination):
         partial.unlink(missing_ok=True)
 
 
+def keyboard_permissions(code):
+    permissions = set()
+    if code >= 11:
+        permissions.update(("INTERNET", "ACCESS_NETWORK_STATE", "RECEIVE_BOOT_COMPLETED", "REQUEST_INSTALL_PACKAGES"))
+    if code >= 15:
+        permissions.update(("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PROJECTION", "POST_NOTIFICATIONS"))
+    if code >= 18:
+        permissions.update(("READ_EXTERNAL_STORAGE", "READ_MEDIA_IMAGES", "READ_MEDIA_VISUAL_USER_SELECTED"))
+    return {"android.permission." + name for name in permissions}
+
+
 def identity(aapt, apk):
     badging = run([aapt, "dump", "badging", apk]).decode("utf-8", errors="replace")
     found = re.search(r"(?m)^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", badging)
@@ -77,9 +88,7 @@ def identity(aapt, apk):
         raise ValueError("Unexpected release version name")
     permissions = set(re.findall(r"(?m)^uses-permission[^:]*:\s*name='([^']+)'", badging))
     if package == "dev.zhimo.ime":
-        expected = set() if int(code) < 11 else {"android.permission." + name for name in
-                ("INTERNET", "ACCESS_NETWORK_STATE", "RECEIVE_BOOT_COMPLETED", "REQUEST_INSTALL_PACKAGES")}
-        if permissions != expected:
+        if permissions != keyboard_permissions(int(code)):
             raise ValueError("The keyboard permissions differ from its release profile")
     elif int(code) >= 11 and permissions:
         raise ValueError("The legacy migration APK must have no requested permissions")

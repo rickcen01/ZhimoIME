@@ -19,7 +19,7 @@ import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Reconciles only explicitly granted document trees, when the sticker UI is opened. */
+/** Reconciles enrolled document trees and dispatches opted-in cache scans on one worker. */
 final class StickerFolder {
     private static final int READ = Intent.FLAG_GRANT_READ_URI_PERMISSION;
     private static final long MAX_BYTES = StickerFileFormat.MAX_BYTES;
@@ -29,7 +29,7 @@ final class StickerFolder {
     private static final ExecutorService worker = Executors.newSingleThreadExecutor(job -> new Thread(job, "sticker-folders"));
     private static final Set<Runnable> callbacks = new LinkedHashSet<>();
     private static final List<Runnable> completions = new ArrayList<>();
-    private static boolean running, requested;
+    private static boolean running, requested, foldersRequested;
 
     static Intent picker() {
         return new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
@@ -88,25 +88,30 @@ final class StickerFolder {
     }
 
     /** Coalesces overlapping requests from the keyboard and management screen. */
-    static void refresh(Context context, Runnable onAdded) { enqueue(context, onAdded, null); }
+    static void refresh(Context context, Runnable onAdded) { enqueue(context, onAdded, null, true); }
 
-    static void refreshForJob(Context context, Runnable finished) { enqueue(context, null, finished); }
+    static void refreshForJob(Context context, Runnable finished) { enqueue(context, null, finished, true); }
 
-    private static synchronized void enqueue(Context context, Runnable onAdded, Runnable finished) {
+    static void refreshCacheForJob(Context context, Runnable finished) { enqueue(context, null, finished, false); }
+
+    private static synchronized void enqueue(Context context, Runnable onAdded, Runnable finished, boolean includeFolders) {
         Context app = context.getApplicationContext();
         Handler main = new Handler(Looper.getMainLooper());
-        if (!allowed(app) || !configured(app)) {
+        boolean folders = includeFolders && allowed(app) && configured(app);
+        if (!folders && !(StickerCacheWrites.enabled(app) && StickerCacheWrites.hasPermission(app))) {
             if (finished != null) main.post(finished);
             return;
         }
         if (finished != null) completions.add(finished);
         if (onAdded != null) callbacks.add(onAdded);
         requested = true;
+        foldersRequested |= folders;
         if (running) return;
         running = true;
         worker.execute(() -> {
             boolean changed = false;
             while (true) {
+                boolean scanFolders;
                 synchronized (StickerFolder.class) {
                     if (!requested) {
                         if (changed) for (Runnable callback : callbacks) main.post(callback);
@@ -117,8 +122,15 @@ final class StickerFolder {
                         return;
                     }
                     requested = false;
+                    scanFolders = foldersRequested;
+                    foldersRequested = false;
                 }
-                try { changed |= scan(app) > 0; }
+                try {
+                    StickerCacheObserver.observeMedia(app);
+                    changed |= StickerCacheWrites.scan(app) > 0;
+                }
+                catch (RuntimeException unavailable) { /* A changed media permission can end a scan. */ }
+                try { if (scanFolders) changed |= scan(app) > 0; }
                 catch (RuntimeException unavailable) { /* A later visit retries storage failures. */ }
             }
         });

@@ -32,7 +32,13 @@ final class StickerLibrary {
     private SQLiteDatabase db() throws IOException {
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("无法打开表情包目录");
         SQLiteDatabase db=SQLiteDatabase.openOrCreateDatabase(new File(dir,"library.db"),null);
-        db.execSQL("CREATE TABLE IF NOT EXISTS stickers(id TEXT PRIMARY KEY,name TEXT NOT NULL,mime TEXT NOT NULL)"); return db;
+        try {
+            db.execSQL("CREATE TABLE IF NOT EXISTS stickers(id TEXT PRIMARY KEY,name TEXT NOT NULL,mime TEXT NOT NULL)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS dismissed(id TEXT PRIMARY KEY, pending INTEGER NOT NULL)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS pending_sticker_deletes ON dismissed(pending) WHERE pending=1");
+            unlinkDismissed(db);
+            return db;
+        } catch(IOException | RuntimeException failure) { db.close(); throw failure; }
     }
     File file(String id) throws FileNotFoundException {
         if (id == null || !id.matches("[0-9a-f]{64}")) throw new FileNotFoundException();
@@ -52,9 +58,44 @@ final class StickerLibrary {
         }
     }
     synchronized void remove(String id) throws IOException {
-        File image=file(id);
-        try (SQLiteDatabase db=db()) { db.delete("stickers","id=?",new String[]{id}); image.delete(); }
-        StickerDocumentsProvider.changed(context.getContentResolver());
+        removeItems(Collections.singleton(id));
+    }
+    synchronized int removeItems(Collection<String> requested) throws IOException {
+        Set<String> ids=new LinkedHashSet<>(requested);
+        if(ids.isEmpty()) return 0;
+        int count=0;
+        try(SQLiteDatabase db=db()) {
+            db.beginTransaction();
+            try {
+                for(String id:ids) {
+                    file(id);
+                    if(db.delete("stickers","id=?",new String[]{id})==0) continue;
+                    db.execSQL("INSERT OR REPLACE INTO dismissed(id,pending) VALUES(?,1)",new Object[]{id});
+                    count++;
+                }
+                db.setTransactionSuccessful();
+            } finally { db.endTransaction(); }
+            unlinkDismissed(db);
+        }
+        if(count>0) StickerDocumentsProvider.changed(context.getContentResolver());
+        return count;
+    }
+    // Remove originals only after their index transaction commits; resume interrupted unlinks next time.
+    private void unlinkDismissed(SQLiteDatabase db) throws IOException {
+        List<String> pending=new ArrayList<>();
+        try(Cursor rows=db.rawQuery("SELECT id FROM dismissed WHERE pending=1",null)) {
+            while(rows.moveToNext()) pending.add(rows.getString(0));
+        }
+        if(pending.isEmpty()) return;
+        db.beginTransaction();
+        try {
+            for(String id:pending) {
+                File original=file(id);
+                if(original.delete() || !original.exists())
+                    db.execSQL("UPDATE dismissed SET pending=0 WHERE id=?",new Object[]{id});
+            }
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
     }
     private static String hex(byte[] bytes) {
         StringBuilder out=new StringBuilder(64); for(byte b:bytes) out.append(Character.forDigit((b&255)>>>4,16)).append(Character.forDigit(b&15,16)); return out.toString();
@@ -79,7 +120,7 @@ final class StickerLibrary {
             throw new IOException("请选择有效的 GIF、WebP、PNG 或 JPEG 表情");
         return mime;
     }
-    private boolean add(SQLiteDatabase db, InputStream in, String title, List<File> created) throws Exception {
+    private boolean add(SQLiteDatabase db, InputStream in, String title, List<File> created, boolean background) throws Exception {
         File tmp=File.createTempFile("import-",".tmp",dir);
         try {
             MessageDigest sha=MessageDigest.getInstance("SHA-256"); long total=0;
@@ -93,6 +134,11 @@ final class StickerLibrary {
             BitmapFactory.Options info=new BitmapFactory.Options(); info.inJustDecodeBounds=true;
             BitmapFactory.decodeFile(tmp.getPath(),info); String mime=imageMime(info);
             String id=hex(sha.digest()); File dest=file(id);
+            if(background) {
+                try(Cursor dismissed=db.rawQuery("SELECT 1 FROM dismissed WHERE id=?",new String[]{id})) {
+                    if(dismissed.moveToFirst()) return false;
+                }
+            } else db.delete("dismissed","id=?",new String[]{id});
             ContentValues v=new ContentValues(); v.put("id",id); v.put("name",fileName(title,mime)); v.put("mime",mime);
             boolean added=db.insertWithOnConflict("stickers",null,v,SQLiteDatabase.CONFLICT_IGNORE)!=-1;
             if (!dest.exists()) { Files.move(tmp.toPath(),dest.toPath(),StandardCopyOption.ATOMIC_MOVE); created.add(dest); }
@@ -123,7 +169,7 @@ final class StickerLibrary {
         }
     }
     synchronized int importCaptured(InputStream input, String name, BooleanSupplier permitted) throws Exception {
-        return importStream(input, name, false, commit -> {
+        return importStream(input, name, false, true, commit -> {
             if (!permitted.getAsBoolean()) throw new InterruptedIOException("表情收录已取消");
             commit.run();
             return true;
@@ -169,12 +215,15 @@ final class StickerLibrary {
     }
     private interface CommitGuard { boolean publish(Runnable commit) throws Exception; }
     private int importStream(InputStream raw, String name, boolean archive, CommitGuard guard) throws Exception {
+        return importStream(raw,name,archive,false,guard);
+    }
+    private int importStream(InputStream raw, String name, boolean archive, boolean background, CommitGuard guard) throws Exception {
         try (SQLiteDatabase db=db()) {
             List<File> created=new ArrayList<>(); boolean committed=false; int added=0,seen=0;
             try {
                 db.beginTransaction();
                 try {
-                    if (!archive) { if(add(db,raw,name,created)) added++; }
+                    if (!archive) { if(add(db,raw,name,created,background)) added++; }
                     else try (ZipInputStream zip=new ZipInputStream(new BufferedInputStream(raw))) {
                         ZipEntry e;
                         while((e=zip.getNextEntry())!=null) {
@@ -182,7 +231,7 @@ final class StickerLibrary {
                             String path=e.getName(); String base=path.substring(path.lastIndexOf('/')+1);
                             // Only consume image entries. Unsupported entries are rejected without decompressing their bodies.
                             if (!base.toLowerCase(Locale.ROOT).matches(".+\\.(gif|webp|png|jpe?g)")) throw new IOException("表情包 ZIP 只能包含图片");
-                            if(add(db,zip,base,created)) added++; seen++; zip.closeEntry();
+                            if(add(db,zip,base,created,false)) added++; seen++; zip.closeEntry();
                         }
                         if(seen==0) throw new IOException("未找到表情图片");
                     }

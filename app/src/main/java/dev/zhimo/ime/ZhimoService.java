@@ -302,7 +302,13 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                     StickerLibrary.Item item = StickerLibrary.get(this).item(key.substring(key.indexOf(':') + 1));
                     main.post(() -> {
                         if (!active || focus != focusSerial || getCurrentInputConnection() != target || !isInputViewShown()) return;
-                        if (key.startsWith("STICKER_INSERT:")) sendMedia(item.uri(), item.mime, item.name);
+                        if (key.startsWith("STICKER_INSERT:")) {
+                            boolean inserted = insertMedia(item.uri(), item.mime, item.name);
+                            if (keyboard != null) {
+                                if (inserted) keyboard.stickerInserted();
+                                else keyboard.showStickerActions(item, true);
+                            }
+                        }
                         else MediaSend.shareSticker(this, item, key.startsWith("STICKER_SEND:"));
                     });
                 } catch (Exception e) { main.post(() -> clipNotice("这张表情已删除")); }
@@ -387,10 +393,10 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             if (!buffer.isEmpty()) commitTop(text); else { commitDirect(text); resetContext(); invalidate(); render(); }
         }
     }
-    private void sendMedia(android.net.Uri uri, String mime, String name) {
-        if (MediaSend.commit(getCurrentInputEditorInfo(), getCurrentInputConnection(), uri, mime, name)) {
-            resetContext(); resetPhrase(); invalidate(); render();
-        } else MediaSend.share(this, uri, mime);
+    private boolean insertMedia(android.net.Uri uri, String mime, String name) {
+        if (!MediaSend.commit(getCurrentInputEditorInfo(), getCurrentInputConnection(), uri, mime, name)) return false;
+        resetContext(); resetPhrase(); invalidate(); render();
+        return true;
     }
     private boolean deviceLocked() {
         KeyguardManager guard = getSystemService(KeyguardManager.class);
@@ -485,7 +491,9 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                     if (clipboardJob != token || editorRead != token) return;
                     clipboardJob = null; editorRead = null;
                     if (clipboardAllowed() && getCurrentInputConnection() == connection) {
-                        if (media != null) sendMedia(media.uri(), media.mime, media.name);
+                        if (media != null) {
+                            if (!insertMedia(media.uri(), media.mime, media.name)) MediaSend.share(this, media.uri(), media.mime);
+                        }
                         if (text != null || eraseSelection) {
                             resetContext(); resetPhrase(); invalidate();
                             boolean ok = commitDirect(eraseSelection ? "" : text);
