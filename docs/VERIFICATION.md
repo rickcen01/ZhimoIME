@@ -18,4 +18,8 @@ Android 15 的权限界面用例从全新应用数据开始，依次验证默认
 
 既有表情路径的回归覆盖目录授权、目录变化、原件摘要比对、跨应用复制与拖入，以及私人剪贴板对敏感复制的处理。[Android 8 回归](sticker-autocollect-0.13.0-alpha18-emulator-5592.json) · [Android 15 回归](sticker-autocollect-0.13.0-alpha18-emulator-5590.json)
 
+## 从公开版本升级
+
+两台模拟器先安装已发布的 alpha17，然后在知墨主页选择更新源。Android 8 通过 GitHub 升级，Android 15 通过 GitLab 升级。两端均验证取消后可重试、一次系统安装确认即可升级，以及安装后的 APK 与发布文件哈希一致。[GitHub 升级记录](software-update-0.13.0-alpha18-emulator-5592-github.json) · [GitLab 升级记录](software-update-0.13.0-alpha18-emulator-5590-gitlab.json)
+
 上版的目录比较、单张原件导出及从 alpha16 升级的记录见 [alpha17 验证记录](https://github.com/rickcen01/ZhimoIME/blob/ee50b57f64eccad83347d9b54d8dea9d2e88e9ac/docs/VERIFICATION.md)。

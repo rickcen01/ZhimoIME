@@ -1,0 +1,18 @@
+{
+  "version": "0.13.0-alpha18",
+  "serial": "emulator-5592",
+  "transport": "github",
+  "sourceConsent": true,
+  "scheduledCheckAndBadge": true,
+  "cancelAndRetry": true,
+  "keyboardUpdated": true,
+  "singlePackage": true,
+  "installConfirmations": 1,
+  "sha256": {
+    "ZhimoIME-0.13.0-alpha18.apk": "48adc08761a4be367763599abb60b8ae59b01d2b436cb056d1fb840459ac08d7"
+  },
+  "latestVersionDisplayed": true,
+  "installedApkDigestVerified": true,
+  "selectedSource": "github",
+  "previousPublicRelease": "0.12.1-alpha17"
+}

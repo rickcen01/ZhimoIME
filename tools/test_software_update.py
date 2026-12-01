@@ -161,6 +161,15 @@ def auto_switch():
 
 def tap(node):
     x1, y1, x2, y2 = map(int, re.findall(r'\d+', node.get('bounds')))
+    # Edge-to-edge activities can expose a view's full bounds underneath a system bar.
+    bars = adb('shell', 'dumpsys', 'window', 'displays')
+    pattern = r'type=(statusBars|navigationBars) frame=\[(\d+),(\d+)\]\[(\d+),(\d+)\] visible=true'
+    for kind, left, top, right, bottom in re.findall(pattern, bars):
+        if int(left) <= x1 and x2 <= int(right):
+            if kind == 'navigationBars' and y1 < int(top) < y2:
+                y2 = int(top)
+            if kind == 'statusBars' and y1 < int(bottom) < y2:
+                y1 = int(bottom)
     adb('shell', 'input', 'tap', str((x1+x2)//2), str((y1+y2)//2))
 
 def open_home_update(text):
@@ -170,6 +179,8 @@ def select_source():
     if github_only_client or args.source == 'auto':
         return
     name = 'GitLab' if args.source == 'gitlab' else 'GitHub'
+    # The initial check inserts the release notes above the source button and moves it.
+    find_node(lambda n: n.get('text') in ('一键更新', '重新检查') and n.get('enabled') == 'true', scroll='down')
     tap(find_node(lambda n: n.get('text', '').startswith('更新来源 ·'), scroll='down'))
     tap(find_node(lambda n: n.get('text') == name))
     label('发现新版')
