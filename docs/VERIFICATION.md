@@ -35,3 +35,5 @@ Android 8.0（API 26）和 Android 15（API 35）的独立模拟器使用同一�
 主包为 37,404,030 字节，沿用 alpha11 签名。审计核对了四项权限、禁用系统备份、媒体提供器未导出且支持单个 URI 的临时授权、网络与输入代码的依赖限制、模型摘要、两种 ABI 的 16 KB 对齐，以及测试代码未随包分发。[APK 审计](apk-audit.json) · [更新清单](../updates/android-single.json)
 
 两台设备分别从较低版本的测试客户端进入「软件更新」，验证损坏下载被拒绝、取消后重试成功、单 APK 覆盖安装只出现一次系统安装确认。首次允许安装此来源由 Android 单独询问。[Android 8 本地测试源](software-update-0.9.0-alpha12-emulator-5582-loopback.json) · [Android 15 本地测试源](software-update-0.9.0-alpha12-emulator-5580-loopback.json)
+
+公开发行后，分别在两台设备安装真实 alpha11，直接通过 GitHub HTTPS 检查和下载。取消一次后重试，均以一次系统安装确认覆盖成功。重开知墨显示「已是最新版本」。通过 Android 包管理器定位两台设备已安装的 APK，再分别取回计算摘要，均与本页顶部的发行 SHA-256 一致。[Android 8 公开升级](software-update-0.9.0-alpha12-emulator-5582-github.json) · [Android 15 公开升级](software-update-0.9.0-alpha12-emulator-5580-github.json)
