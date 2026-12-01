@@ -1,0 +1,27 @@
+INSTRUMENTATION_STATUS: stream=PASS automatic capture enabled by default
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS successful encrypted save clears the shared clip for the foreground app
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS new copy reaches the vault with the keyboard hidden
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS labeled password is privately saved with the chosen clearing policy
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS an explicitly copied password-field item is captured
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS incognito suspends listener without importing old text on resume
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS disabling stops capture and clearing immediately
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS Android selection action saves without writing a system copy
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=PASS 8 automatic clipboard scenarios
+
+INSTRUMENTATION_CODE: -1

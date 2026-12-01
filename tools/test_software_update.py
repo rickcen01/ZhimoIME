@@ -118,10 +118,14 @@ def version(pkg):
 
 def view():
     tmp = '/data/local/tmp/zhimo-software-window.xml'
-    output = adb('shell', 'uiautomator', 'dump', tmp, check=False, timeout=25)
-    if 'dumped to' not in output.lower():
+    try:
+        output = adb('shell', 'uiautomator', 'dump', tmp, check=False, timeout=25)
+        if 'dumped to' not in output.lower():
+            return []
+        return list(ET.fromstring(adb('shell', 'cat', tmp, check=False)).iter('node'))
+    except (ET.ParseError, subprocess.TimeoutExpired):
+        # A window transition may temporarily leave the system with no readable hierarchy.
         return []
-    return list(ET.fromstring(adb('shell', 'cat', tmp)).iter('node'))
 
 def find_node(predicate, timeout=75, scroll=None):
     end = time.monotonic() + timeout

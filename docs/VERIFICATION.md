@@ -16,6 +16,14 @@ Android 15 的原生文字框直接显示「存入知墨」。Android 8 的测�
 
 测试使用系统文件选择器、系统分享流程以及独立的测试编辑器和接收应用。微信、QQ、抖音、飞书各版本的菜单、附件样式和动画播放表现仍取决于具体客户端。[使用说明](STICKERS.md)
 
+## 键盘回归
+
+两个系统分别通过 145 项引擎与加密库断言、41 个主要输入界面场景，以及九宫格、触摸、候选、六套布局、私人剪贴板和系统副本清除的专项测试。两个结果文件中的 APK 摘要与发布清单一致。[Android 8 记录](verification-0.10.0-alpha14-emulator-5582/results.json) · [Android 15 记录](verification-0.10.0-alpha14-emulator-5580/results.json) · [89 项核心断言](core-tests-0.10.0-alpha14.txt)
+
+## 已发布版本的覆盖升级
+
+两台模拟器先安装公开版 alpha13。Android 8 通过 GitHub、Android 15 通过 GitLab，在知墨内更新到 alpha14。两条路径都验证了取消安装后重试、一次系统安装确认、升级后显示「已是最新版本」，并从设备取回已安装的 APK 核对 SHA-256。[GitHub 实际升级记录](software-update-0.10.0-alpha14-emulator-5582-github.json) · [GitLab 实际升级记录](software-update-0.10.0-alpha14-emulator-5580-gitlab.json)
+
 ## 过往验证
 
 上一版本包含 GitLab、GitHub 更新源的失败重试、签名校验、取消安装及公开覆盖升级记录。[alpha13 验证记录](https://gitlab.com/rickcen01/ZhimoIME/-/blob/v0.9.1-alpha13/docs/VERIFICATION.md)
