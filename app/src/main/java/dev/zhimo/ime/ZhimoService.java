@@ -291,7 +291,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             if (!choices.isEmpty() && t9.choose(choices.get(0), buffer)) requestCandidates();
             return;
         }
-        if (key.startsWith("STICKER_SEND:") || key.startsWith("STICKER_SHARE:")) {
+        if (key.startsWith("STICKER_SEND:") || key.startsWith("STICKER_SHARE:") || key.startsWith("STICKER_INSERT:")) {
             if (!buffer.isEmpty()) { deferredKeys.addLast(key); commitTop(""); return; }
             final long focus = focusSerial; final InputConnection target = getCurrentInputConnection();
             clipboardWorker.execute(() -> {
@@ -299,8 +299,8 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                     StickerLibrary.Item item = StickerLibrary.get(this).item(key.substring(key.indexOf(':') + 1));
                     main.post(() -> {
                         if (!active || focus != focusSerial || getCurrentInputConnection() != target || !isInputViewShown()) return;
-                        if (key.startsWith("STICKER_SHARE:")) MediaSend.share(this, item.uri(), item.mime);
-                        else sendMedia(item.uri(), item.mime, item.name);
+                        if (key.startsWith("STICKER_INSERT:")) sendMedia(item.uri(), item.mime, item.name);
+                        else MediaSend.shareSticker(this, item, key.startsWith("STICKER_SEND:"));
                     });
                 } catch (Exception e) { main.post(() -> clipNotice("这张表情已删除")); }
             });

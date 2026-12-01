@@ -12,7 +12,8 @@ final class MediaUris {
     static final String AUTHORITY = "dev.zhimo.ime.media";
     static void external(Context context, Uri uri) throws IOException {
         if (uri == null || !"content".equals(uri.getScheme()) || uri.getAuthority() == null || uri.getUserInfo() != null
-                || AUTHORITY.equalsIgnoreCase(uri.getAuthority())) throw new IOException("请选择外部提供的文件");
+                || AUTHORITY.equalsIgnoreCase(uri.getAuthority())
+                || StickerDocumentsProvider.AUTHORITY.equalsIgnoreCase(uri.getAuthority())) throw new IOException("请选择外部提供的文件");
         android.content.pm.ProviderInfo provider = context.getPackageManager().resolveContentProvider(uri.getAuthority(), 0);
         if (provider != null && provider.applicationInfo.uid == Process.myUid()) throw new IOException("不能导入应用内部地址");
     }

@@ -1,6 +1,6 @@
 {
-  "apk": "ZhimoIME-0.9.1-alpha13.apk",
-  "sha256": "65df25d324a43f477321beb165ded43f9d7de7c68b5488ee9fe5629a0239e585",
+  "apk": "ZhimoIME-0.10.0-alpha14.apk",
+  "sha256": "b39a085df2a7f82549ecac1755695f5f047b555d89f17601ac29e7734dcedfeb",
   "bytes": 37404030,
   "requestedPermissions": [
     "android.permission.ACCESS_NETWORK_STATE",
@@ -12,6 +12,11 @@
   "clipboardAutoCaptureDefault": true,
   "clipboardClearAfterSaveDefault": true,
   "clipboardSensitiveCaptureDefault": true,
+  "stickerDocumentsProvider": {
+    "authority": "dev.zhimo.ime.stickers.documents",
+    "permission": "android.permission.MANAGE_DOCUMENTS",
+    "readOnly": true
+  },
   "mediaProvider": {
     "authority": "dev.zhimo.ime.media",
     "exported": false,

@@ -1,0 +1,33 @@
+INSTRUMENTATION_STATUS: stream=PASS ordinary app cannot enumerate the sticker library without system picker consent
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS picker grants the selected sticker fixture.gif
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS file attachment byte-for-byte matches fixture.gif
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS selected attachment cannot be opened for writing
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS picker grants the selected sticker motion.webp
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS file attachment byte-for-byte matches motion.webp
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS selected attachment cannot be opened for writing
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS picker grants the selected sticker animated.png
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS file attachment byte-for-byte matches animated.png
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS selected attachment cannot be opened for writing
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=PASS system file picker delivered all three original animated files
+
+INSTRUMENTATION_CODE: -1

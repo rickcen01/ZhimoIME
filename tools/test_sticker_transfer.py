@@ -56,9 +56,15 @@ def main():
         return
     if stage in ('source', 'all'):
         prepare(SOURCE, digest)
+        instrument(SOURCE, 'sticker-reset', 'SmokeInstrumentation')
         instrument(SOURCE, 'auto-setup-clear', 'SmokeInstrumentation')
         instrument(SOURCE, 'daily-media', 'UiSmokeInstrumentation')
         instrument(SOURCE, 'sticker-share-fallback', 'UiSmokeInstrumentation')
+        instrument(SOURCE, 'sticker-share-capable', 'UiSmokeInstrumentation')
+        instrument(SOURCE, 'sticker-share-image', 'UiSmokeInstrumentation')
+        instrument(SOURCE, 'sticker-picker', 'UiSmokeInstrumentation')
+        instrument(SOURCE, 'auto-reset', 'SmokeInstrumentation')
+        instrument(SOURCE, 'private-intents', 'UiSmokeInstrumentation')
         instrument(SOURCE, 'sticker-export', 'SmokeInstrumentation')
         adb(SOURCE, 'pull', REMOTE + transfer.name, transfer)
         receipt.write_text(json.dumps({'apk': digest, 'zip': hashlib.sha256(transfer.read_bytes()).hexdigest()}), encoding='utf8')
@@ -70,14 +76,23 @@ def main():
         adb(DESTINATION, 'push', transfer, REMOTE + transfer.name)
         instrument(DESTINATION, 'sticker-import', 'SmokeInstrumentation')
         instrument(DESTINATION, 'transferred-media', 'UiSmokeInstrumentation')
+        instrument(DESTINATION, 'sticker-share-fallback', 'UiSmokeInstrumentation')
+        instrument(DESTINATION, 'sticker-picker', 'UiSmokeInstrumentation')
+        instrument(DESTINATION, 'auto-reset', 'SmokeInstrumentation')
+        instrument(DESTINATION, 'private-intents', 'UiSmokeInstrumentation')
         with zipfile.ZipFile(transfer) as archive:
-            members = archive.namelist()
-            assert len(members) == 1 and members[0].endswith('.gif')
-            data = archive.read(members[0])
-        gif_digest = hashlib.sha256(data).hexdigest()
-        assert gif_digest in members[0] and b'NETSCAPE2.0' in data
-        record = dict(apkSha256=digest, source='Android 15', destination='Android 8', animatedGifSha256=gif_digest,
+            formats = {'fixture.gif': b'NETSCAPE2.0', 'motion.webp': b'ANMF', 'animated.png': b'acTL'}
+            assert len(archive.namelist()) == len(formats)
+            hashes = {}
+            for member in archive.namelist():
+                data = archive.read(member)
+                name = member.split('/')[-1]
+                hashes[name] = hashlib.sha256(data).hexdigest()
+                assert member.split('/') == ['stickers', hashes[name], name] and formats[name] in data
+            assert set(hashes) == set(formats)
+        record = dict(apkSha256=digest, source='Android 15', destination='Android 8', animatedFilesSha256=hashes,
                       androidShareImport=True, byteIdenticalCommit=True, systemChooserDelivery=True,
+                      privateSelectionAndTextShare=True, filePickerReadOnly=True, defaultFileEvenForRichEditor=True,
                       zipTransfer=True, duplicateSkipped=True, encryptedFilePaste=True)
         (ROOT / 'docs' / ('sticker-transfer-' + VERSION + '.json')).write_text(
             json.dumps(record, indent=2) + '\n', encoding='utf8')

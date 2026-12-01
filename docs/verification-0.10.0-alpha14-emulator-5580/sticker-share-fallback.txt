@@ -1,0 +1,6 @@
+INSTRUMENTATION_STATUS: stream=PASS sharesheet delivery bypasses editor MIME handling
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=PASS external receiver verified original bytes, filename, format and read-only file grant
+
+INSTRUMENTATION_CODE: -1

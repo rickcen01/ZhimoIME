@@ -77,11 +77,29 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 dailyMedia(mode.equals("daily-media")); report.putString("stream","PASS "+passed.size()+" media scenarios");
                 finish(-1,report); return;
             }
-            if (mode.equals("sticker-share-fallback")) {
-                focus(101);
-                click("表情"); click("表情包"); click("表情包 fixture.gif");
-                click("QA stickers"); waitNode("QA received original GIF");
-                report.putString("stream", "PASS non-image editor launches system chooser and selected external target receives original GIF with read grant\n");
+            if (mode.startsWith("sticker-share-")) {
+                boolean asImage = mode.equals("sticker-share-image");
+                if (mode.equals("sticker-share-capable")) gifEditor(); else focus(101);
+                click("表情"); click("表情包");
+                if (asImage) { longClick("表情包 fixture.gif"); click("按图片分享"); }
+                else click("表情包 fixture.gif");
+                String receipt=asImage ? "QA received original GIF" : "QA received original file";
+                for (int attempt=0; attempt<45; attempt++) {
+                    if (find(receipt)!=null) break;
+                    if (find("QA stickers")!=null) { click("QA stickers"); break; }
+                    SystemClock.sleep(80);
+                }
+                waitNode(receipt);
+                check(((TestEditorActivity)editor).receivedMedia == null, "sharesheet delivery bypasses editor MIME handling");
+                report.putString("stream", "PASS external receiver verified original bytes, filename, format and read-only file grant\n");
+                finish(-1, report); return;
+            }
+            if (mode.equals("sticker-picker")) {
+                stickerPicker(); report.putString("stream", "PASS system file picker delivered all three original animated files\n");
+                finish(-1, report); return;
+            }
+            if (mode.equals("private-intents")) {
+                privateIntents(); report.putString("stream", "PASS selection menu and text share preserve the public clipboard\n");
                 finish(-1, report); return;
             }
             if (mode.equals("daily-keys")) {
@@ -367,10 +385,19 @@ public final class UiSmokeInstrumentation extends Instrumentation {
     }
     private void dailyMedia(boolean add) {
         if(add) {
-            Intent send=new Intent(Intent.ACTION_SEND).setType("image/gif").setClassName("dev.zhimo.ime","dev.zhimo.ime.StickerActivity")
-                    .putExtra(Intent.EXTRA_STREAM,QaMedia.uri("fixture.gif")).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent send=new Intent(Intent.ACTION_SEND).setType("application/octet-stream").setPackage("dev.zhimo.ime")
+                    .putExtra(Intent.EXTRA_STREAM,QaMedia.uri("fixture.bin")).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             runOnMainSync(()->editor.startActivity(send));click("保存"); waitNode("表情包 fixture.gif");
-            check(true,"actual Android share saves the GIF in the local sticker grid");
+            check(true,"generic file share identifies GIF by content and corrects .bin extension");
+            key(KeyEvent.KEYCODE_BACK);
+            Intent open = new Intent(Intent.ACTION_VIEW).setDataAndType(QaMedia.uri("motion.jpg"), "application/octet-stream")
+                    .setPackage("dev.zhimo.ime").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            runOnMainSync(()->editor.startActivity(open)); click("保存"); waitNode("表情包 motion.webp"); key(KeyEvent.KEYCODE_BACK);
+            ArrayList<android.net.Uri> originals = new ArrayList<>(Arrays.asList(QaMedia.uri("motion.jpg"), QaMedia.uri("animated")));
+            Intent batch = new Intent(Intent.ACTION_SEND_MULTIPLE).setType("application/octet-stream").setPackage("dev.zhimo.ime")
+                    .putParcelableArrayListExtra(Intent.EXTRA_STREAM, originals).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            runOnMainSync(()->editor.startActivity(batch)); click("保存"); waitNode("表情包 animated.png");
+            check(true,"Open with and multi-file share preserve WebP and APNG and repair misleading or missing filenames");
             capture("daily-sticker-library"); key(KeyEvent.KEYCODE_BACK);
             SystemClock.sleep(450);
         }
@@ -384,7 +411,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 check(blocked,"ungranted editor cannot open a known sticker URI");
             } catch(java.security.NoSuchAlgorithmException | java.io.IOException e) { throw new AssertionError(e); }
         }
-        gifEditor();click("表情");click("表情包");click("表情包 fixture.gif");
+        gifEditor();click("表情");click("表情包");longClick("表情包 fixture.gif");click("插入输入框");
         verifyGif("MIME-matching external editor receives byte-identical animated GIF through a temporary grant");
         if(add) {
             gifEditor();
@@ -395,6 +422,80 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             focus(101);click("打开私人剪贴板");waitNode("粘贴第 1 条");click("粘贴第 1 条");
             verifyGif("encrypted file still pastes after the original system copy is gone");
         }
+    }
+    private void stickerPicker() throws Exception {
+        final String authority = "dev.zhimo.ime.stickers.documents";
+        android.net.Uri root = android.provider.DocumentsContract.buildDocumentUri(authority, "stickers");
+        android.net.Uri children = android.provider.DocumentsContract.buildChildDocumentsUri(authority, "stickers");
+        boolean blocked = false;
+        try (android.database.Cursor list = editor.getContentResolver().query(children, null, null, null, null)) { }
+        catch (SecurityException denied) { blocked = true; }
+        check(blocked, "ordinary app cannot enumerate the sticker library without system picker consent");
+        TestEditorActivity target=(TestEditorActivity)editor;
+        String[] names = {"fixture.gif", "motion.webp", "animated.png"};
+        byte[][] expected = {QaMedia.GIF, QaMedia.WEBP, QaMedia.APNG};
+        for (int i=0;i<names.length;i++) {
+            target.pickedSticker=null;
+            Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    .putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, root);
+            runOnMainSync(()->editor.startActivityForResult(pick,77));
+            for (int n=0; n<30 && find(names[i])==null; n++) SystemClock.sleep(120);
+            if (find(names[i])==null) {
+                click("Show roots");
+                AccessibilityNodeInfo album=null;
+                for(int n=0; n<40 && album==null; n++) {
+                    for(AccessibilityWindowInfo window:getUiAutomation().getWindows()) {
+                        AccessibilityNodeInfo tree=window.getRoot();
+                        if(tree==null) continue;
+                        for(AccessibilityNodeInfo roots:tree.findAccessibilityNodeInfosByViewId("com.android.documentsui:id/roots_list")) {
+                            album=walk(roots,"知墨表情包"); if(album!=null) break;
+                        }
+                        if(album!=null) break;
+                    }
+                    if(album==null) SystemClock.sleep(100);
+                }
+                if(album==null) throw new AssertionError("Sticker album missing from DocumentsUI drawer");
+                android.graphics.Rect hit=new android.graphics.Rect();
+                album.getBoundsInScreen(hit); tap(hit.centerX(),hit.centerY());
+            }
+            // Oreo's DocumentsUI exposes file labels as non-clickable children of a touch-handled list.
+            android.graphics.Rect fileRow=bounds(names[i]);
+            tap(fileRow.centerX(),fileRow.centerY());
+            for(int n=0;n<50 && target.pickedSticker==null;n++) SystemClock.sleep(100);
+            android.net.Uri uri=target.pickedSticker;
+            check(uri != null && authority.equals(uri.getAuthority()),"picker grants the selected sticker " + names[i]);
+            try(InputStream input=editor.getContentResolver().openInputStream(uri); ByteArrayOutputStream out=new ByteArrayOutputStream()) {
+                byte[] buf=new byte[256]; int n; while((n=input.read(buf))!=-1) out.write(buf,0,n);
+                check(Arrays.equals(expected[i],out.toByteArray()),"file attachment byte-for-byte matches " + names[i]);
+            }
+            boolean readOnly=false;
+            try (ParcelFileDescriptor ignored=editor.getContentResolver().openFileDescriptor(uri,"rw")) { }
+            catch (FileNotFoundException | SecurityException denied) { readOnly=true; }
+            check(readOnly,"selected attachment cannot be opened for writing");
+        }
+    }
+    private void privateIntents() {
+        reset(101); publicClip("public sentinel",false);
+        long stamp=editor.getSystemService(ClipboardManager.class).getPrimaryClipDescription().getTimestamp();
+        String selected="privateselection";
+        runOnMainSync(()->((EditText)editor.findViewById(101)).setText(selected));
+        android.graphics.Rect rect=bounds(selected);
+        int x=rect.left+35, y=rect.centerY();
+        long down=SystemClock.uptimeMillis(); points(down,MotionEvent.ACTION_DOWN,x,y);
+        SystemClock.sleep(800); points(down,MotionEvent.ACTION_UP,x,y); SystemClock.sleep(350);
+        if(find("存入知墨")==null && find("More options")!=null) click("More options");
+        // Oreo framework EditText may omit foreign PROCESS_TEXT actions. Exercise its visible share option.
+        if (Build.VERSION.SDK_INT <= 27 && find("存入知墨") == null) click("SHARE");
+        click("存入知墨"); click("保存选中文字"); focus(101); waitText(101,selected);
+        reset(102); click("编辑"); click("粘贴最近"); waitText(102,selected);
+        check(readPublicClip().equals("public sentinel"),"long-press selection saves privately without copying");
+        String shared="shared privately 😀\nsecond line";
+        Intent send=new Intent(Intent.ACTION_SEND).setPackage("dev.zhimo.ime").setType("text/plain");
+        send.setClipData(ClipData.newPlainText("selection",shared));
+        runOnMainSync(()->editor.startActivity(send)); click("保存选中文字");
+        reset(102); click("打开私人剪贴板"); clipCount(2); click("粘贴第 1 条"); waitText(102,shared);
+        check(stamp==editor.getSystemService(ClipboardManager.class).getPrimaryClipDescription().getTimestamp()
+                && readPublicClip().equals("public sentinel"),"private text share and paste preserve original clipboard bytes and timestamp");
     }
     private boolean readPublicClipPresent() {
         AtomicReference<Boolean> has=new AtomicReference<>(false);

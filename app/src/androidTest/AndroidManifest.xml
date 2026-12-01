@@ -10,6 +10,7 @@
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/gif" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
         <activity android:name="dev.zhimo.ime.TestEditorActivity" android:exported="true" android:windowSoftInputMode="adjustResize" />

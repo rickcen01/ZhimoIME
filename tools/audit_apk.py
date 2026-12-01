@@ -43,10 +43,14 @@ with zipfile.ZipFile(APK) as bundle:
     assert b'https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/' in dex
     assert b'addPrimaryClipChangedListener' in dex and b'clearPrimaryClip' in dex
     assert b'getPrimaryClip' in dex and b'clipboard.zcv' in dex and b'private-clips' in dex
-    assert manifest.count('E: provider (') == 1
-    provider = manifest.split('E: provider (',1)[1].split('E:',1)[0]
-    assert 'dev.zhimo.ime.media' in provider and re.search(r'exported[^\n]*=false', provider)
+    providers = [part.split('E:', 1)[0] for part in manifest.split('E: provider (')[1:]]
+    assert len(providers) == 2
+    provider = next(p for p in providers if 'dev.zhimo.ime.media' in p)
+    assert re.search(r'exported[^\n]*=false', provider)
     assert re.search(r'grantUriPermissions[^\n]*=true', provider) and b'commitContent' in dex
+    picker = next(p for p in providers if 'dev.zhimo.ime.stickers.documents' in p)
+    assert 'android.permission.MANAGE_DOCUMENTS' in picker and re.search(r'exported[^\n]*=true', picker)
+    assert re.search(r'grantUriPermissions[^\n]*=true', picker) and 'android.content.action.DOCUMENTS_PROVIDER' in manifest
     for line in bundle.read('assets/MANIFEST.sha256').decode().splitlines():
         digest, name = line.split()
         if name in ['emoji.txt', 'sime.ft.dict.txt']: continue
@@ -68,6 +72,7 @@ subprocess.run([str(SDK / 'build-tools/35.0.0/zipalign.exe'), '-c', '-P', '16', 
 report = {'apk': APK.name, 'sha256': hashlib.sha256(APK.read_bytes()).hexdigest(), 'bytes': APK.stat().st_size,
           'requestedPermissions': sorted(requested), 'backupDisabled': True, 'clipboardAutoCaptureDefault': True, 'clipboardClearAfterSaveDefault': True,
           'clipboardSensitiveCaptureDefault': True,
+          'stickerDocumentsProvider': {'authority': 'dev.zhimo.ime.stickers.documents', 'permission': 'android.permission.MANAGE_DOCUMENTS', 'readOnly': True},
           'mediaProvider': {'authority': 'dev.zhimo.ime.media', 'exported': False, 'individualReadGrants': True}, 'abis': ['arm64-v8a', 'x86_64'],
           'modelSha256Verified': checked, 'testCodeExcluded': True, 'zipAlignment16KB': True,
           'nativeSegmentAlignment16KB': True}

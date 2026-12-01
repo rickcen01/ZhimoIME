@@ -1,17 +1,26 @@
-# 在不同聊天应用使用同一套表情包
+# 跨应用收录和发送表情原文件
 
-在知墨主页打开「我的表情包 → 添加图片」，可以一次选多张。在其他应用中能看到图片的系统分享菜单时，也可以选择「知墨表情包 → 保存」。支持 GIF、WebP、PNG、JPEG。知墨保留原始图像字节，单张上限为 32 MiB、6400 万像素。键盘使用缩略图，发送时使用原图，重复导入同一文件只保留一份。
+## 收录表情
 
-## 发送
+在来源应用长按表情，选择「分享」或「发送文件」，再在系统分享面板选择「知墨表情包 → 保存」。如果文件管理器提供「打开方式」，也可选「知墨表情包」。知墨会将收到的文件复制到本机表情库，可以省去先存相册这一步。手头已有文件时，在知墨主页「我的表情包 → 添加文件」中可以一次选多个。[Android 接收其他应用的分享](https://developer.android.com/training/sharing/receive)
 
-1. 在对话输入框唤起知墨，打开「表情 → 表情包」。
-2. 点选图片。当前编辑器声明接收相应 MIME 类型时，知墨用 Android 的 `InputConnection.commitContent` 提交一个只读内容 URI。由聊天应用决定是插入草稿、直接发送，还是处理成静态图片。
-3. 当前编辑器未声明接收该格式，或明确拒绝提交时，知墨打开系统分享面板。长按一张表情也可直接选择分享目标。如果某个应用对系统报告已接收、实际没有显示，请用长按分享路径。[Android 图片键盘接口](https://developer.android.com/develop/ui/views/touch-and-input/image-keyboard) · [Android 系统分享](https://developer.android.com/training/sharing/send)
+知墨根据文件内容识别 GIF、WebP、PNG 和 JPEG，修正缺失或错误的扩展名。动图沿用导入文件的全部字节，键盘里的缩略图只用于选取。单个文件最多 32 MiB、6400 万像素，重复收录同一文件只占一份。
 
-微信、QQ、抖音、飞书的账号收藏由各平台管理。能「保存图片」或「分享图片」的表情可以加入本机库，只有平台内部编号的表情需要来源提供原文件。飞书的开放平台消息接口另有图片标识、身份与授权要求。知墨使用 Android 文件与编辑器接口，可以离线管理表情，无需绑定聊天平台账号。各版本聊天应用的直接接收能力需在具体输入框确认。[飞书消息内容结构](https://open.feishu.cn/document/server-docs/im-v1/message-content-description/create_json?lang=zh-CN) · [Android 文件选择器](https://developer.android.com/training/data-storage/shared/documents-files)
+微信、QQ、抖音、飞书等应用各自控制长按菜单。有些表情只提供平台内转发、收藏编号、网页链接或静态预览。要保留动画，来源需实际提供可读取的动图文件。平台只开放「保存图片」时，可先保存，再从知墨选取文件。
 
-## 迁移到另一台设备
+## 在会话里发送
 
-在原设备点「我的表情包 → 导出 ZIP」，将文件传到新设备，再点「我的表情包 → 导入 ZIP」。普通解压工具也能打开这个 ZIP，在电脑上取出原图。ZIP 中只有表情图片，可按需通过自己的途径传送。知墨日常使用本机副本，新增图片后需再次导出和导入才能在另一台设备看到。
+| 你要做什么 | 操作 |
+|---|---|
+| 从键盘把表情作为文件分享 | 在知墨键盘打开「表情 → 表情包」，点一下表情。在系统分享面板选择目标应用或会话，按目标应用的提示完成发送。也可在知墨主页的表情库点一张，选择「发送原文件」。 |
+| 在当前会话里选择文件附件 | 打开聊天应用的「文件」附件入口。若显示 Android 系统文件选择器，展开侧栏，选择「知墨表情包」，再点需要的文件。此路径可在键盘收起时使用。 |
+| 分享面板中找不到常用的图片接收应用 | 在知墨键盘长按表情，点「按图片分享」。系统将按该文件的实际图片格式匹配接收方，知墨交付同一份文件。 |
+| 将表情直接插入输入框 | 长按表情，点「插入输入框」。当前编辑器声明支持该格式时会收到原文件，未声明支持或拒绝插入时会打开系统分享。 |
 
-表情原图位于知墨免备份的应用私有目录，分享时只授予所选 URI 的临时读取权限。导出的 ZIP 是普通图片归档，保存在你选定的位置。[Android 内容 URI 授权](https://developer.android.com/training/secure-file-sharing)
+Android 允许接收方读取你选中的文件。聊天应用决定是否接收、是否压缩、是否在会话内播放动画，以及显示为图片还是文件附件。只使用自家文件浏览器的聊天应用可能看不到知墨文件来源，此时可以从知墨表情库发起分享。[Android 系统分享](https://developer.android.com/training/sharing/send) · [Android 文件选择器](https://developer.android.com/training/data-storage/shared/documents-files) · [Android 图片键盘接口](https://developer.android.com/develop/ui/views/touch-and-input/image-keyboard)
+
+## 本机存储和迁移
+
+表情文件保存在知墨免备份的应用私有目录。系统文件选择器的「知墨表情包」只展示表情库，不包含私人剪贴板或选词记忆。从键盘分享时，所选接收方获得单个文件的临时只读授权。通过系统文件选择器选取附件时，接收方可按 Android 规则保留所选文件的读取授权。接收方也可自行保存已收到的文件。[Android 文档提供程序](https://developer.android.com/guide/topics/providers/create-document-provider) · [Android 文件访问授权](https://developer.android.com/training/data-storage/shared/documents-files#persist-permissions)
+
+在原设备点「我的表情包 → 导出 ZIP」，将归档传到新设备，再打开「我的表情包 → 导入 ZIP」。电脑上可用普通解压工具取出原文件。ZIP 只包含表情，未加密。新收录的表情可以通过再次导出、导入同步，知墨会跳过重复文件。

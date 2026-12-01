@@ -1,0 +1,30 @@
+INSTRUMENTATION_STATUS: stream=PASS key visual gutters accept touch input
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS one tap locks English uppercase
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS a second tap restores lowercase
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS editor panel selects copies and pastes on explicit action
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS editor panel cut and paste preserve the selected text
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS emoji categories insert symbols and backspace deletes a complete emoji
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS keyboard resizing controls return to the live layout
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS optional number row is reachable above the alphabet keyboard
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS sensitive fields disable copy and cut controls
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=PASS 9 keyboard ergonomics scenarios
+
+INSTRUMENTATION_CODE: -1

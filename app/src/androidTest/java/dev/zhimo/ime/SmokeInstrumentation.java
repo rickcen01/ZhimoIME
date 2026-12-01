@@ -32,12 +32,13 @@ public final class SmokeInstrumentation extends Instrumentation {
             if (mode.equals("clipboard-seed-legacy")) {
                 new ClipboardChecks().seedLegacy(context); report.putString("stream","PASS legacy clipboard seed"); finish(-1,report); return;
             }
-            if (mode.equals("sticker-export") || mode.equals("sticker-import")) {
+            if (mode.equals("sticker-reset") || mode.equals("sticker-export") || mode.equals("sticker-import")) {
                 StickerLibrary lib=StickerLibrary.get(context); android.net.Uri zip=android.net.Uri.parse("content://dev.zhimo.ime.test.files/stickers.zip");
-                if(mode.equals("sticker-export")) lib.exportTo(zip);
-                else { for(StickerLibrary.Item i:lib.list()) lib.remove(i.id); check(lib.importFrom(zip,true)==1,"imported ZIP");
+                if (mode.equals("sticker-reset")) { for (StickerLibrary.Item i:lib.list()) lib.remove(i.id); }
+                else if(mode.equals("sticker-export")) lib.exportTo(zip);
+                else { for(StickerLibrary.Item i:lib.list()) lib.remove(i.id); check(lib.importFrom(zip,true)==3,"imported three animated files from ZIP");
                     check(lib.importFrom(zip,true)==0,"ZIP duplicates skipped");
-                    check("image/gif".equals(lib.list().get(0).mime),"animated GIF retained"); }
+                    check(lib.list().size()==3,"imported library size"); }
                 report.putString("stream","PASS "+mode); finish(-1,report); return;
             }
             if (mode.equals("auto-setup") || mode.equals("auto-setup-clear") || mode.equals("auto-reset")) {

@@ -1,0 +1,19 @@
+{
+  "apkSha256": "b39a085df2a7f82549ecac1755695f5f047b555d89f17601ac29e7734dcedfeb",
+  "source": "Android 15",
+  "destination": "Android 8",
+  "animatedFilesSha256": {
+    "animated.png": "393edb2e58585abff901f536edd94f61abbab1e4c3d67b9fd831b1a20a01e9d9",
+    "motion.webp": "5275af00c63a18acab1bfad41b03928c1c144398126f376c57105ac4af7540f4",
+    "fixture.gif": "0553312dfa6647c755e3580d0e1c137e07428e58c1c75af79fcce8b74948d26c"
+  },
+  "androidShareImport": true,
+  "byteIdenticalCommit": true,
+  "systemChooserDelivery": true,
+  "privateSelectionAndTextShare": true,
+  "filePickerReadOnly": true,
+  "defaultFileEvenForRichEditor": true,
+  "zipTransfer": true,
+  "duplicateSkipped": true,
+  "encryptedFilePaste": true
+}

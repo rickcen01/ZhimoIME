@@ -1,0 +1,2 @@
+INSTRUMENTATION_RESULT: stream=PASS clipboard fixture ready
+INSTRUMENTATION_CODE: -1

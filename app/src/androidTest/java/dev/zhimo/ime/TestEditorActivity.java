@@ -10,6 +10,11 @@ import android.widget.*;
 public final class TestEditorActivity extends Activity {
     volatile boolean shortSelection, acceptsGif;
     volatile byte[] receivedMedia;
+    volatile android.net.Uri pickedSticker;
+    @Override protected void onActivityResult(int request,int result,android.content.Intent data) {
+        super.onActivityResult(request,result,data);
+        if (request==77 && result==RESULT_OK && data!=null) pickedSticker=data.getData();
+    }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         grantUriPermission("dev.zhimo.ime",QaMedia.uri("fixture.gif"),android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);

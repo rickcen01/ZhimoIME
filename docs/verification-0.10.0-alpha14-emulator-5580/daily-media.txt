@@ -1,0 +1,20 @@
+INSTRUMENTATION_STATUS: stream=PASS generic file share identifies GIF by content and corrects .bin extension
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS Open with and multi-file share preserve WebP and APNG and repair misleading or missing filenames
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS ungranted editor cannot open a known sticker URI
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS MIME-matching external editor receives byte-identical animated GIF through a temporary grant
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS system file copy is cleared after encrypted storage
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS encrypted file still pastes after the original system copy is gone
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=PASS 6 media scenarios
+INSTRUMENTATION_CODE: -1

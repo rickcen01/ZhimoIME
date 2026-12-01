@@ -1,0 +1,9 @@
+INSTRUMENTATION_STATUS: stream=PASS long-press selection saves privately without copying
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS private text share and paste preserve original clipboard bytes and timestamp
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=PASS selection menu and text share preserve the public clipboard
+
+INSTRUMENTATION_CODE: -1

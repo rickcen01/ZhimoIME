@@ -17,10 +17,19 @@ final class MediaSend {
         return false;
     }
     static void share(Context c, Uri uri,String mime) {
+        share(c, uri, mime, null);
+    }
+    static void shareSticker(Context c, StickerLibrary.Item item, boolean asFile) {
+        share(c, item.uri(), asFile ? "application/octet-stream" : item.mime, item.name);
+    }
+    private static void share(Context c, Uri uri, String mime, String name) {
         Intent send=new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM,uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        send.setClipData(ClipData.newRawUri("知墨",uri));
+        send.setClipData(new ClipData(name == null ? "知墨" : name, new String[]{mime}, new ClipData.Item(uri)));
+        if (name != null) send.putExtra(Intent.EXTRA_TITLE, name);
         Intent chooser=Intent.createChooser(send,"选择要发送到的应用或会话");
+        if (name != null) chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS,
+                new ComponentName[]{new ComponentName(c, StickerActivity.class)});
         if(!(c instanceof android.app.Activity)) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try { c.startActivity(chooser); } catch(ActivityNotFoundException e) { Toast.makeText(c,"此设备没有可接收的应用",Toast.LENGTH_SHORT).show(); }
     }

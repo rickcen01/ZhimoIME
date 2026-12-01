@@ -18,7 +18,7 @@ import java.util.zip.*;
 final class StickerLibrary {
     static final class Item {
         final String id, name, mime;
-        Item(String id, String name, String mime) { this.id = id; this.name = name; this.mime = mime; }
+        Item(String id, String name, String mime) { this.id = id; this.name = fileName(name, mime); this.mime = mime; }
         Uri uri() { return MediaUris.outbound("sticker",id); }
     }
     private static StickerLibrary instance;
@@ -52,11 +52,24 @@ final class StickerLibrary {
     synchronized void remove(String id) throws IOException {
         File image=file(id);
         try (SQLiteDatabase db=db()) { db.delete("stickers","id=?",new String[]{id}); image.delete(); }
+        StickerDocumentsProvider.changed(context.getContentResolver());
     }
     private static String hex(byte[] bytes) {
         StringBuilder out=new StringBuilder(64); for(byte b:bytes) out.append(Character.forDigit((b&255)>>>4,16)).append(Character.forDigit(b&15,16)); return out.toString();
     }
     static String extension(String mime) { return mime.equals("image/jpeg") ? "jpg" : mime.substring("image/".length()); }
+    private static String fileName(String supplied, String mime) {
+        String name = MediaUris.clean(supplied, "表情").replaceAll("[\\p{Cf}]", "");
+        int dot = name.lastIndexOf('.');
+        String suffix = extension(mime);
+        String stem = dot < 0 ? name : name.substring(0, dot);
+        if (dot > 0) {
+            String original = name.substring(dot + 1);
+            if (original.equalsIgnoreCase(suffix) || (mime.equals("image/jpeg") && original.equalsIgnoreCase("jpeg"))) return name;
+        }
+        if (stem.isEmpty() || stem.equals(".") || stem.equals("..")) stem = "表情";
+        return stem.substring(0, Math.min(stem.length(), 159 - suffix.length())) + "." + suffix;
+    }
     private boolean add(SQLiteDatabase db, InputStream in, String title, List<File> created) throws Exception {
         File tmp=File.createTempFile("import-",".tmp",dir);
         try {
@@ -74,7 +87,7 @@ final class StickerLibrary {
                     || !Arrays.asList("image/gif","image/webp","image/png","image/jpeg").contains(mime))
                 throw new IOException("请选择有效的 GIF、WebP、PNG 或 JPEG 表情");
             String id=hex(sha.digest()); File dest=file(id);
-            ContentValues v=new ContentValues(); v.put("id",id); v.put("name",MediaUris.clean(title,"表情."+extension(mime))); v.put("mime",mime);
+            ContentValues v=new ContentValues(); v.put("id",id); v.put("name",fileName(title,mime)); v.put("mime",mime);
             boolean added=db.insertWithOnConflict("stickers",null,v,SQLiteDatabase.CONFLICT_IGNORE)!=-1;
             if (!dest.exists()) { Files.move(tmp.toPath(),dest.toPath(),StandardCopyOption.ATOMIC_MOVE); created.add(dest); }
             return added;
@@ -102,7 +115,9 @@ final class StickerLibrary {
                     }
                     db.setTransactionSuccessful();
                 } finally { db.endTransaction(); }
-                committed=true; return added;
+                committed=true;
+                if (added > 0) StickerDocumentsProvider.changed(context.getContentResolver());
+                return added;
             } finally { if(!committed) for(File f:created) f.delete(); }
         }
     }
@@ -114,9 +129,7 @@ final class StickerLibrary {
             try(ZipOutputStream zip=new ZipOutputStream(new BufferedOutputStream(raw))) {
                 byte[] buf=new byte[32768];
                 for(Item i:items) {
-                    String name=MediaUris.clean(i.name,"表情");
-                    if(!name.toLowerCase(Locale.ROOT).matches(".+\\.(gif|webp|png|jpe?g)")) name+="."+extension(i.mime);
-                    zip.putNextEntry(new ZipEntry("stickers/"+i.id+"/"+name));
+                    zip.putNextEntry(new ZipEntry("stickers/"+i.id+"/"+i.name));
                     try(InputStream in=new FileInputStream(file(i.id))) { int n; while((n=in.read(buf))!=-1) zip.write(buf,0,n); }
                     zip.closeEntry();
                 }

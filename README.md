@@ -1,6 +1,6 @@
 # 知墨输入法 · Android
 
-一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.9.1-alpha13**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
+一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.10.0-alpha14**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
 
 知墨的出发点是让键盘记住你常选的词，同时把每次敲下的拼音留在手机上。全拼、九宫格、纠错和个人记忆都在本机工作。想用新梗或获取新版时，可以用知墨内置的下载功能获取公开热榜与签名安装包。
 
@@ -17,7 +17,7 @@
 
 ## 安装试用
 
-GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.9.1-alpha13.apk/raw?ref=android-v0.9.1-alpha13) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.9.1-alpha13/ZhimoIME-0.9.1-alpha13.apk)
+GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.10.0-alpha14.apk/raw?ref=android-v0.10.0-alpha14) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.10.0-alpha14/ZhimoIME-0.10.0-alpha14.apk)
 
 安装后打开「知墨输入法」，依次点击「在系统中启用知墨」和「切换到知墨输入法」。随后可在应用内的试用框或其他应用中输入。已安装旧版的设备可直接覆盖安装，保留加密记忆和偏好。卸载会清除应用数据。
 
@@ -47,11 +47,13 @@ APK 使用本地开发证书签名，属于预览版本。词库、统计语言�
 
 知墨设为默认输入法且服务运行时，会自动把普通复制、已复制的密码及可读取的文件加密保存在本机。敏感条目遮住预览。确认写入成功、系统剪贴仍是同一份后，知墨会尝试清除系统副本。历史无条数和总量配额，也不按天过期。打开「工具 → 私人剪贴板」可粘贴、置顶或删除。三项默认开关可在「键盘设置 → 私人剪贴板」分别调整，旧版手动设置会保留。[操作与系统访问边界](docs/PRIVATE_CLIPBOARD.md)
 
-普通复制先经过 Android，有权限的应用可能在清除前已经读取。要绕开共享剪贴板，可以在键盘用「编辑 → 私密复制」，或从支持的系统文字选择菜单点「存入知墨」。隐身、锁屏或知墨服务未运行时，复制可能无法收存。[Android 剪贴板规则](https://developer.android.com/about/versions/10/privacy/changes#clipboard-data)
+私密保存文字时，长按选中原文，点「存入知墨 → 保存选中文字」。选区菜单只有「分享」时，在系统分享面板选「存入知墨」。这两个入口都按需启动，确认后直接加密保存并隐藏列表正文，系统剪贴板保持原样。知墨键盘打开时也可以用「编辑 → 私密复制」。如果点了普通「复制」，有权读取系统剪贴板的应用可能在知墨清理之前取得副本。[Android 剪贴板规则](https://developer.android.com/about/versions/10/privacy/changes#clipboard-data)
 
 ### 我的表情包
 
-在主页「我的表情包 → 添加图片」批量选取 GIF、WebP、PNG、JPEG，或在其他应用分享图片时选「知墨表情包 → 保存」。打字时点「表情 → 表情包」选图。支持该格式的编辑器可以直接接收原图，其他输入框会打开系统分享。导出 ZIP 后可以在另一台设备导入，在电脑上也能解压取得原图。平台收藏能否加入，取决于它能否提供可以保存或分享的图片。[表情包使用、迁移和平台兼容性](docs/STICKERS.md)
+在其他应用长按表情，若能分享图片或文件，选「知墨表情包 → 保存」即可直接收录。已有文件可在知墨主页「我的表情包 → 添加文件」批量导入。GIF、动画 WebP 和动画 PNG 都按原文件保存。
+
+发送时，在键盘「表情 → 表情包」点一张，就能从系统分享面板选接收方。若要把动图作为当前会话的文件附件，打开聊天应用的「文件」，在系统文件选择器侧栏选「知墨表情包」。这条路径无需唤起键盘。表情库可用 ZIP 迁移到另一台设备。[表情包使用、迁移和平台兼容性](docs/STICKERS.md)
 
 ### 联网热词
 
@@ -102,7 +104,9 @@ APK 使用本地开发证书签名，属于预览版本。词库、统计语言�
 
 维护者的云电脑 Harness 可以用仓库签名脚本和私有签名包给主 APK 签名，也可以在构建时传入签名目录。两种方式都自动校验正式证书。[Harness 签名与取包说明](docs/HARNESS_SIGNING.md)
 
-递增 `version.properties` 并更新 `CHANGELOG.md`。运行构建、审计与 `tools/make_update_manifest.py`，将源码标签 `v<versionName>` 推到两个仓库。在 GitHub Release 上传签名的 `ZhimoIME-<versionName>.apk`，并运行 `python tools/publish_gitlab_apk.py` 将同一文件推到 GitLab 下载标签 `android-v<versionName>`。确认两个地址均能匿名下载后，再把含 `updates/android-single.json` 的 `main` 推到两个仓库。[GitLab 源码](https://gitlab.com/rickcen01/ZhimoIME) · [GitHub 源码](https://github.com/rickcen01/ZhimoIME)0.8.0-alpha11 另附最后一个旧版迁移包以兼容 alpha10 的双包安装器，旧双包清单 `updates/android.json` 固定在 alpha11。
+递增 `version.properties` 并更新 `CHANGELOG.md`。运行构建、审计与 `tools/make_update_manifest.py`，将源码标签 `v<versionName>` 推到两个仓库。在 GitHub Release 上传签名的 `ZhimoIME-<versionName>.apk`，并运行 `python tools/publish_gitlab_apk.py` 将同一文件推到 GitLab 下载标签 `android-v<versionName>`。确认两个地址均能匿名下载后，再把含 `updates/android-single.json` 的 `main` 推到两个仓库。[GitLab 源码](https://gitlab.com/rickcen01/ZhimoIME) · [GitHub 源码](https://github.com/rickcen01/ZhimoIME)
+
+0.8.0-alpha11 另附最后一个旧版迁移包以兼容 alpha10 的双包安装器，旧双包清单 `updates/android.json` 固定在 alpha11。
 
 ## 测试
 
