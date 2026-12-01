@@ -1,0 +1,19 @@
+{
+  "apk": "ZhimoIME-0.7.0-alpha09.apk",
+  "sha256": "811eddc3cc8f7ed3abf85ef9e8604f9cffb4b8b8e1d9100fa1871011077d90ca",
+  "edits": 24,
+  "screenPx": [
+    1080,
+    2160
+  ],
+  "regionPx": [
+    464,
+    1346,
+    777,
+    1416
+  ],
+  "sampledFrames": 94,
+  "blankFrames": 24,
+  "longestBlankRun": 3,
+  "inkThreshold": 12
+}

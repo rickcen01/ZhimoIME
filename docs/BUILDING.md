@@ -1,6 +1,6 @@
 # 从源码构建知墨安卓版
 
-以下是生成 `0.7.0-alpha09` 发布包所用的 Windows 构建路径。源码包含词典、GRU 权重、热词读音表和原生依赖。准备好开发工具后，编译时可以断网。[构建脚本](../tools/build.py) · [固定依赖](../third_party/README.md)
+以下是生成 `0.7.1-alpha10` 发布包所用的 Windows 构建路径。源码包含词典、GRU 权重、热词读音表和原生依赖。准备好开发工具后，编译时可以断网。[构建脚本](../tools/build.py) · [固定依赖](../third_party/README.md)
 
 ## 取得对应版本
 
@@ -9,7 +9,7 @@
 ```powershell
 git clone https://github.com/rickcen01/ZhimoIME.git
 cd ZhimoIME
-git switch --detach v0.7.0-alpha09
+git switch --detach v0.7.1-alpha10
 ```
 
 ## 准备工具
@@ -47,11 +47,11 @@ python tools/audit_apk.py
 
 | 产物 | 如何确认 |
 |---|---|
-| `dist/ZhimoIME-0.7.0-alpha09.apk` | 输入法主包，含两种架构的 `libzhimo.so`、词典和模型。审计应报告 `requestedPermissions: []`。 |
-| `dist/ZhimoHotwords-0.7.0-alpha09.apk` | 独立联网更新器。审计会核对两个 APK 的签名一致，并单列更新器的权限。 |
+| `dist/ZhimoIME-0.7.1-alpha10.apk` | 输入法主包，含两种架构的 `libzhimo.so`、词典和模型。审计应报告 `requestedPermissions: []`。 |
+| `dist/ZhimoHotwords-0.7.1-alpha10.apk` | 独立联网更新器。审计会核对两个 APK 的签名一致，并单列更新器的权限。 |
 | `dist/*.apk.sha256`、`docs/apk-audit.json` | 记录这次构建的摘要与权限。`tools/test_core.py` 另会写入该版本的核心测试记录。 |
 
-最初验证这份指南时，从 `v0.4.0-alpha05` 的干净源码和空构建目录开始，使用预先装好的上述工具，重新编译了 ARM64 和 x86_64 原生库。本次 0.7.0-alpha09 复用同一版原生引擎，重新构建安卓界面，通过 89 项核心断言及两包审计。
+最初验证这份指南时，从 `v0.4.0-alpha05` 的干净源码和空构建目录开始，使用预先装好的上述工具，重新编译了 ARM64 和 x86_64 原生库。本次 0.7.1-alpha10 复用同一版原生引擎，重新构建安卓界面，通过 89 项核心断言及两包审计。
 
 第一次在新的 `ZHIMO_WORK` 目录运行时，脚本会生成自己的开发签名，两个模块共用它。公开发行包使用维护者的密钥，Android 要求覆盖升级的签名匹配。验证自编译包可使用一台空白模拟器，以保留手机上公开版的本地词库。[公开版审计](apk-audit.json) · [Android 应用签名](https://developer.android.com/studio/publish/app-signing)
 
@@ -62,3 +62,11 @@ python tools/audit_apk.py
 3. 想跟踪输入交互或覆盖升级，可从测试记录里的具体场景进入。仓库中的模拟器脚本使用维护环境的 ADB、AVD 和既有版本 APK，执行时会重置专用模拟器上的测试数据。[验证记录](VERIFICATION.md) · [界面测试](../tools/ui_smoke.py) · [软件更新测试](../tools/test_software_update.py)
 
 工程也保留 Gradle 8.9 和 Android Studio 配置，方便导入源码、跳转符号和调试。Gradle 路径的 CMake 版本在模块配置中单独固定为 3.31.6，其调试构建入口为 `.\gradlew.bat :app:assembleDebug :updater:assembleDebug`。上面的 Python 路径用于本版发行构建。[Gradle Wrapper 配置](../gradle/wrapper/gradle-wrapper.properties) · [输入法模块](../app/build.gradle.kts) · [更新器模块](../updater/build.gradle.kts)
+
+本版另有两项界面检测。候选录屏比较使用 Python 的 OpenCV 和 NumPy，测试两份发行包时选同一台已启动的专用 API 35 模拟器。符号视口测试会记录并恢复该模拟器的显示尺寸、旋转与深色模式。
+
+```powershell
+python tools/test_candidate_frames.py --apk dist/ZhimoIME-0.7.0-alpha09.apk --output docs/candidate-frames-0.7.0-alpha09.json
+python tools/test_candidate_frames.py --apk dist/ZhimoIME-0.7.1-alpha10.apk --output docs/candidate-frames-0.7.1-alpha10.json
+python tools/test_symbol_viewports.py
+```

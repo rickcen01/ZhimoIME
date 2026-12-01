@@ -28,6 +28,10 @@ final class Prefs {
     void put(String key, boolean value) { data.edit().putBoolean(key, value).apply(); }
     KeyboardProfile profile() { return KeyboardProfile.from(data.getString("profile", "zhimo")); }
     int keySize() { return Math.max(18, Math.min(26, data.getInt(profile().setting("keySize"), profile().keySize))); }
+    boolean candidateToolsLeft() {
+        KeyboardProfile current = profile();
+        return data.getBoolean(current.setting("candidateToolsLeft"), current != KeyboardProfile.IFLYTEK);
+    }
     int candidateSize() { return Math.max(16, Math.min(24, data.getInt(profile().setting("candidateSize"), profile().candidateSize))); }
     String font() { return data.getString(profile().setting("font"), profile().font); }
     void font(String value) { data.edit().putString(profile().setting("font"), value).apply(); }

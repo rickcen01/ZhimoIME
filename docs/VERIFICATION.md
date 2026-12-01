@@ -1,38 +1,39 @@
-# 知墨安卓 0.7.0-alpha09 验证记录
+# 知墨安卓 0.7.1-alpha10 验证记录
 
-在独立的 Android 8.0（API 26）与 Android 15（API 35）x86_64 模拟器安装发行签名的主包，用前台测试应用的 Android 输入框接收上屏文字。下列两次完整回归使用与更新清单相同的主包 SHA-256。[界面前后实图](screenshots/keyboard-before-after.png) · [六套输入习惯](screenshots/keyboard-profiles.png)
+主包与更新清单的 SHA-256 一致。在 Android 8.0 和 Android 15 独立模拟器中，用前台应用的输入框接收实际文字，分别检查候选位置、回车、符号、选词记忆和加密剪贴板。
 
-## 键盘、手势与候选
+## 连续组词的前后对照
 
-| 系统 | 引擎及记忆断言 | 输入场景 | 光标切换 | 手势和编辑 | 新增触摸与字段场景 | 预设切换 | 布局文件断言 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| [Android 8](verification-0.7.0-alpha09-emulator-5582/results.json) | 145 | 41 | 15 | 9 | 15 | 21 | 25 |
-| [Android 15](verification-0.7.0-alpha09-emulator-5580/results.json) | 145 | 41 | 15 | 9 | 15 | 21 | 25 |
+在同一台 Android 15 模拟器上安装上一版与本版的发行包。两次均使用知墨默认布局、全新应用数据和普通输入框。待 `ni` 出现中文候选后，交替加 `h` 和退格 12 轮，共 24 次编辑。录屏逐帧检查候选行中段的文字像素。下图截取两版相同的 `nih` 输入时刻。[录屏检测脚本](../tools/test_candidate_frames.py)
 
-- 给两个指针分别注入按下、移动和抬起事件，连续五次让后按的手指先抬起，编辑器逐字核对输出顺序。另测字母与空格重叠、单次 Shift 后的两指输入、A/L 最外侧、边界抖动、滑向邻键以及取消事件。[Android 8 触摸记录](verification-0.7.0-alpha09-emulator-5582/touch.txt) · [Android 15 触摸记录](verification-0.7.0-alpha09-emulator-5580/touch.txt)
-- 九键上滑输入数字后，继续轻点九键组出「你好」。符号分类、邮箱、网址、带符号小数与电话号码逐项核对编辑器收到的实际字符。截屏采样检查工具栏、空格、退格和动作键确实画出了图形。[九宫格](screenshots/keyboard-t9.png) · [分类符号](screenshots/keyboard-symbols.png)
-- 记录输入首字母前后字母键的上边界和工具按钮中心坐标。在默认竖屏，首排位置在 Android 8 为 1556 → 1556 px，在 Android 15 为 1430 → 1430 px。Android 15 另以 420 dpi 分别在 840 × 1800 px 和 1800 × 840 px 的深色屏幕上测试全拼、九键及底部导航避让。[Android 8 输入记录](verification-0.7.0-alpha09-emulator-5582/ime-ui.txt) · [Android 15 输入记录](verification-0.7.0-alpha09-emulator-5580/ime-ui.txt) · [窄屏与横屏](verification-0.7.0-alpha09-emulator-5580/viewport.json)
-- 本机 Java 核心回归通过 89 项断言，Android 15 另用 98 条固定样例配对运行纠错开关。15 条普通九宫格样例中，预期词 10 条排第一、15 条进前五。另有 5 条九键误触样例，开启纠错后 4 条进前五、0 条排第一。日常用词与真实人群准确率需要独立评测。[核心断言](core-tests-0.7.0-alpha09.txt) · [逐条候选与分组结果](evaluation-0.7.0-alpha09-emulator-5580.json)
+![旧版插入正在找词提示，本版在相同编码下继续显示候选](screenshots/candidate-frames-compare.png)
 
-各模拟器执行 40 次已预热的本地解码。Android 8 的 P50/P95 为 3/7 ms，Android 15 为 10/47 ms。这是本轮共享宿主上的耗时。手机面板触感、双拇指长时间打字的速度及耗电仍待真机测量。[API 26 原始计时](verification-0.7.0-alpha09-emulator-5582/engine-vault.txt) · [API 35 原始计时](verification-0.7.0-alpha09-emulator-5580/engine-vault.txt)
+| 实际安装包 | 录到的帧数 | 候选中段空白帧数 | 最长连续空白 |
+|---|---:|---:|---:|
+| [0.7.0-alpha09](candidate-frames-0.7.0-alpha09.json) | 94 | 24 | 3 帧 |
+| [0.7.1-alpha10](candidate-frames-0.7.1-alpha10.json) | 106 | 0 | 0 帧 |
 
-## 私人剪贴板与升级
+采样区为原始 1080 × 2160 px 屏幕中的 (464, 1346) 到 (777, 1416)。视频缩放为 540 × 1080，取区域中灰度低于 120 的像素，少于 12 个记为空白。两个版本采用同一规则。Android 录屏按实际绘制输出，所以帧数不同。这项测试测量指定区域在这段操作里是否闪空，真机上的整机帧率和触摸延迟另需测量。
 
-两台设备的独立前台应用先写入系统剪贴板，再用知墨私密复制、剪切、粘贴。前台应用仍读回自己写入的原文。另覆盖密文篡改、手动置顶、跨进程重开、超过 45 天的模拟记录、敏感输入禁用、选区被宿主截短时保留原文。每台通过 24 项存储断言、3 项覆盖安装后重开断言及 14 个界面场景。[Android 8 剪贴场景](verification-0.7.0-alpha09-emulator-5582/clipboard.txt) · [Android 15 剪贴场景](verification-0.7.0-alpha09-emulator-5580/clipboard.txt) · [私人剪贴板说明](PRIVATE_CLIPBOARD.md)
+## 真实输入框
 
-在 Android 8 安装真实的 0.6.0-alpha08 签名主包，写入词条、别名、选用次数、偏好和置顶剪贴内容，覆盖升级到本版后继续读写。Android 8 和 15 均通过本地测试源的损坏下载拒收、系统安装取消后重试和两个组件升级。[旧版数据升级](upgrade-0.7.0-alpha09.json) · [Android 8 更新器](software-update-0.7.0-alpha09-emulator-5582-loopback.json) · [Android 15 更新器](software-update-0.7.0-alpha09-emulator-5580-loopback.json)
+| 系统 | 引擎和记忆 | 输入场景 | 光标切换 | 手势编辑 | 触摸与字段 | 组词与符号 | 布局切换 | 配置文件断言 | 热解码 P50/P95 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| [Android 8](verification-0.7.1-alpha10-emulator-5582/results.json) | 145 | 41 | 15 | 9 | 15 | 14 | 21 | 29 | 3/7 ms |
+| [Android 15](verification-0.7.1-alpha10-emulator-5580/results.json) | 145 | 41 | 15 | 9 | 15 | 14 | 21 | 29 | 4/9 ms |
 
-两个签名附件公开后，分别从 GitHub 匿名下载并核对摘要，再更新主分支上的手机更新清单。在 Android 8、15 安装公开的 0.6.0-alpha08 主包和更新器，从主页进入「软件更新 → 一键更新」。两个系统均能取消安装、重试、通过 Android 安装确认升级两个组件。再次打开更新页显示当前版本 0.7.0-alpha09 和「已是最新版本」。[Android 8 公网升级](software-update-0.7.0-alpha09-emulator-5582-github.json) · [Android 15 公网升级](software-update-0.7.0-alpha09-emulator-5580-github.json)
+- 讯飞习惯下，首候选触摸区包含 Q 的横向中心，工具在首词右边。按住一个候选，在抬手前继续打字，核对编辑器仍保留新的拼音。软回车提交原始字母、原始九键数字，普通实体回车与数字小键盘回车均能提交原文，保留大小写和拼音分隔符。在搜索框按一次提交原文，再按才执行搜索。[Android 8](verification-0.7.1-alpha10-emulator-5582/details.txt) · [Android 15](verification-0.7.1-alpha10-emulator-5580/details.txt) · [讯飞习惯组词截图](screenshots/keyboard-iflytek-composing.png)
+- 数学符号翻页后直接插入积分号，横滑翻页不会连带输入手指落下的符号。通过分类表跳到序号，连续点选和最近符号都经编辑器核对。密码输入框检查 ASCII 分类和最近记录隐藏。深色模式另测 840 × 1800 px 竖屏和 1800 × 840 px 横屏，核对第一页与下一页的输入结果、首选位置及底行避让系统导航区。[符号库截图](screenshots/keyboard-symbol-library.png) · [窄屏](screenshots/keyboard-symbols-narrow.png) · [横屏](screenshots/keyboard-symbols-landscape.png) · [尺寸记录](verification-0.7.1-alpha10-emulator-5580/symbol-viewports.json)
+- 两台模拟器各通过 24 项加密剪贴存储、3 项覆盖安装重开、14 项剪贴界面测试。Android 8 从真实的 0.7.0-alpha09 覆盖升级，核对原来的加密词条、偏好、私密剪贴正文与置顶状态。两台设备的本地更新源也验证了损坏包拒收和取消安装后重试。[Android 8 剪贴](verification-0.7.1-alpha10-emulator-5582/clipboard.txt) · [旧版数据升级](upgrade-0.7.1-alpha10.json) · [Android 8 更新器](software-update-0.7.1-alpha10-emulator-5582-loopback.json) · [Android 15 更新器](software-update-0.7.1-alpha10-emulator-5580-loopback.json)
+- 核心 Java 测试通过 89 项断言。Android 15 跑了 98 条原有候选配对回归，独立更新器取回 20 条公开热词，在飞行模式下从候选上屏，并验证定时刷新。[核心测试](core-tests-0.7.1-alpha10.txt) · [逐条候选](evaluation-0.7.1-alpha10-emulator-5580.json) · [热词测试](live-hotwords-0.7.1-alpha10.json)
 
-Android 15 上的独立热词更新器下载了 19 条公开热词，随后打开飞行模式，从本地候选在输入框上屏。另清空测试快照，触发 Android 已登记的刷新任务，核对快照重新到达。[公开热词与定时刷新](live-hotwords-0.7.0-alpha09.json)
+## 发行包
 
-## 发布包
-
-键盘主包请求权限为零。APK 审计检查了剪贴系统写入及监听调用、ContentProvider、备份开关、离线模型摘要和两种原生架构的 16 KB 对齐。两包沿用同一证书，SHA-256 为 `7255659277844f8204003c4c479f2d4c1131c969f97191eff61d61445c43dc31`。[APK 审计](apk-audit.json)
+主键盘请求权限为零。两个组件沿用证书 `7255659277844f8204003c4c479f2d4c1131c969f97191eff61d61445c43dc31`，模型摘要、arm64-v8a 和 x86_64 两种架构的 16 KB 对齐已核验。[APK 审计](apk-audit.json)
 
 | 安装包 | SHA-256 |
 |---|---|
-| ZhimoIME-0.7.0-alpha09.apk | `811eddc3cc8f7ed3abf85ef9e8604f9cffb4b8b8e1d9100fa1871011077d90ca` |
-| ZhimoHotwords-0.7.0-alpha09.apk | `7f13512b21f7adb288159f6f9c340ca1d7118ac1b1aaedc2f45e67a2e93c17f1` |
+| ZhimoIME-0.7.1-alpha10.apk | `75bcd548d150e6d1dbd7738b354eebf1ee3d9eff6cc6cb7c48516edc78e21e8d` |
+| ZhimoHotwords-0.7.1-alpha10.apk | `506cee582a30019a224151bfbc07dcdac8ca795c65ca74b898d7ff0505aba2e3` |
 
-[0.6.0-alpha08 验证记录](https://github.com/rickcen01/ZhimoIME/blob/df656dd1f4783e47a6bafe935d514b08fb1248bd/docs/VERIFICATION.md) 保留了上一版私密剪贴板与公开更新的测试结果。
+[上一版验证记录](https://github.com/rickcen01/ZhimoIME/blob/v0.7.0-alpha09/docs/VERIFICATION.md) 保存了布局、触摸及剪贴板的历史测试。

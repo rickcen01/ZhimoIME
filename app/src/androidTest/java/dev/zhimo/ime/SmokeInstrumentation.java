@@ -129,7 +129,7 @@ public final class SmokeInstrumentation extends Instrumentation {
         prefs.applyProfile(KeyboardProfile.WETYPE); prefs.textSize(false, 26); prefs.textSize(true, 24);
         prefs.height(62); prefs.font("medium"); prefs.put("t9", true);
         org.json.JSONObject original = LayoutConfig.export(prefs);
-        check(original.length() == 10 && !original.has("incognito") && !original.has("learning"), "appearance-only export");
+        check(original.length() == 11 && !original.has("incognito") && !original.has("learning"), "appearance-only export");
         org.json.JSONObject parsed = LayoutConfig.read(new ByteArrayInputStream(original.toString().getBytes("UTF-8")));
         prefs.applyProfile(KeyboardProfile.IFLYTEK); prefs.height(43); prefs.font("light");
         LayoutConfig.apply(prefs, parsed);
@@ -137,7 +137,16 @@ public final class SmokeInstrumentation extends Instrumentation {
                 && prefs.keySize() == 26 && prefs.candidateSize() == 24 && prefs.incognito(), "layout roundtrip");
         prefs.applyProfile(KeyboardProfile.IFLYTEK);
         check(prefs.height() == 43 && prefs.font().equals("light"), "individual typography and dimensions retained");
-        for (String content : new String[]{original.toString() + "oops", "[]",
+        check(!prefs.candidateToolsLeft(), "first candidate starts the iFlytek row by default");
+        org.json.JSONObject legacy = new org.json.JSONObject(original.toString()).put("zhimoKeyboard", 1);
+        legacy.remove("candidateToolsLeft");
+        LayoutConfig.apply(prefs, legacy);
+        check(prefs.profile() == KeyboardProfile.WETYPE, "alpha09 layout import remains supported");
+        org.json.JSONObject flip = new org.json.JSONObject(original.toString()).put("candidateToolsLeft", false);
+        LayoutConfig.apply(prefs, flip);
+        check(!prefs.candidateToolsLeft() && !LayoutConfig.export(prefs).getBoolean("candidateToolsLeft"), "candidate toolbar side round trips");
+        prefs.applyProfile(KeyboardProfile.IFLYTEK);
+        for (String content : new String[]{new org.json.JSONObject(original.toString()).put("candidateToolsLeft", 1).toString(), original.toString() + "oops", "[]",
                 new org.json.JSONObject(original.toString()).put("learning", true).toString(),
                 new org.json.JSONObject(original.toString()).put("profile", "unknown").toString(),
                 new org.json.JSONObject(original.toString()).put("height", 140).toString(),

@@ -1,5 +1,21 @@
 # 安卓键盘交互研究与改进
 
+## 0.7.1 的候选栏、回车和符号
+
+![Android 15 上的讯飞习惯组词与离线符号面板](screenshots/keyboard-composition-symbols.png)
+
+讯飞的安卓开发者页面列出 16.0.4，2026-11-20 更新。已下载并对照该版五张公开展示图，其中 26 键展示了独立工具栏、数字提示和上下错位的字母行。展示图主要演示语音和技能坞。组词时 Q 上方放首候选，是按使用者这次明确选择确定的。知墨的「输入习惯 → 候选栏左端」也可把工具图标调回左端，按预设分别保存。单手键盘和窄屏都以键盘可用宽度计算工具格。[讯飞开发者上架与展示图](https://sj.qq.com/appdetail/com.iflytek.inputmethod) · [讯飞小米商店页](https://m.app.mi.com/details?id=com.iflytek.inputmethod)
+
+百度与 QQ 拼音的官方帮助都说明了中文状态下回车直接输入英文的习惯。Fcitx5 的拼音模块把普通回车和数字小键盘回车都列入提交原文的默认按键。在知墨，`nihao` 加空格得到「你好」，加回车得到 `nihao`。按下回车直接提交原编码，保留 `GitHub` 这类大小写拼写和显式分隔符，略过候选学习。九键对应提交原始数字。组合结束后，动作键恢复当前编辑器提供的搜索、发送、下一项或换行。搜索框中需要再次按回车才会发起搜索。[百度拼音帮助](https://www.baidu.com/search/shurufa_help.html) · [QQ 拼音帮助](https://skin.qq.pinyin.cn/help/pinyin05.html) · [Fcitx5 拼音回车绑定](https://github.com/fcitx/fcitx5-chinese-addons/blob/4836e698890ec093dc8fe94506f1e2311ede171b/im/pinyin/pinyin.h#L275) · [Android InputConnection](https://developer.android.com/reference/android/view/inputmethod/InputConnection)
+
+Fcitx5 Android 的横排候选适配器复用条目控件并提供稳定 ID。知墨保留当前组词已经绘制的词，在后台解出新的一批后更新同一批文本控件。每次输入同步推进结果版本。点击、长按和选词操作均核对版本，切换编辑器或隐身立即清除旧词。正在替换的候选在视觉上连续，在操作上要等新结果生效。[Fcitx5 候选适配器](https://github.com/fcitx5-android/fcitx5-android/blob/0f4ef1d597e399f72e6e1e7a684e990259eded60/app/src/main/java/org/fcitx/fcitx5/android/input/candidates/horizontal/HorizontalCandidateViewAdapter.kt)
+
+符号面板参阅 Fcitx5 的分类、最近使用和分页实现，并按 Unicode 区段自行编排。常用、中文、英文、数学、单位、编程、括号、序号、箭头、货币、图形、标注、拼音、注音、音标、希腊、假名与全角共 18 类。分类间允许重复，按最终上屏字符串去重共 1,265 种。例如「……」、`!=` 和 `km/h` 各算一个可点选项目。最多 24 个最近符号只存在当前输入会话的内存里。隐身和敏感字段隐藏最近记录。密码框提供 ASCII 分类。[Fcitx5 符号分类](https://github.com/fcitx5-android/fcitx5-android/blob/0f4ef1d597e399f72e6e1e7a684e990259eded60/app/src/main/java/org/fcitx/fcitx5/android/input/picker/PickerData.kt) · [Unicode 字符区段](https://www.unicode.org/charts/)
+
+在 Android 15 上从知墨主页打开「输入习惯」，依次选择工具在左和首候选在左，每次都在另一个应用的输入框键入同样的 `nihao`。两张图的 Q 键保持在同一位置。[候选栏两种排法的实际截图](screenshots/keyboard-candidate-order.png)
+
+## 0.7.0 的尺寸与触摸研究
+
 0.7.0-alpha09 基于 0.6.0-alpha08。2026-11-30 对照安卓产品展示图、皮肤切图规范、官方操作说明，并下载安装 HeliBoard 与 Fcitx5 Android，对照触摸源码与实际键面。
 
 ![知墨默认全键盘在同一 Android 15 编辑器里的前后对照，左为 alpha08，右为 alpha09](screenshots/keyboard-before-after.png)

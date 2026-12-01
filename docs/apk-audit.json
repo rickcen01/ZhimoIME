@@ -1,7 +1,7 @@
 {
-  "apk": "ZhimoIME-0.7.0-alpha09.apk",
-  "sha256": "811eddc3cc8f7ed3abf85ef9e8604f9cffb4b8b8e1d9100fa1871011077d90ca",
-  "bytes": 37354878,
+  "apk": "ZhimoIME-0.7.1-alpha10.apk",
+  "sha256": "75bcd548d150e6d1dbd7738b354eebf1ee3d9eff6cc6cb7c48516edc78e21e8d",
+  "bytes": 37371262,
   "requestedPermissions": [],
   "backupDisabled": true,
   "clipboardSystemWriteOrListenerRefs": [],
@@ -24,8 +24,8 @@
   "nativeSegmentAlignment16KB": true,
   "sdkBeforeApplicationInBoth": true,
   "signerSha256": "7255659277844f8204003c4c479f2d4c1131c969f97191eff61d61445c43dc31",
-  "updater": "ZhimoHotwords-0.7.0-alpha09.apk",
-  "updaterSha256": "7f13512b21f7adb288159f6f9c340ca1d7118ac1b1aaedc2f45e67a2e93c17f1",
+  "updater": "ZhimoHotwords-0.7.1-alpha10.apk",
+  "updaterSha256": "506cee582a30019a224151bfbc07dcdac8ca795c65ca74b898d7ff0505aba2e3",
   "updaterPermissions": [
     "android.permission.ACCESS_NETWORK_STATE",
     "android.permission.INTERNET",

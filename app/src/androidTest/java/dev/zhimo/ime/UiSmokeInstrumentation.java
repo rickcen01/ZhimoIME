@@ -50,8 +50,10 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 focus(101);
                 for (int i = 0; i < 15; i++) {
                     reset(101); type("nihao"); key(KeyEvent.KEYCODE_SPACE); waitText(101, "你好");
-                    type("beijing"); waitText(101,"你好beijing"); runOnMainSync(() -> ((EditText)editor.findViewById(101)).setSelection(0));
-                    SystemClock.sleep(80 + (i % 4) * 20); type("xiexie"); key(KeyEvent.KEYCODE_SPACE); waitText(101,"谢谢你好beijing");
+                    type("beijing"); waitText(101, "你好beijing");
+                    runOnMainSync(() -> ((EditText) editor.findViewById(101)).setSelection(0));
+                    waitNode("工具");
+                    type("xiexie"); key(KeyEvent.KEYCODE_SPACE); waitText(101, "谢谢你好beijing");
                 }
                 report.putString("stream", "PASS 15 external cursor transitions"); finish(-1,report); return;
             }
@@ -61,6 +63,8 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 report.putString("stream", "PASS focused undo regression\n"); finish(-1, report); return;
             }
             if (mode.equals("ergonomics")) { ergonomics(); report.putString("stream", "PASS " + passed.size() + " keyboard ergonomics scenarios\n"); finish(-1, report); return; }
+            if (mode.equals("details")) { compositionDetails(); report.putString("stream", "PASS " + passed.size() + " composition and symbol scenarios\n"); finish(-1, report); return; }
+            if (mode.equals("symbol-viewport")) { symbolViewport(); report.putString("stream", "PASS responsive symbol viewport\n"); finish(-1, report); return; }
             if (mode.equals("icons")) { focus(101); keyboardIcons(); capture("keyboard-idle"); report.putString("stream", "PASS visible keyboard icons\n"); finish(-1, report); return; }
             if (mode.equals("touch")) { touchKeyboard(); report.putString("stream", "PASS " + passed.size() + " touch keyboard scenarios\n"); finish(-1, report); return; }
             if (mode.equals("clipboard")) { privateClipboard(); report.putString("stream", "PASS " + passed.size() + " private clipboard scenarios\n"); finish(-1, report); return; }
@@ -101,7 +105,9 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 continuous += "你好,世界"; waitText(101, continuous);
             }
             check(text(101).equals(continuous), "typing ahead preserves punctuation and commit boundaries (8 bursts)");
-            type("beijing"); runOnMainSync(() -> ((EditText) editor.findViewById(101)).setSelection(0)); SystemClock.sleep(150);
+            type("beijing"); waitText(101, continuous + "beijing");
+            runOnMainSync(() -> ((EditText) editor.findViewById(101)).setSelection(0));
+            waitNode("工具");
             type("xiexie"); key(KeyEvent.KEYCODE_SPACE); waitText(101, "谢谢" + continuous + "beijing");
             check(text(101).startsWith("谢谢"), "external cursor move cancels old composition");
             type("nihaoshijie"); focus(102); type("xiexie"); key(KeyEvent.KEYCODE_SPACE); waitText(102, "谢谢");
@@ -113,7 +119,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             check(find("你好，个人记忆") == null, "password hides personal candidates");
             focus(104); type("shurufa"); key(KeyEvent.KEYCODE_SPACE); waitText(104, "输入法");
             check(text(104).equals("输入法") && find("隐身 ✓") != null, "no-learning flag retains public Chinese input");
-            focus(105); type("beijing"); click("搜索"); waitText(105, "北京");
+            focus(105); type("beijing"); click("空格或选择首候选"); waitText(105, "北京"); click("搜索");
             AtomicReference<String> hint = new AtomicReference<>(); runOnMainSync(() -> hint.set(((EditText) editor.findViewById(105)).getHint().toString()));
             check(hint.get().equals("搜索动作已收到"), "enter dispatches search action");
             focus(106); click("1"); click("2"); click("3");
@@ -321,16 +327,21 @@ public final class UiSmokeInstrumentation extends Instrumentation {
     private boolean secureImeWindow() {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(new ParcelFileDescriptor.AutoCloseInputStream(
                 getUiAutomation().executeShellCommand("dumpsys window windows"))))) {
-            boolean ime = false; String line;
+            boolean ime = false; Boolean secure = null; String line;
             while ((line = reader.readLine()) != null) {
+                // Drain dumpsys to EOF. API 26 disconnects UiAutomation if its writer hits a closed pipe.
+                if (secure != null) continue;
                 if (line.trim().startsWith("Window #")) ime = line.contains(" InputMethod}");
                 if (!ime) continue;
-                if (line.trim().startsWith("fl=")) return Arrays.asList(line.trim().substring(3).split(" ")).contains("SECURE");
-                java.util.regex.Matcher hex = java.util.regex.Pattern.compile(" fl=#([0-9a-fA-F]+)").matcher(line);
-                if (hex.find()) return (Long.parseLong(hex.group(1),16) & WindowManager.LayoutParams.FLAG_SECURE) != 0;
+                if (line.trim().startsWith("fl=")) {
+                    secure = Arrays.asList(line.trim().substring(3).split(" ")).contains("SECURE");
+                } else {
+                    java.util.regex.Matcher hex = java.util.regex.Pattern.compile(" fl=#([0-9a-fA-F]+)").matcher(line);
+                    if (hex.find()) secure = (Long.parseLong(hex.group(1),16) & WindowManager.LayoutParams.FLAG_SECURE) != 0;
+                }
             }
+            return Boolean.TRUE.equals(secure);
         } catch (IOException e) { throw new AssertionError("Cannot inspect fixture window flags"); }
-        return false;
     }
     private void clipCount(int count) { waitNode("已存 " + count + " / 200 条 · 点击文字粘贴"); }
     private boolean clipboardIsolatedFromEditor() {
@@ -436,6 +447,97 @@ public final class UiSmokeInstrumentation extends Instrumentation {
     private void editorType(int type) {
         runOnMainSync(() -> { EditText field = editor.findViewById(101); field.setInputType(type); });
         reset(101);
+    }
+    private AccessibilityNodeInfo waitNihao() {
+        for (int i = 0; i < 60; i++) {
+            AccessibilityNodeInfo n = find("你好，候选");
+            if (n == null) n = find("你好，个人记忆");
+            if (n != null) return n;
+            SystemClock.sleep(70);
+        }
+        throw new AssertionError("Expected 你好 in the candidate strip");
+    }
+    private void symbolViewport() {
+        reset(101); chooseProfile("讯飞习惯");
+        if (find("9 → 26") != null) switchLayout("9 → 26");
+        if (find("En/中") != null) click("En/中");
+        type("nihao");
+        android.graphics.Rect first = new android.graphics.Rect(); waitNihao().getBoundsInScreen(first);
+        check(first.contains(bounds("Q").centerX(), first.centerY()) && bounds("键盘工具").left >= first.right,
+                "candidate starts at Q at this viewport width");
+        click("输入原始字母"); waitText(101, "nihao"); click("符");
+        click("全部符号分类");
+        AccessibilityNodeInfo menu = waitNode("常用");
+        if (find("数学") == null) {
+            while (menu != null && !menu.isScrollable()) menu = menu.getParent();
+            if (menu == null || !menu.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))
+                throw new AssertionError("Category menu did not scroll in landscape");
+        }
+        click("数学"); click("+"); click("下一页符号");
+        String sample = null;
+        for (String symbol : new String[]{"∓", "√", "∑", "%"}) if (find(symbol) != null) { sample = symbol; break; }
+        check(sample != null, "second symbol page exposes usable keys");
+        click(sample); waitText(101, "nihao+" + sample);
+        android.graphics.Point display = new android.graphics.Point();
+        java.util.concurrent.atomic.AtomicInteger nav = new java.util.concurrent.atomic.AtomicInteger();
+        runOnMainSync(() -> {
+            editor.getWindowManager().getDefaultDisplay().getRealSize(display);
+            android.view.WindowInsets insets = editor.getWindow().getDecorView().getRootWindowInsets();
+            if (insets != null) nav.set(insets.getStableInsetBottom());
+        });
+        android.graphics.Rect next = bounds("下一页符号"), back = bounds("返回");
+        check(next.height() > 0 && back.bottom <= display.y - nav.get() + 1,
+                "symbol navigation clears system bars at " + display.x + "x" + display.y);
+        capture("keyboard-symbol-viewport"); click("返回"); waitNode("Q");
+    }
+    private void compositionDetails() {
+        reset(101); chooseProfile("讯飞习惯");
+        if (find("9 → 26") != null) switchLayout("9 → 26");
+        if (find("En/中") != null) click("En/中");
+        type("nihao"); waitNihao();
+        android.graphics.Rect q = bounds("Q"), first = new android.graphics.Rect(); waitNihao().getBoundsInScreen(first);
+        check(first.left <= q.centerX() && first.right > q.centerX() && bounds("键盘工具").left > first.right,
+                "iFlytek first candidate covers Q with tools on the right");
+        capture("keyboard-iflytek-composing");
+        click("输入原始字母"); waitText(101, "nihao"); waitNode("下一项");
+        check(text(101).equals("nihao"), "soft return commits raw pinyin once and restores editor action");
+        reset(101); type("github"); key(KeyEvent.KEYCODE_ENTER); type("nihao"); key(KeyEvent.KEYCODE_SPACE);
+        waitText(101, "github你好"); check(true, "hardware return and space keep literal and Chinese boundaries");
+        reset(101); type("GitHub"); key(KeyEvent.KEYCODE_NUMPAD_ENTER); waitText(101, "GitHub"); waitNode("下一项");
+        check(true, "keypad enter preserves mixed-case raw letters");
+        reset(101); type("xi"); sendKeyDownUpSync(KeyEvent.KEYCODE_APOSTROPHE); type("an"); key(KeyEvent.KEYCODE_ENTER);
+        waitText(101,"xi'an"); check(true, "literal return preserves explicit pinyin apostrophe");
+        focus(105); type("beijing"); click("输入原始字母"); waitText(105,"beijing");
+        AtomicReference<String> hint = new AtomicReference<>();
+        runOnMainSync(() -> hint.set(((EditText)editor.findViewById(105)).getHint().toString()));
+        check(!"搜索动作已收到".equals(hint.get()), "first return in search does not trigger search");
+        click("搜索"); runOnMainSync(() -> hint.set(((EditText)editor.findViewById(105)).getHint().toString()));
+        check("搜索动作已收到".equals(hint.get()), "next return executes the real search action");
+        reset(101); type("ni"); AccessibilityNodeInfo old = waitDescription("，候选");
+        android.graphics.Rect oldRect = new android.graphics.Rect(); old.getBoundsInScreen(oldRect);
+        long down = SystemClock.uptimeMillis();
+        points(down, MotionEvent.ACTION_DOWN, oldRect.centerX(), oldRect.centerY());
+        type("hao"); waitNihao();
+        points(down, MotionEvent.ACTION_UP, oldRect.centerX(), oldRect.centerY());
+        check(text(101).equals("nihao"), "finger held across a result revision cannot commit a replacement word");
+        click("清空拼音"); waitText(101, ""); switchLayout("26 → 9"); type("64426");
+        click("输入原始数字"); waitText(101, "64426");
+        check(true,"nine-key return commits the original digits");
+        switchLayout("9 → 26"); reset(101); click("符"); click("数学符号"); click("下一页符号"); click("∫");
+        waitText(101, "∫"); check(true, "next page commits an integral without leaving the symbol panel");
+        click("上一页符号"); android.graphics.Rect plus = bounds("+"), ge = bounds("≥");
+        drag(ge.centerX(),plus.centerY(),plus.centerX(),plus.centerY()); waitNode("∫");
+        check(text(101).equals("∫"), "swiping across symbol keys changes pages without inserting a symbol");
+        click("全部符号分类"); click("序号"); click("①"); waitText(101,"∫①");
+        capture("keyboard-symbol-library");
+        check(true, "category menu opens a distant category and inserts a circled number");
+        click("全部符号分类"); click("最近"); click("∫"); waitText(101,"∫①∫");
+        check(true, "recent symbol can be inserted repeatedly within the same editor");
+        click("返回"); focus(103); click("符"); click("全部符号分类");
+        check(find("最近") == null && find("序号") == null && find("编程") != null,
+                "password symbols offer ASCII categories and hide recent picks");
+        click("英文"); click("返回");
+        reset(101); chooseProfile("知墨默认");
     }
     private void touchKeyboard() {
         reset(101); chooseProfile("知墨默认");

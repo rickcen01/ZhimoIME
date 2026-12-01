@@ -32,7 +32,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     private volatile Object clipboardJob, clipboardListJob;
     private final BroadcastReceiver screenOff = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            cancelClipboardJob(); if (keyboard != null) { keyboard.cancelTouches(); if (keyboard.clipboardPanel() != null) keyboard.closePanel(); }
+            cancelClipboardJob(); if (keyboard != null) { keyboard.cancelTouches(); keyboard.clearSymbolSession(); if (keyboard.clipboardPanel() != null) keyboard.closePanel(); }
         }
     };
     private Prefs prefs;
@@ -40,11 +40,11 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     private Future<?> pending;
     private boolean ready, gru, failed, active, sensitive, forceAscii, numericField, shift, destroyed;
     private boolean capsLock;
+    private final java.util.HashSet<Long> composingReturns = new java.util.HashSet<>();
     private int fieldType;
     private long shiftPressedAt;
     private String buffer = "", mode = "zh", previousMode = "zh", scope = "", enterLabel = "换行";
     private String pendingSuffix;
-    private boolean pendingEnter;
     private List<Candidate> candidates = Collections.emptyList();
     private long candidatesRevision = -1;
     private long focusSerial;
@@ -119,7 +119,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         cancelClipboardJob();
         editorRead = null;
         invalidate(); focusSerial++; deferredKeys.clear(); active = true; buffer = ""; shift = false; capsLock = false;
-        if (keyboard != null) keyboard.closePanel();
+        if (keyboard != null) { keyboard.closePanel(); keyboard.clearSymbolSession(); }
         resetContext(); resetPhrase(); t9.clear();
         int type = info == null ? 0 : info.inputType, options = info == null ? 0 : info.imeOptions;
         selection.reset(info == null ? -1 : info.initialSelStart, info == null ? -1 : info.initialSelEnd);
@@ -150,10 +150,10 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     }
     @Override public void onFinishInputView(boolean finishingInput) {
         cancelClipboardJob();
-        if (keyboard != null) keyboard.closePanel();
+        if (keyboard != null) { keyboard.closePanel(); keyboard.clearSymbolSession(); }
         editorRead = null;
         // Hide invalidates pending commits even if the editor connection remains alive.
-        invalidate(); focusSerial++; deferredKeys.clear(); pendingSuffix = null; pendingEnter = false;
+        invalidate(); focusSerial++; deferredKeys.clear(); pendingSuffix = null;
         resetContext(); resetPhrase(); t9.clear();
         super.onFinishInputView(finishingInput);
     }
@@ -179,9 +179,13 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (privateMode() || keyboard != null && keyboard.clipboardPanel() != null) getWindow().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         else getWindow().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
     }
+    private void advanceQuery() {
+        gate.advance();
+        if (pending != null) pending.cancel(false);
+        candidatesRevision = -1;
+    }
     private void invalidate() {
-        gate.advance(); if (pending != null) pending.cancel(false);
-        candidates = Collections.emptyList(); candidatesRevision = -1; pendingSuffix = null; pendingEnter = false;
+        advanceQuery(); candidates = Collections.emptyList(); pendingSuffix = null;
     }
     private void cancelComposition() {
         cancelClipboardJob();
@@ -212,9 +216,12 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         render();
     }
     private void requestCandidates() {
-        final String suffix = pendingSuffix; final boolean enter = pendingEnter;
-        invalidate(); pendingSuffix = suffix; pendingEnter = enter;
-        final long ticket = gate.current(); final String code = buffer, app = scope;
+        advanceQuery();
+        // Keep the last painted words during edits to this composition. Only the
+        // current ticket may commit. Invalidation at session/commit boundaries clears them.
+        if (buffer.isEmpty() || (!candidates.isEmpty() && candidates.get(0).prediction))
+            candidates = Collections.emptyList();
+        final long ticket = gate.current(); final String code = buffer.toLowerCase(Locale.ROOT), app = scope;
         final boolean numeric = code.matches("[2-9']+"), allowMemory = !privateMode() && prefs.learning();
         final String prefix = numeric ? t9.prefix() : "";
         final int[] context = privateMode() || !prefs.predictions() ? new int[0] : contextTokens.clone();
@@ -269,14 +276,14 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             deferredKeys.addLast(key); return;
         }
         if (key.equals("'") && mode.equals("zh") && prefs.t9()) {
-            List<String> choices = t9.options(buffer, candidates);
+            List<String> choices = t9.options(buffer, candidatesRevision >= 0 ? candidates : Collections.emptyList());
             if (!choices.isEmpty() && t9.choose(choices.get(0), buffer)) requestCandidates();
             return;
         }
         if (key.startsWith("CLIP_")) { clipboardAction(key); return; }
         if (key.startsWith("INSERT:")) {
             String literal = key.substring(7);
-            if (!buffer.isEmpty()) commitTop(literal, false);
+            if (!buffer.isEmpty()) commitTop(literal);
             else { commitDirect(literal); resetContext(); invalidate(); render(); }
             return;
         }
@@ -287,7 +294,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             case "UNLOCK": if (t9.undo()) requestCandidates(); return;
             case "CURSOR_LEFT": case "CURSOR_RIGHT": case "CURSOR_UP": case "CURSOR_DOWN":
             case "CURSOR_HOME": case "CURSOR_END":
-                if (!buffer.isEmpty()) { deferredKeys.addLast(key); commitTop("", false); return; }
+                if (!buffer.isEmpty()) { deferredKeys.addLast(key); commitTop(""); return; }
                 resetContext(); invalidate();
                 int code;
                 switch (key) {
@@ -302,7 +309,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                 return;
             case "EDIT_SELECT_ALL": case "SYSTEM_PASTE":
                 if (sensitive && key.equals("EDIT_SELECT_ALL")) return;
-                if (!buffer.isEmpty()) { deferredKeys.addLast(key); commitTop("", false); return; }
+                if (!buffer.isEmpty()) { deferredKeys.addLast(key); commitTop(""); return; }
                 resetContext(); resetPhrase(); invalidate();
                 InputConnection connection = getCurrentInputConnection();
                 if (connection != null) {
@@ -331,18 +338,19 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                 else shift = !shift;
                 shiftPressedAt = now; render(); return;
             case "BACKSPACE": backspace(); return;
-            case "SPACE": if (!buffer.isEmpty()) commitTop("", false); else { commitDirect(" "); resetContext(); invalidate(); render(); } return;
-            case "ENTER": if (!buffer.isEmpty()) commitTop("", true); else { sendEnter(); resetContext(); invalidate(); render(); } return;
+            case "SPACE": if (!buffer.isEmpty()) commitTop(""); else { commitDirect(" "); resetContext(); invalidate(); render(); } return;
+            case "ENTER": if (!buffer.isEmpty()) flushRaw(); else { sendEnter(); resetContext(); invalidate(); render(); } return;
         }
         boolean letter = key.length() == 1 && key.charAt(0) >= 'a' && key.charAt(0) <= 'z';
+        boolean upperLetter = key.length() == 1 && key.charAt(0) >= 'A' && key.charAt(0) <= 'Z';
         boolean digit = key.length() == 1 && key.charAt(0) >= '2' && key.charAt(0) <= '9';
-        if (mode.equals("zh") && (letter || (prefs.t9() && digit) || key.equals("'"))) {
+        if (mode.equals("zh") && (letter || upperLetter || (prefs.t9() && digit) || key.equals("'"))) {
             if (buffer.length() >= 80 || (key.equals("'") && (buffer.isEmpty() || buffer.endsWith("'")))) return;
             if (buffer.isEmpty()) { resetPhrase(); t9.clear(); lastCommit = null; }
-            pendingSuffix = null; pendingEnter = false; buffer += key; composing(); requestCandidates();
+            pendingSuffix = null; buffer += key; composing(); requestCandidates();
         } else {
             String text = letter && shift && mode.equals("en") ? key.toUpperCase(Locale.ROOT) : key;
-            if (!buffer.isEmpty()) commitTop(text, false); else { commitDirect(text); resetContext(); invalidate(); render(); }
+            if (!buffer.isEmpty()) commitTop(text); else { commitDirect(text); resetContext(); invalidate(); render(); }
             if (letter && mode.equals("en") && shift && !capsLock) { shift = false; render(); }
         }
     }
@@ -385,7 +393,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         boolean paste = command.equals("CLIP_LATEST") || command.startsWith("CLIP_PASTE:");
         boolean capture = command.equals("CLIP_COPY") || command.equals("CLIP_CUT");
         if (!capture && !command.equals("CLIP_LATEST") && keyboard.clipboardPanel() == null) return;
-        if (paste && !buffer.isEmpty()) { deferredKeys.addLast(command); commitTop("", false); return; }
+        if (paste && !buffer.isEmpty()) { deferredKeys.addLast(command); commitTop(""); return; }
         InputConnection connection = getCurrentInputConnection();
         if (connection == null) return;
         int expectedLength = selection.selectedLength();
@@ -446,8 +454,8 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         InputConnection ic = getCurrentInputConnection();
         if (ic != null) { if (ic.setComposingText(buffer, 1)) selection.compose(buffer.length()); if (buffer.isEmpty()) ic.finishComposingText(); }
     }
-    private void commitTop(String suffix, boolean enter) {
-        pendingSuffix = suffix; pendingEnter = enter;
+    private void commitTop(String suffix) {
+        pendingSuffix = suffix;
         if (gate.accepts(candidatesRevision) && !candidates.isEmpty()) select(candidates.get(0), candidatesRevision, false);
         else requestCandidates();
     }
@@ -472,13 +480,13 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (!active || editorRead != null || !gate.accepts(ticket) || (candidate.prediction ? !buffer.isEmpty() : candidate.consumed < 1) || candidate.consumed > buffer.length()
                 || !candidates.contains(candidate)) return;
         InputConnection ic = getCurrentInputConnection(); if (ic == null) return;
-        String consumed = buffer.substring(0, candidate.consumed), remainder = buffer.substring(candidate.consumed);
+        String original = buffer.substring(0, candidate.consumed), consumed = original.toLowerCase(Locale.ROOT), remainder = buffer.substring(candidate.consumed);
         while (remainder.startsWith("'")) remainder = remainder.substring(1);
-        String suffix = pendingSuffix; boolean enter = pendingEnter;
+        String suffix = pendingSuffix;
         boolean learn = !privateMode() && prefs.learning(); String app = scope;
         long memoryTicket = vault.generation();
         LastCommit record = new LastCommit();
-        record.text = candidate.text; record.code = consumed; record.prefix = t9.prefix(); record.context = contextTokens.clone();
+        record.text = candidate.text; record.code = original; record.prefix = t9.prefix(); record.context = contextTokens.clone();
         record.phraseText = phraseText; record.phraseCode = phraseCode; record.phraseOriginal = phraseOriginal; record.phraseExplicit = phraseExplicit;
         String canonical = MemoryCodes.canonical(consumed, candidate);
         ic.beginBatchEdit();
@@ -514,10 +522,9 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (buffer.isEmpty()) {
             resetPhrase();
             if (suffix != null && !suffix.isEmpty()) { commitDirect(suffix); resetContext(); }
-            if (enter) { sendEnter(); resetContext(); }
             requestCandidates(); drainDeferred();
         } else {
-            pendingSuffix = suffix; pendingEnter = enter; requestCandidates();
+            pendingSuffix = suffix; requestCandidates();
         }
     }
     private void revokeLearning(LastCommit record) {
@@ -547,8 +554,8 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         });
     }
     private void finishRaw() {
-        String suffix = pendingSuffix; boolean enter = pendingEnter;
-        flushRaw(); if (suffix != null && !suffix.isEmpty()) commitDirect(suffix); if (enter) sendEnter(); drainDeferred();
+        String suffix = pendingSuffix;
+        flushRaw(); if (suffix != null && !suffix.isEmpty()) commitDirect(suffix); drainDeferred();
     }
     private void drainDeferred() {
         if (drainingDeferred) return;
@@ -561,9 +568,15 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         } finally { drainingDeferred = false; }
     }
     private void flushRaw() {
-        if (!buffer.isEmpty()) commitDirect(buffer);
-        buffer = ""; invalidate(); InputConnection ic = getCurrentInputConnection(); if (ic != null) ic.finishComposingText(); render();
-        resetContext(); resetPhrase(); t9.clear();
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) {
+            ic.beginBatchEdit();
+            try {
+                if (!buffer.isEmpty() && !commitDirect(buffer)) return;
+                ic.finishComposingText();
+            } finally { ic.endBatchEdit(); }
+        }
+        buffer = ""; invalidate(); resetContext(); resetPhrase(); t9.clear(); render();
     }
     private boolean commitDirect(String text) {
         InputConnection ic = getCurrentInputConnection();
@@ -573,7 +586,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     }
     private void backspace() {
         if (pendingSuffix != null && !deferredKeys.isEmpty()) { deferredKeys.removeLast(); return; }
-        pendingSuffix = null; pendingEnter = false;
+        pendingSuffix = null;
         if (!buffer.isEmpty()) {
             buffer = buffer.substring(0, buffer.length() - 1); t9.adjust(buffer); composing(); requestCandidates(); return;
         }
@@ -613,6 +626,15 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (buffer.isEmpty()) { selection.external(newStart, newEnd); resetContext(); resetPhrase(); t9.clear(); invalidate(); render(); }
     }
     @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
+            long id = ((long) event.getDeviceId() << 32) | keyCode;
+            if (event.getRepeatCount() > 0 && composingReturns.contains(id)) return true;
+            composingReturns.remove(id);
+            if (active && !event.isCtrlPressed() && !event.isAltPressed() && !event.isMetaPressed()
+                    && (!buffer.isEmpty() || editorRead != null || pendingSuffix != null)) {
+                composingReturns.add(id); key("ENTER"); return true;
+            }
+        }
         if (!active || event.isCtrlPressed() || event.isAltPressed() || event.isMetaPressed()) return super.onKeyDown(keyCode, event);
         if (keyCode == KeyEvent.KEYCODE_DEL) {
             // An English hardware keyboard sends printable keys straight to the editor. Let the
@@ -621,16 +643,24 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             key("BACKSPACE"); return true;
         }
         if (keyCode == KeyEvent.KEYCODE_SPACE) { key("SPACE"); return true; }
-        if (keyCode == KeyEvent.KEYCODE_ENTER && (!buffer.isEmpty() || editorRead != null)) { key("ENTER"); return true; }
         if (keyCode == KeyEvent.KEYCODE_ESCAPE && !buffer.isEmpty()) { cancelComposition(); return true; }
         int unicode = event.getUnicodeChar();
         if (editorRead != null && unicode >= 0x21 && unicode <= 0x7e) { key(Character.toString((char) unicode)); return true; }
-        if (mode.equals("zh") && unicode >= 'a' && unicode <= 'z') { key(Character.toString((char) unicode)); return true; }
+        if (mode.equals("zh") && ((unicode >= 'a' && unicode <= 'z') || (unicode >= 'A' && unicode <= 'Z'))) { key(Character.toString((char) unicode)); return true; }
         if (mode.equals("zh") && prefs.t9() && unicode >= '2' && unicode <= '9') { key(Character.toString((char) unicode)); return true; }
         if (mode.equals("zh") && !buffer.isEmpty() && unicode >= 0x21 && unicode <= 0x7e) {
             key(Character.toString((char) unicode)); return true;
         }
         return super.onKeyDown(keyCode, event);
+    }
+    @Override public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
+            long id = ((long) event.getDeviceId() << 32) | keyCode;
+            // Soft and injected keyboards may give UP a fresh timestamp. A new DOWN
+            // resets the latch, including when the next Enter belongs to the editor.
+            if (composingReturns.remove(id)) return true;
+        }
+        return super.onKeyUp(keyCode, event);
     }
     private void open(Class<?> target) {
         cancelComposition(); requestHideSelf(0); startActivity(new Intent(this, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -643,9 +673,10 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (!buffer.isEmpty()) status = buffer;
         if (!t9.prefix().isEmpty() && !buffer.isEmpty()) status = t9.prefix() + buffer.substring(Math.min(buffer.length(), t9.consumed()));
         if (buffer.isEmpty() && !candidates.isEmpty() && candidates.get(0).prediction) status = "联想";
+        keyboard.preparePrivacy(privateMode(), sensitive);
         keyboard.renderLayout(mode, prefs.t9(), shift, enterLabel, forceAscii || previousMode.equals("en"), capsLock, numericField, fieldType);
         keyboard.state(status, privateMode(), candidates, candidatesRevision, !buffer.isEmpty() && candidatesRevision < 0,
-                !buffer.isEmpty(), lastCommit != null && buffer.isEmpty(), t9.options(buffer, candidates), t9.prefix(), sensitive);
+                !buffer.isEmpty(), lastCommit != null && buffer.isEmpty(), t9.options(buffer, candidatesRevision >= 0 ? candidates : Collections.emptyList()), t9.prefix(), buffer);
     }
     private static String actionLabel(EditorInfo info) {
         if (info == null || (info.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0) return "换行";

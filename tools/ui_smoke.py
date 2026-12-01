@@ -64,6 +64,7 @@ result = {'cursorTransitions': 15, 'serial': args.serial, 'engineAssertions': in
 for mode, runner, field, label in [
         ('ergonomics', 'UiSmokeInstrumentation', 'ergonomicsScenarios', 'keyboard ergonomics scenarios'),
         ('touch', 'UiSmokeInstrumentation', 'touchScenarios', 'touch keyboard scenarios'),
+        ('details', 'UiSmokeInstrumentation', 'compositionScenarios', 'composition and symbol scenarios'),
         ('profiles', 'UiSmokeInstrumentation', 'profileScenarios', 'live profile scenarios'),
         ('layouts', 'SmokeInstrumentation', 'layoutFileAssertions', 'layout file assertions'),
         ('clipboard-store', 'SmokeInstrumentation', 'clipboardStoreAssertions', 'clipboard storage assertions'),
@@ -79,7 +80,7 @@ for mode, runner, field, label in [
     result[field] = int(count[1])
     print(count[0], flush=True)
 if args.serial == 'emulator-5580':
-    names = ['editor', 'tools', 'settings', 'resize', 'emoji', 'symbols'] + [
+    names = ['editor', 'tools', 'settings', 'resize', 'emoji', 'symbols', 'iflytek-composing', 'symbol-library'] + [
         'profile-' + profile for profile in ['zhimo', 'iflytek', 'sogou', 'wetype', 'gboard', 'swiftkey']]
     for name in names:
         filename = 'keyboard-' + name + '.png'
