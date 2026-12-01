@@ -10,6 +10,10 @@
 
 抖音开放平台的私信消息示例用类型、宽高和资源地址描述已发送的表情，其中 GIF 示例的地址为空。目前没有公开依据能把这些字段对应到「添加」按钮的请求，也无法确定添加时是否复用既有素材标识、重新上传或落盘一份动图。[抖音私信事件的表情示例](https://developer.open-douyin.com/docs/resource/zh-CN/mini-app/develop/server/reach-marketing/instant-message/private-message/private-msg-webhook)
 
+**下次从哪里加载。** 在抖音网页版，StickerVault 作者观察到，登录后打开私信的收藏表情面板，继续向下滚动会加载更多条目。作者还记录了静态预览和动画资源可以分别取得。网页观察能解释看到某张预览时为何未必已拿到完整动画。原生 Android 客户端的缓存位置、重开面板时的读取顺序、是否保留最初发送者的原始字节，公开材料均未证实。[作者对网页私信面板的观察](https://blog.danzaii.cn/p/sticker-vault/)
+
+**知墨能收到什么。** 抖音面向移动和网站应用的事件表列出 `im_receive_msg`、`im_send_msg` 和 `im_enter_direct_msg`，分别由收到消息、发送消息和进入会话触发，且该表注明 IM 事件要求授权账号是企业号。只在自己面板添加一张已有表情可以不发出新消息。事件表未列出个人收藏表情的变更通知，移动应用登录授权说明中也未找到可同时读取个人表情列表与动图原件的权限。[抖音开放平台事件表](https://partner.open-douyin.com/docs/resource/zh-CN/dop/develop/webhooks/event-list) · [移动应用授权说明](https://developer.open-douyin.com/docs/resource/zh-CN/dop/develop/sdk/mobile-app/permission/overall-permission)
+
 ## 飞书
 
 飞书帮助中心说明，聊天中添加的表情会出现在「添加的单个表情」列表前面。Lark 中文帮助写明，用户可以对聊天里收到的图片或贴图点「添加表情」。打开任意会话都可以从该列表选用，桌面端还可调整顺序和删除。由此可知，这份个人列表可在原会话之外使用。文档没有交代手机和电脑何时同步。[飞书版本说明](https://www.feishu.cn/hc/zh-CN/articles/847515615024-v3.47-妙记录音实时生成文字记录，使用场景更丰富) · [Lark 中文帮助](https://www.larksuite.com/hc/zh-CN/articles/360046528014-添加自定义表情)

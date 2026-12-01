@@ -8,6 +8,12 @@
 
 素材也有不同形式。微信表情开放平台要求专辑作者提交聊天中展示的表情图，动图采用 GIF，整套专辑另有 PNG 格式的聊天面板图标。专辑图标代表一整套。私人聊天中点「添加」时是否复制原字节、重新编码或复用已有资源，投稿规范没有规定。另一份腾讯专利还举过跨端实例。终端将**用户生成的动态表情**关联微信号存到服务器，同一账号换设备后可以拉取。该实施例适用于用户生成的表情。[微信表情制作规范](https://sticker.weixin.qq.com/cgi-bin/mmemoticon-bin/readtemplate?t=guide/index.html#/makingSpecifications) · [腾讯专利 CN109120866B，第 0091 段](https://patents.google.com/patent/CN109120866B/zh)
 
+**下次从哪里加载。** 微信 Android 6.0.2 的正式版本说明确认自定义表情能同步到新设备，微信 Windows 1.2 的说明也确认电脑可以发送手机上收藏的表情。微信团队后来还确认，在 Weixin 转 WeChat 的特定账号迁移中，收藏的表情可以随账号迁移。这些材料证实微信有自己的同步机制。当前 Android 客户端在同一部手机上重开面板时先查哪份缓存、何时向服务器取图，以及取到的是否与最初发送者的文件逐字节相同，仍无公开结论。[Android 版本说明](https://oper.my-qcloud.com/cgi-bin/readtemplate?lang=zh_CN&t=page/faq/android/android_602) · [Windows 版本说明](https://oper.my-qcloud.com/cgi-bin/readtemplate?lang=zh_CN&t=page/faq/win/win_12) · [微信团队关于账号迁移的说明](https://www.linkedin.com/posts/teamwechat_wechat-weixin-usersupport-activity-7214899430573920256-0K80)
+
+腾讯在 WO2024087533A1 中给了一个更细的实现例子。同步账号收藏时，客户端可以取得缩略图、动画和原图三种资源。对于好友授权共享的表情，面板可以先加载缩略图，等用户选中发送时再取其余资源。这说明同一个面板条目可能对应多份素材。该专利描述的是一个设计方案，不能确定现行微信在长按添加时采用了其中哪条分支。[腾讯专利的表情同步与按需下载实施例](https://patents.google.com/patent/WO2024087533A1/en)
+
+**知墨能收到什么。** 核对腾讯发布的 Android OpenSDK 6.8.40 公开 API，`WXEmojiObject` 接受调用方提供的素材字节或路径，`WXSceneFavorite` 是把调用方的消息发往微信「收藏」的目标场景。公开索引中未找到普通应用订阅个人「添加到表情」或读取个人表情列表及原件的接口。[腾讯发布的 SDK](https://central.sonatype.com/artifact/com.tencent.mm.opensdk/wechat-sdk-android/6.8.40) · [该版本完整 API 文档包](https://repo.maven.apache.org/maven2/com/tencent/mm/opensdk/wechat-sdk-android/6.8.40/wechat-sdk-android-6.8.40-javadoc.jar)
+
 ## 手机 QQ
 
 早期手机 QQ 的作者实操图解展示了完整的操作。用户从聊天中选定图片添加，再打开聊天表情面板的收藏分组，就能找到刚才的图并再次选用。腾讯的 QQ 会员页面还说明，这个列表有账号容量规则，会员到期后超出普通额度的条目会冻结，续费后可以恢复。由此可以区分「当前账号能选哪些表情」和「文件里有哪些帧」。该页面未公开添加时先上传还是先写本地，也未承诺不同设备拿到的文件逐字节一致。[手机 QQ 原创操作记录（旧版界面）](https://jingyan.baidu.com/article/a681b0de5244d43b184346fa.html) · [腾讯 QQ 会员「表情漫游」](https://vip.qq.com/freedom/freedom_face_move.html)

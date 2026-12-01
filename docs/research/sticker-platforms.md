@@ -8,6 +8,8 @@
 
 要让这一次点击同时更新知墨，知墨需要有权知道**用户刚添加了哪一项**，并能**读取这项对应的完整动态媒体**。可以由一个携带可读文件的事件同时满足，也可以由获授权的列表变更与资源下载接口分别满足。仅有按钮文案、缩略图或平台内部的资源编号，都缺少其中至少一环。截至 2026 年 12 月 1 日，公开资料中未找到四家对普通第三方 Android 输入法提供这条完整链路。默认输入法连接的是编辑框，聊天应用自己的表情面板不属于键盘。这一结论来自公开材料，本轮没有进行按钮真机测试。[Android 输入法的工作范围](https://developer.android.com/develop/ui/views/touch-and-input/creating-input-method) · [Android 跨应用文件授权](https://developer.android.com/training/secure-file-sharing)
 
+以一张已经播放过的动图为例，用户先看图，隔几分钟才长按添加。即使知墨观察到了第一次播放时的媒体变化，也无法从那次写入判断用户后来选中了它。知墨的后台任务收到共享媒体变化通知后，只会检查已授权的共享目录。Android 允许宿主应用主动向当前输入法发命令，也允许它单独授权读取一个文件。要实现在原按钮上点一次就收录，需要微信或抖音在这个动作中主动交付可读素材，或向知墨开放上述个人表情接口。[知墨后台收录任务](../../app/src/main/java/dev/zhimo/ime/StickerAlbumJob.java) · [Android 宿主向输入法发送命令](https://developer.android.com/reference/android/view/inputmethod/InputMethodManager#sendAppPrivateCommand(android.view.View,%20java.lang.String,%20android.os.Bundle)) · [Android 单文件授权](https://developer.android.com/training/secure-file-sharing)
+
 ## 平台提供给获授权账号的消息接口
 
 以下核对的是截至 2026-12-01 可查的官方文档。目标是在微信、QQ、飞书和抖音里遇到一张动图，带走可在别处发送的文件。四个平台的公开资料中均未找到可让普通 Android 输入法登录后批量下载个人收藏表情原件的接口。下面的账号能力只覆盖特定会话。平台接口部分为文档核对，未用真实企业账号或机器人验证。
