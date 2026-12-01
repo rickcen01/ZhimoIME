@@ -1,0 +1,18 @@
+{
+  "version": "0.12.1-alpha17",
+  "serial": "emulator-5590",
+  "transport": "gitlab",
+  "sourceConsent": true,
+  "scheduledCheckAndBadge": true,
+  "cancelAndRetry": true,
+  "keyboardUpdated": true,
+  "singlePackage": true,
+  "installConfirmations": 1,
+  "sha256": {
+    "ZhimoIME-0.12.1-alpha17.apk": "2c507c080cca24a34a3754048ef3865cb6a8d41d6d4b86ba4588d3eb0c88d282"
+  },
+  "latestVersionDisplayed": true,
+  "installedApkDigestVerified": true,
+  "selectedSource": "gitlab",
+  "previousPublicRelease": "0.12.0-alpha16"
+}

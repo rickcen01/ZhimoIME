@@ -10,4 +10,6 @@ Android 15 的系统文件选择器实测中，独立写入程序创建了一张
 
 主机端核心测试通过 90 项断言。APK 审计核对签名、随包模型、实际权限、原生库和安装包对齐。本版使用系统目录授权，无需申请读取全部图片或管理所有文件的权限。[核心测试](core-tests-0.12.1-alpha17.txt) · [安装包审计](apk-audit.json)
 
+两台隔离模拟器先安装已发布的 alpha16，再通过知墨主页从公开更新源下载。Android 8 使用 GitHub，Android 15 使用 GitLab。两端都能在取消后重试，用一次系统安装确认升级到 alpha17，重开后显示已是最新版本。测试比对了已安装 APK 与发布文件的 SHA-256。[GitHub 升级记录](software-update-0.12.1-alpha17-emulator-5592-github.json) · [GitLab 升级记录](software-update-0.12.1-alpha17-emulator-5590-gitlab.json)
+
 上一版自动收录、后台系统相册通知和两站升级的实测数据见[alpha16 验证记录](https://github.com/rickcen01/ZhimoIME/blob/5b2da8577c0a80ff98de3fd010da8746a1ba817d/docs/VERIFICATION.md)。
