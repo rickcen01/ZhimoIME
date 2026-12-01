@@ -18,3 +18,14 @@
 软件更新使用匿名 HTTPS 请求。固定 GitLab 时，版本清单和 APK 均来自 `gitlab.com`。固定 GitHub 时，清单来自该项目的公开分支，APK 来自 GitHub Release。在两台模拟器直接测试了发行包中的地址检查，包括拒绝跨平台重定向、明文 HTTP、额外端口、带用户信息的 URL 和近似域名。[地址检查用例](../app/src/androidTest/java/dev/zhimo/hotwords/UpdateSourceChecks.java)安装前还会核对下载大小、包名、版本及已安装应用的签名。输入、记忆与剪贴内容不进入版本请求。核心 Java 测试通过 89 项断言。[核心结果](core-tests-0.9.1-alpha13.txt) · [下载实现](../app/src/main/java/dev/zhimo/hotwords/SoftwareRelease.java) · [系统安装校验](../app/src/main/java/dev/zhimo/hotwords/SoftwareInstaller.java)
 
 表情包跨设备迁移、私人剪贴板容量和旧库迁移、六种键盘习惯以及候选关闭等前一版的独立测试，可在该版本的验证记录中查阅。[alpha12 的验证记录](https://gitlab.com/rickcen01/ZhimoIME/-/blob/v0.9.0-alpha12/docs/VERIFICATION.md)
+
+## 两个公开站点的实际覆盖安装
+
+发布后，从 GitLab 和 GitHub 匿名下载 APK，大小、SHA-256 与上方的审计记录完全一致。GitLab 的项目、源码和版本清单也可匿名读取。对公开文件的测试覆盖当时使用的网络，国内不同手机线路的直连表现需在对应网络判断。[GitLab 安装包](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.9.1-alpha13.apk/raw?ref=android-v0.9.1-alpha13) · [GitHub 安装包](https://github.com/rickcen01/ZhimoIME/releases/download/v0.9.1-alpha13/ZhimoIME-0.9.1-alpha13.apk)
+
+| 实际起点与公开来源 | Android 8 | Android 15 |
+|---|---|---|
+| 带来源选择器、版本号低一版的签名测试客户端，固定选 GitLab，经公开 GitLab HTTPS 下载并安装正式包 | [安装记录](software-update-0.9.1-alpha13-emulator-5582-gitlab.json) | [安装记录](software-update-0.9.1-alpha13-emulator-5580-gitlab.json) |
+| 已经发布的原版 alpha12，通过它原有的 GitHub 更新器升级到 alpha13 | [安装记录](software-update-0.9.1-alpha13-emulator-5582-github.json) | [安装记录](software-update-0.9.1-alpha13-emulator-5580-github.json) |
+
+四条路径均验证了取消后重试、一次系统安装确认和重新打开后的「已是最新版本」。从各自的模拟器取回实际安装的 APK 后，摘要与两个站点提供的文件一致。
