@@ -13,6 +13,8 @@
 
 在 Android 8 和 Android 15 上，两套安装包均经系统安装确认完成更新。使用本地测试源分别验证了更新提示、拒绝损坏下载、取消后重试与连续安装两个组件。[Android 8 更新](software-update-0.5.0-alpha07-emulator-5582-loopback.json) · [Android 15 更新](software-update-0.5.0-alpha07-emulator-5580-loopback.json)
 
+公开发布后，在 Android 8 和 Android 15 上分别从已校验的 GitHub 原版 0.4.0-alpha06 键盘和更新器出发，点击主页的「软件更新」。两台模拟器均从 GitHub 公开更新源下载并经 Android 系统确认安装两个 0.5.0-alpha07 包，取消一次安装后也可重试。安装完成后重新打开更新页，两台均显示当前版本 0.5.0-alpha07 和「已是最新版本」。[Android 8 公网实测](software-update-0.5.0-alpha07-emulator-5582-github.json) · [Android 15 公网实测](software-update-0.5.0-alpha07-emulator-5580-github.json)
+
 独立更新器实测下载到 17 条公开热词。在模拟器打开飞行模式后，在真实输入框从本地候选上屏，随后验证了 Android 定时任务刷新。[公开热词与离线上屏](live-hotwords-0.5.0-alpha07.json)
 
 ## 真实输入框与离线存储
