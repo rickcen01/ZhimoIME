@@ -29,6 +29,8 @@
 
 ## 发行包
 
+在 Android 8.0 和 Android 15 上分别安装 GitHub 公开的 0.7.0-alpha09 主包与更新器，从知墨主页进入「软件更新」。两台模拟器都从公开地址发现本版，取消一次后重试，经系统确认升级两个组件，重新打开显示「已是最新版本」。[Android 8 公开更新记录](software-update-0.7.1-alpha10-emulator-5582-github.json) · [Android 15 公开更新记录](software-update-0.7.1-alpha10-emulator-5580-github.json)
+
 主键盘请求权限为零。两个组件沿用证书 `7255659277844f8204003c4c479f2d4c1131c969f97191eff61d61445c43dc31`，模型摘要、arm64-v8a 和 x86_64 两种架构的 16 KB 对齐已核验。[APK 审计](apk-audit.json)
 
 | 安装包 | SHA-256 |
