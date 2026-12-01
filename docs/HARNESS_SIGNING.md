@@ -29,4 +29,4 @@ python tools/sign_release.py path/to/keyboard.apk --signing-dir path/to/zhimo-si
 python tools/build.py --release-signing-dir path/to/zhimo-signing
 ```
 
-两种方式都核对正式证书指纹 `7255659277844f8204003c4c479f2d4c1131c969f97191eff61d61445c43dc31`。将签好的主包放入 `dist`，运行发布审计并生成更新清单。alpha11 的迁移包使用 `tools/build.py --updater --release-signing-dir path/to/zhimo-signing` 构建。先确认 GitHub 发行附件可下载，再把对应清单推到 `main`。[仓库发布说明](https://github.com/rickcen01/ZhimoIME#发布下一个可更新版本)
+两种方式都核对正式证书指纹 `7255659277844f8204003c4c479f2d4c1131c969f97191eff61d61445c43dc31`。将签好的主包放入 `dist`，运行发布审计并生成更新清单。alpha11 的迁移包使用 `tools/build.py --updater --release-signing-dir path/to/zhimo-signing` 构建。将同一签名 APK 发布到 GitHub Release，并用 `python tools/publish_gitlab_apk.py` 上传 GitLab 下载标签。确认两份文件可匿名下载，再把对应清单推到两个仓库的 `main`。[仓库发布说明](https://github.com/rickcen01/ZhimoIME#发布下一个可更新版本)

@@ -1,4 +1,4 @@
-# Android 架构与选择（0.9.0-alpha12）
+# Android 架构与选择（0.9.1-alpha13）
 
 从需求、技术选型和具体输入示例读起，可看[设计初衷与实现](DESIGN.md)。下面记录当前安卓实现的线程、数据流和隐私边界。
 
@@ -53,7 +53,9 @@ Android 宿主为独立实现，没有整体复制上游前端，因此不存在
 
 ## 软件更新
 
-软件更新读取本仓库 main 分支的 `updates/android-single.json`，核对知墨的版本。下载地址由仓库、标签和单一安装包名构造，重定向限于 GitHub 发布服务的 HTTPS 地址。
+软件更新从所选平台读取 `main` 的 `updates/android-single.json`。GitLab 通过公开仓库文件 API 提供清单和 `android-v<versionName>` 标签中的单个 APK，两次请求均使用 `gitlab.com`。GitHub 通过公开清单和 Release 附件提供同一文件。两条路径各自限制 HTTPS 重定向的域名，客户端不会执行清单中给出的下载地址。[GitLab 仓库文件接口](https://docs.gitlab.com/api/repository_files/#get-raw-file-from-repository)
+
+自动模式先查 GitLab，失败再查 GitHub。下载优先使用本次清单来源，失败后换源重下，仍使用同一清单的大小和摘要校验。指定单一来源时，手动和定时检查都使用它。各来源分别缓存清单，沿用已知较高版本。
 
 在私有缓存验证长度与 SHA-256，再由 PackageManager 校验包名、版本和签名。PackageInstaller 单次确认覆盖安装知墨。可选每日任务只检查公开版本，并向主页发送应用内部通知。
 

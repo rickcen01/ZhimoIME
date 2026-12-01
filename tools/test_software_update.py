@@ -1,7 +1,7 @@
 """Exercise the real manual update UI and Android installer on a disposable AVD.
 
 Default: use an older client build and a loopback release server to test a corrupt
-download, cancellation and the single-package upgrade before publishing. --live uses GitHub
+download, cancellation and the single-package upgrade before publishing. --live uses the selected public source
 with the original HTTPS client. Fixture APKs are never placed in dist/.
 """
 import argparse
@@ -26,10 +26,19 @@ parser.add_argument('--live', action='store_true')
 parser.add_argument('--from-feed-rev', help='for --live, migrate the authentic alpha10 pair, or use an actual later single release')
 parser.add_argument('--reuse-fixtures', action='store_true', help='use fixtures already built from this exact source')
 parser.add_argument('--build-fixture-only', action='store_true', help='prepare the single-client fixture without changing any AVD')
+parser.add_argument('--source', choices=['auto','gitlab','github'], default='auto')
+parser.add_argument('--outage', choices=['none','index','apk'], default='none')
 args = parser.parse_args()
+if args.outage != 'none' and (args.live or args.source != 'auto'):
+    parser.error('--outage requires a local automatic-source test')
 adb_bin = Path(r'C:\Users\11\AppData\Local\SGMBuild\adb\platform-tools\adb.exe')
-mode = 'github' if args.live else 'loopback'
-project = build.WORK.parent / 'zhimo-software-qa' / VERSION / mode
+github_only_client = bool(args.from_feed_rev) and int(VERSION_CODE) - 1 < 13
+if github_only_client and args.source == 'gitlab':
+    parser.error('The previous public client predates GitLab support')
+selected = 'github' if github_only_client else args.source
+mode = selected if args.live else 'loopback'
+report_name = mode if args.live else '-'.join([mode,args.source,args.outage])
+project = build.WORK.parent / 'zhimo-software-qa' / VERSION / ('live' if args.live else 'loopback')
 fixture_dist = project / 'dist'
 legacy = bool(args.from_feed_rev) and int(VERSION_CODE) == 11
 pkgs = ['dev.zhimo.ime', 'dev.zhimo.hotwords'] if legacy else ['dev.zhimo.ime']
@@ -50,13 +59,16 @@ def fixtures():
         # Only this unpublished fixture gets a loopback transport. The downloaded
         # APKs are the actual production binaries, checked and installed by Android.
         java = project / 'app/src/main/java/dev/zhimo/hotwords/SoftwareRelease.java'
-        code = java.read_text(encoding='utf-8')
-        code = code.replace('javax.net.ssl.HttpsURLConnection', 'java.net.HttpURLConnection').replace('HttpsURLConnection', 'HttpURLConnection')
-        code = re.sub(r'(String INDEX = )"[^"]+"', rf'\1"http://127.0.0.1:{port}/index.json"', code)
-        code = re.sub(r'(String DOWNLOAD = )"[^"]+"', rf'\1"http://127.0.0.1:{port}/"', code)
-        start = code.index('            if (!"https".equals(url.getProtocol())')
-        end = code.index('                throw new IOException("发布地址无效")', start)
-        java.write_text(code[:start] + '            if (!host.equals("127.0.0.1"))\n' + code[end:], encoding='utf-8')
+        scheme = java.read_text(encoding='utf8').replace('javax.net.ssl.HttpsURLConnection', 'java.net.HttpURLConnection')
+        java.write_text(scheme.replace('HttpsURLConnection', 'HttpURLConnection'), encoding='utf8')
+        routes = java.with_name('UpdateSource.java')
+        code = routes.read_text(encoding='utf8')
+        for name, address in [('GITLAB_FILES', 'gitlab/'), ('GITHUB_INDEX', 'github/index.json'), ('GITHUB_DOWNLOAD', 'github/')]:
+            code, n = re.subn(rf'(String {name} = )"[^"]+"', rf'\1"http://127.0.0.1:{port}/{address}"', code)
+            assert n == 1
+        start = code.index('        if (!"https".equals(url.getProtocol())')
+        end = code.index('\n    }', start)
+        routes.write_text(code[:start] + f'        return "http".equals(url.getProtocol()) && "127.0.0.1".equals(url.getHost()) && url.getPort() == {port};' + code[end:], encoding='utf8')
         manifest = project / 'app/src/main/AndroidManifest.xml'
         manifest.write_text(manifest.read_text(encoding='utf-8').replace('usesCleartextTraffic="false"', 'usesCleartextTraffic="true"'), encoding='utf-8')
     build.ROOT = project
@@ -71,20 +83,30 @@ if args.build_fixture_only:
 
 class Feed(BaseHTTPRequestHandler):
     corrupt = True
+    requests = []
+
     def log_message(self, *args):
         pass
+
     def do_GET(self):
-        artifacts = {f'/v{VERSION}/{name}': ROOT / 'dist' / name for name in [APK_NAME, UPDATER_NAME]}
-        if self.path == '/index.json':
-            data = index
-        elif self.path in artifacts:
-            data = artifacts[self.path].read_bytes()
-            if self.path.endswith('/' + APK_NAME) and Feed.corrupt:
-                Feed.corrupt = False
-                data = bytes([data[0] ^ 1]) + data[1:]
-        else:
+        routes = {
+            '/gitlab/updates%2Fandroid-single.json/raw?ref=main': ('gitlab', 'index'),
+            '/github/index.json': ('github', 'index'),
+            f'/gitlab/{APK_NAME}/raw?ref=android-v{VERSION}': ('gitlab', 'apk'),
+            f'/github/v{VERSION}/{APK_NAME}': ('github', 'apk'),
+        }
+        route = routes.get(self.path)
+        if not route:
             self.send_error(404)
             return
+        provider, kind = route
+        Feed.requests.append((provider, kind))
+        if provider == 'gitlab' and args.outage == kind:
+            self.send_error(503)
+            return
+        data = index if kind == 'index' else (ROOT / 'dist' / APK_NAME).read_bytes()
+        if kind == 'apk' and Feed.corrupt:
+            data = bytes([data[0] ^ 1]) + data[1:]
         self.send_response(200)
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()
@@ -135,6 +157,15 @@ def tap(node):
 def open_home_update(text):
     tap(find_node(lambda n: n.get('class') == 'android.widget.Button' and n.get('text', '').startswith(text), scroll='down'))
 
+def select_source():
+    if github_only_client or args.source == 'auto':
+        return
+    name = 'GitLab' if args.source == 'gitlab' else 'GitHub'
+    tap(find_node(lambda n: n.get('text', '').startswith('更新来源 ·'), scroll='down'))
+    tap(find_node(lambda n: n.get('text') == name))
+    label('发现新版')
+    find_node(lambda n: n.get('text') == '更新来源 · ' + name, scroll='down')
+
 def installer_button(positive):
     rid = 'button1' if positive else 'button2'
     labels = {'update','install','更新','安装'} if positive else {'cancel','取消'}
@@ -174,7 +205,9 @@ try:
     assert all(version(p) == int(VERSION_CODE)-1 for p in pkgs)
     adb('shell', 'am', 'start', '-W', '-n', component)
     open_home_update('软件更新')
+    select_source()
     label('发现新版')
+    Feed.requests.clear()
     auto = auto_switch()
     assert auto.get('checked') == 'false'
     tap(auto)
@@ -195,6 +228,7 @@ try:
         label('SHA-256 校验失败')
         assert all(version(p) < int(VERSION_CODE) for p in pkgs)
         print('PASS corrupted download rejected', flush=True)
+        Feed.corrupt = False
         tap(label('一键更新'))
     tap(installer_button(False))
     label('一键更新')
@@ -221,9 +255,23 @@ try:
         find_node(lambda node: node.get('text', '').startswith('当前版本') and VERSION in node.get('text', ''))
         report['latestVersionDisplayed'] = True
         print('PASS current version and latest status shown after upgrade', flush=True)
-    if not args.live: report['corruptDownloadRejected'] = True
+    if not args.live:
+        report['corruptDownloadRejected'] = True
+        report['requests'] = [' '.join(pair) for pair in Feed.requests]
+        if args.source != 'auto':
+            assert set(Feed.requests) == {(args.source, 'index'), (args.source, 'apk')}, Feed.requests
+        elif args.outage == 'index':
+            assert ('gitlab', 'index') in Feed.requests and ('github', 'index') in Feed.requests and ('github', 'apk') in Feed.requests
+        elif args.outage == 'apk':
+            assert all(pair in Feed.requests for pair in [('gitlab','index'),('gitlab','apk'),('github','apk')])
+        report['simulatedGitLabOutage'] = args.outage
+    installed = adb('shell', 'pm', 'path', pkgs[0]).strip().removeprefix('package:')
+    data = subprocess.check_output([adb_bin, '-s', args.serial, 'exec-out', 'cat', installed], timeout=90)
+    assert hashlib.sha256(data).hexdigest() == published['keyboard']['sha256']
+    report['installedApkDigestVerified'] = True
+    report['selectedSource'] = selected
     if args.from_feed_rev: report['previousPublicRelease'] = old['versionName']
-    (ROOT/'docs'/f'software-update-{VERSION}-{args.serial}-{mode}.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    (ROOT/'docs'/f'software-update-{VERSION}-{args.serial}-{report_name}.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 finally:
     if server:
         server.shutdown()

@@ -11,14 +11,12 @@ import java.io.*;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.ArrayList;
 import java.util.List;
 
 /** The public feed contains release metadata only. The client constructs each download URL itself. */
 final class SoftwareRelease {
-    static final String INDEX = "https://raw.githubusercontent.com/rickcen01/ZhimoIME/main/updates/android-single.json";
-    static final String DOWNLOAD = "https://github.com/rickcen01/ZhimoIME/releases/download/";
     static final String PREFS = "software-update";
+    final UpdateSource source;
     final long code;
     final String version, notes;
     final Item keyboard;
@@ -37,7 +35,8 @@ final class SoftwareRelease {
         String label() { return "知墨输入法"; }
     }
 
-    SoftwareRelease(String json) throws Exception {
+    SoftwareRelease(String json, UpdateSource source) throws Exception {
+        this.source = source;
         JSONObject data = new JSONObject(json);
         version = data.getString("versionName");
         code = data.getLong("versionCode");
@@ -55,33 +54,65 @@ final class SoftwareRelease {
         return code(c.getPackageManager().getPackageInfo(keyboard.pkg, 0)) < code
                 ? java.util.Collections.singletonList(keyboard) : java.util.Collections.emptyList();
     }
-    static SoftwareRelease cached(Context c) {
-        try { return new SoftwareRelease(c.getSharedPreferences(PREFS, 0).getString("index", "")); }
-        catch (Exception invalid) { return null; }
+    private static String cacheKey(UpdateSource source) {
+        // Retain the original GitHub cache across upgrades.
+        return source == UpdateSource.GITHUB ? "index" : "index.gitlab";
     }
 
-    static SoftwareRelease check(Context c) throws Exception {
-        HttpsURLConnection connection = open(new URL(INDEX));
-        String json;
+    private static SoftwareRelease cached(Context c, UpdateSource mode) {
+        SoftwareRelease newest = null;
+        for (UpdateSource source : mode.order(UpdateSource.GITLAB)) {
+            String json = c.getSharedPreferences(PREFS, 0).getString(cacheKey(source), "");
+            try {
+                SoftwareRelease candidate = new SoftwareRelease(json, source);
+                if (newest == null || candidate.code > newest.code) newest = candidate;
+            } catch (Exception invalid) { /* No valid metadata for this source yet. */ }
+        }
+        return newest;
+    }
+
+    static SoftwareRelease cached(Context c) { return cached(c, UpdateSource.selected(c)); }
+
+    static SoftwareRelease check(Context c) throws Exception { return check(c, UpdateSource.selected(c)); }
+
+    static SoftwareRelease check(Context c, UpdateSource mode) throws Exception {
+        Exception failure = null;
+        for (UpdateSource source : mode.order(UpdateSource.GITLAB)) {
+            if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+            SoftwareRelease result;
+            String json;
+            try {
+                json = readIndex(source);
+                result = new SoftwareRelease(json, source);
+            } catch (Exception unavailable) { failure = unavailable; continue; }
+            synchronized (SoftwareRelease.class) {
+                SoftwareRelease previous = cached(c, source);
+                if (previous == null || previous.code <= result.code)
+                    c.getSharedPreferences(PREFS, 0).edit().putString(cacheKey(source), json).apply();
+                SoftwareRelease known = cached(c, mode);
+                if (known != null && known.code > result.code) result = known;
+                if (mode == UpdateSource.selected(c) && !Thread.currentThread().isInterrupted())
+                    c.sendBroadcast(new Intent("dev.zhimo.ime.SOFTWARE_VERSION")
+                            .setClassName(PublicFeed.IME, PublicFeed.IME + ".SoftwareVersionReceiver")
+                            .putExtra("versionCode", result.code).putExtra("versionName", result.version));
+            }
+            result.cleanCache(c);
+            return result;
+        }
+        throw failure == null ? new IOException("更新来源不可用") : failure;
+    }
+
+    private static String readIndex(UpdateSource source) throws IOException {
+        HttpsURLConnection connection = open(source, source.index(), true);
         try (InputStream in = connection.getInputStream(); ByteArrayOutputStream data = new ByteArrayOutputStream()) {
             byte[] buf = new byte[4096];
             for (int n; (n = in.read(buf)) != -1;) {
+                if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
                 if (data.size() + n > 32768) throw new IOException("更新清单过大");
                 data.write(buf, 0, n);
             }
-            json = data.toString(StandardCharsets.UTF_8.name());
+            return data.toString(StandardCharsets.UTF_8.name());
         } finally { connection.disconnect(); }
-        SoftwareRelease release = new SoftwareRelease(json);
-        synchronized (SoftwareRelease.class) {
-            SoftwareRelease cached = cached(c);
-            if (cached != null && cached.code > release.code) release = cached;
-            else c.getSharedPreferences(PREFS, 0).edit().putString("index", json).apply();
-            c.sendBroadcast(new Intent("dev.zhimo.ime.SOFTWARE_VERSION")
-                    .setClassName(PublicFeed.IME, PublicFeed.IME + ".SoftwareVersionReceiver")
-                    .putExtra("versionCode", release.code).putExtra("versionName", release.version));
-        }
-        release.cleanCache(c);
-        return release;
     }
 
     private void cleanCache(Context c) throws PackageManager.NameNotFoundException {
@@ -90,31 +121,27 @@ final class SoftwareRelease {
         List<Item> keep = pending(c);
         for (File file : files) {
             String name = file.getName();
-            if (name.endsWith(".apk") && keep.stream().noneMatch(item -> item.filename.equals(name))) file.delete();
+            if (name.endsWith(".apk") && System.currentTimeMillis() - file.lastModified() > 86400000L
+                    && keep.stream().noneMatch(item -> item.filename.equals(name))) file.delete();
             if (name.endsWith(".part") && System.currentTimeMillis() - file.lastModified() > 86400000L) file.delete();
         }
     }
 
-    static HttpsURLConnection open(URL url) throws IOException {
+    private static HttpsURLConnection open(UpdateSource source, URL url, boolean metadata) throws IOException {
         for (int redirects = 0; redirects <= 4; redirects++) {
-            String host = url.getHost();
-            if (!"https".equals(url.getProtocol()) || url.getUserInfo() != null || (url.getPort() != -1 && url.getPort() != 443)
-                    || !(host.equals("raw.githubusercontent.com") || host.equals("github.com")
-                    || host.equals("release-assets.githubusercontent.com") || host.equals("objects.githubusercontent.com")
-                    || host.equals("github-releases.githubusercontent.com")))
-                throw new IOException("发布地址无效");
+            if (!source.permits(url)) throw new IOException("发布地址无效");
             HttpsURLConnection c = (HttpsURLConnection) url.openConnection();
             c.setUseCaches(false);
             c.setInstanceFollowRedirects(false);
-            c.setConnectTimeout(15000);
-            c.setReadTimeout(30000);
+            c.setConnectTimeout(metadata ? 6000 : 15000);
+            c.setReadTimeout(metadata ? 8000 : 30000);
             c.setRequestProperty("User-Agent", "Zhimo-Software-Update/1");
             c.setRequestProperty("Accept-Encoding", "identity");
             try {
                 int status = c.getResponseCode();
                 if (status == 200) return c;
                 if (status != 301 && status != 302 && status != 303 && status != 307 && status != 308)
-                    throw new IOException("GitHub HTTP " + status);
+                    throw new IOException(source.label + " HTTP " + status);
                 String location = c.getHeaderField("Location");
                 if (location == null) throw new IOException("更新下载地址缺失");
                 url = new URL(url, location);
@@ -125,7 +152,7 @@ final class SoftwareRelease {
     }
 
     interface Progress { void bytes(long count); }
-    File download(Context c, Item item, Progress progress) throws Exception {
+    File download(Context c, Item item, UpdateSource mode, Progress progress) throws Exception {
         File dir = new File(c.getCacheDir(), "software-release");
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("空间不足");
         File apk = new File(dir, item.filename);
@@ -134,19 +161,29 @@ final class SoftwareRelease {
                 if (copyAndHash(in, null, item.size, progress).equals(item.digest)) return apk;
             }
         }
-        File temp = File.createTempFile("download-", ".part", dir);
-        try {
-            HttpsURLConnection connection = open(new URL(DOWNLOAD + "v" + version + "/" + item.filename));
-            String sha;
-            try (InputStream in = connection.getInputStream(); FileOutputStream out = new FileOutputStream(temp)) {
-                long length = connection.getContentLengthLong();
-                if (length >= 0 && length != item.size) throw new IOException("安装包大小与发布记录不符");
-                sha = copyAndHash(in, out, item.size, progress);
-            } finally { connection.disconnect(); }
-            if (!sha.equals(item.digest)) throw new IOException("安装包 SHA-256 校验失败");
-            java.nio.file.Files.move(temp.toPath(), apk.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            return apk;
-        } finally { temp.delete(); }
+        Exception failure = null;
+        for (UpdateSource mirror : mode.order(source)) {
+            if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+            File temp = File.createTempFile("download-", ".part", dir);
+            try {
+                progress.bytes(0);
+                fetch(mirror, item, temp, progress);
+                java.nio.file.Files.move(temp.toPath(), apk.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                return apk;
+            } catch (IOException unavailable) { failure = unavailable; }
+            finally { temp.delete(); }
+        }
+        throw failure == null ? new IOException("安装包下载失败") : failure;
+    }
+
+    private void fetch(UpdateSource mirror, Item item, File temp, Progress progress) throws Exception {
+        HttpsURLConnection connection = open(mirror, mirror.apk(version, item.filename), false);
+        try (InputStream in = connection.getInputStream(); FileOutputStream out = new FileOutputStream(temp)) {
+            long length = connection.getContentLengthLong();
+            if (length >= 0 && length != item.size) throw new IOException("安装包大小与发布记录不符");
+            if (!copyAndHash(in, out, item.size, progress).equals(item.digest))
+                throw new IOException("安装包 SHA-256 校验失败");
+        } finally { connection.disconnect(); }
     }
 
     private static String copyAndHash(InputStream in, OutputStream out, long size, Progress progress) throws Exception {

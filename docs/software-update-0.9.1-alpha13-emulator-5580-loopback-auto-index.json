@@ -1,0 +1,29 @@
+{
+  "version": "0.9.1-alpha13",
+  "serial": "emulator-5580",
+  "transport": "loopback",
+  "sourceConsent": true,
+  "scheduledCheckAndBadge": true,
+  "cancelAndRetry": true,
+  "keyboardUpdated": true,
+  "singlePackage": true,
+  "installConfirmations": 1,
+  "sha256": {
+    "ZhimoIME-0.9.1-alpha13.apk": "65df25d324a43f477321beb165ded43f9d7de7c68b5488ee9fe5629a0239e585"
+  },
+  "corruptDownloadRejected": true,
+  "requests": [
+    "gitlab index",
+    "github index",
+    "gitlab index",
+    "github index",
+    "gitlab index",
+    "github index",
+    "github apk",
+    "gitlab apk",
+    "github apk"
+  ],
+  "simulatedGitLabOutage": "index",
+  "installedApkDigestVerified": true,
+  "selectedSource": "auto"
+}

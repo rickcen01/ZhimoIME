@@ -35,11 +35,12 @@ checked = []
 with zipfile.ZipFile(APK) as bundle:
     assert bundle.getinfo('resources.arsc').compress_type == zipfile.ZIP_STORED
     dex = bundle.read('classes.dex')
-    for excluded in [b'SmokeInstrumentation', b'TestEditorActivity', b'QaMedia;', b'QaShareReceiver;', b'UpgradeInstrumentation', b'Evaluation;', b'ClipboardChecks', b'java/net/Socket', b'ZhimoQA',
+    for excluded in [b'SmokeInstrumentation', b'TestEditorActivity', b'QaMedia;', b'QaShareReceiver;', b'UpdateSourceChecks;', b'UpgradeInstrumentation', b'Evaluation;', b'ClipboardChecks', b'java/net/Socket', b'ZhimoQA',
                      b'coerceToText', b'android/webkit/WebView']:
         assert excluded not in dex, 'Unexpected production dependency: ' + str(excluded)
     assert b'https://solarhell.github.io/hot-search-crawler/latest.json' in dex
     assert b'https://raw.githubusercontent.com/rickcen01/ZhimoIME/main/updates/android-single.json' in dex
+    assert b'https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/' in dex
     assert b'addPrimaryClipChangedListener' in dex and b'clearPrimaryClip' in dex
     assert b'getPrimaryClip' in dex and b'clipboard.zcv' in dex and b'private-clips' in dex
     assert manifest.count('E: provider (') == 1

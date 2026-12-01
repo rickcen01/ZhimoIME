@@ -1,6 +1,6 @@
 # 知墨输入法 · Android
 
-一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.9.0-alpha12**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
+一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.9.1-alpha13**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
 
 知墨的出发点是让键盘记住你常选的词，同时把每次敲下的拼音留在手机上。全拼、九宫格、纠错和个人记忆都在本机工作。想用新梗或获取新版时，可以用知墨内置的下载功能获取公开热榜与签名安装包。
 
@@ -17,13 +17,17 @@
 
 ## 安装试用
 
-从 [GitHub 发布页](https://github.com/rickcen01/ZhimoIME/releases) 下载签名 APK，或按下方说明自行构建。安装输入法主包 `dist/ZhimoIME-0.9.0-alpha12.apk`，打开「知墨输入法」，依次点击「在系统中启用知墨」和「切换到知墨输入法」。随后可在应用内的试用框或其他应用中输入。已安装旧版的设备可直接覆盖安装，保留加密记忆和偏好。卸载会清除应用数据。
+GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.9.1-alpha13.apk/raw?ref=android-v0.9.1-alpha13) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.9.1-alpha13/ZhimoIME-0.9.1-alpha13.apk)
+
+安装后打开「知墨输入法」，依次点击「在系统中启用知墨」和「切换到知墨输入法」。随后可在应用内的试用框或其他应用中输入。已安装旧版的设备可直接覆盖安装，保留加密记忆和偏好。卸载会清除应用数据。
 
 APK 使用本地开发证书签名，属于预览版本。词库、统计语言模型和 GRU 权重已经随包提供，首次使用会在后台校验并部署到应用私有目录，无需联网。最终 APK 摘要见同目录 `.apk.sha256` 文件。不要把 `zhimo-instrumentation.apk` 当作日常安装包，它仅供隔离模拟器验证。
 
 ### 一键更新
 
 从 0.8 起只安装、更新一个 `ZhimoIME`。在主页打开「软件更新 → 一键更新」，Android 会显示一次安装确认。首次使用时按系统提示允许知墨安装更新。0.7.x 用户可从发布页直接覆盖安装 `ZhimoIME`，随后可卸载旧的「知墨热词更新器」。旧更新器自带的安装流程会最后迁移一次旧组件。
+
+自 alpha13 起，主页「软件更新 → 更新来源」可以选「自动（优先 GitLab）」「GitLab」或「GitHub」。自动模式在版本查询或安装包下载失败时尝试另一站。固定选 GitLab 后，版本清单与 APK 都由 `gitlab.com` 提供，无需登录。国内手机能否直连取决于当前网络。alpha12 或更早的版本可直接从上面的 GitLab 链接覆盖安装一次。
 
 「每天自动检查新版本」和定时热词下载分别设置，默认均关闭。软件更新核对下载大小、SHA-256、包名、版本和本机已装应用的签名。
 
@@ -98,7 +102,7 @@ APK 使用本地开发证书签名，属于预览版本。词库、统计语言�
 
 维护者的云电脑 Harness 可以用仓库签名脚本和私有签名包给主 APK 签名，也可以在构建时传入签名目录。两种方式都自动校验正式证书。[Harness 签名与取包说明](docs/HARNESS_SIGNING.md)
 
-递增 `version.properties` 并更新 `CHANGELOG.md`。运行构建、审计与 `tools/make_update_manifest.py`，先推送版本标签并上传同名 `ZhimoIME-<versionName>.apk`，再发布 `main` 的 `updates/android-single.json`。0.8.0-alpha11 另附最后一个旧版迁移包以兼容 alpha10 的双包安装器，旧双包清单 `updates/android.json` 固定在 alpha11。
+递增 `version.properties` 并更新 `CHANGELOG.md`。运行构建、审计与 `tools/make_update_manifest.py`，将源码标签 `v<versionName>` 推到两个仓库。在 GitHub Release 上传签名的 `ZhimoIME-<versionName>.apk`，并运行 `python tools/publish_gitlab_apk.py` 将同一文件推到 GitLab 下载标签 `android-v<versionName>`。确认两个地址均能匿名下载后，再把含 `updates/android-single.json` 的 `main` 推到两个仓库。[GitLab 源码](https://gitlab.com/rickcen01/ZhimoIME) · [GitHub 源码](https://github.com/rickcen01/ZhimoIME)0.8.0-alpha11 另附最后一个旧版迁移包以兼容 alpha10 的双包安装器，旧双包清单 `updates/android.json` 固定在 alpha11。
 
 ## 测试
 

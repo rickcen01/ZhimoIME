@@ -20,7 +20,8 @@ public final class SoftwareUpdateActivity extends Activity {
     private static final int GREEN = 0xff166b5a, INK = 0xff1b2f2a, MUTED = 0xff52675d;
     private TextView status, notes;
     private ProgressBar progress;
-    private Button primary;
+    private Button primary, sourceButton;
+    private int checkGeneration;
     private SoftwareRelease release;
     private Thread worker;
     private boolean busy, available, permissionPending;
@@ -65,7 +66,12 @@ public final class SoftwareUpdateActivity extends Activity {
         auto.setOnCheckedChangeListener((v, on) -> {
             if (!SoftwareCheckJob.schedule(this, on)) { auto.setChecked(false); status.setText("系统暂未允许自动检查"); }
         });
-        label(body, "更新来自 GitHub 的 rickcen01/ZhimoIME。自动检查只查询版本，安装包在你点击更新后下载。", 14, MUTED, false);
+        sourceButton = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        sourceButton.setAllCaps(false); sourceButton.setMinHeight(dp(48));
+        sourceButton.setTextColor(dark ? 0xffa3d3ab : GREEN); body.addView(sourceButton);
+        sourceButton.setOnClickListener(v -> chooseSource());
+        showSource();
+        label(body, "自动模式优先连接 GitLab，遇到连接或下载失败时尝试 GitHub。指定单一来源时，自动检查和下载都只连接所选平台。", 14, MUTED, false);
 
         release = SoftwareRelease.cached(this);
         if (state != null && release != null) {
@@ -88,13 +94,30 @@ public final class SoftwareUpdateActivity extends Activity {
         if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         t.setPadding(0, dp(5), 0, dp(6)); parent.addView(t); return t;
     }
+    private void showSource() {
+        sourceButton.setText("更新来源 · " + UpdateSource.selected(this).label);
+    }
+    private void chooseSource() {
+        UpdateSource[] sources = UpdateSource.values();
+        String[] names = new String[sources.length];
+        for (int i = 0; i < sources.length; i++) names[i] = sources[i].label;
+        new AlertDialog.Builder(this).setTitle("更新来源")
+                .setSingleChoiceItems(names, UpdateSource.selected(this).ordinal(), (dialog, index) -> {
+                    dialog.dismiss();
+                    if (sources[index] == UpdateSource.selected(this)) return;
+                    sources[index].select(this); showSource();
+                    if (worker != null) worker.interrupt();
+                    release = SoftwareRelease.cached(this);
+                    check();
+                }).setNegativeButton("取消", null).show();
+    }
     private boolean alive() { return !isFinishing() && !isDestroyed(); }
     private void working(String text, boolean bar) {
-        busy = true; status.setText(text); primary.setEnabled(false); primary.setText("请稍候");
+        busy = true; sourceButton.setEnabled(false); status.setText(text); primary.setEnabled(false); primary.setText("请稍候");
         progress.setVisibility(bar ? View.VISIBLE : View.GONE); progress.setProgress(0);
     }
     private void ready(String problem) {
-        busy = false;
+        busy = false; sourceButton.setEnabled(true);
         available = false;
         List<SoftwareRelease.Item> items = java.util.Collections.emptyList();
         try { if (release != null) items = release.pending(this); }
@@ -109,13 +132,16 @@ public final class SoftwareUpdateActivity extends Activity {
         } else notes.setText(problem == null ? "已是最新版本，热词与软件更新已内置在知墨。" : "请检查网络连接后重试。");
     }
     private void check() {
+        final UpdateSource mode = UpdateSource.selected(this);
+        final int generation = ++checkGeneration;
         working("正在检查版本…", false); notes.setText("");
+        sourceButton.setEnabled(true);
         worker = new Thread(() -> {
             try {
-                SoftwareRelease result = SoftwareRelease.check(this);
-                runOnUiThread(() -> { if (alive()) { release = result; ready(null); } });
+                SoftwareRelease result = SoftwareRelease.check(this, mode);
+                runOnUiThread(() -> { if (alive() && generation == checkGeneration) { release = result; ready(null); } });
             } catch (Exception e) {
-                runOnUiThread(() -> { if (alive()) ready("暂时无法检查 GitHub 更新"); });
+                runOnUiThread(() -> { if (alive() && generation == checkGeneration) ready("暂时无法检查更新，可切换来源后重试"); });
             }
         }, "zhimo-release-check");
         worker.start();
@@ -137,11 +163,12 @@ public final class SoftwareUpdateActivity extends Activity {
             if (remaining.isEmpty()) { ready(null); return; }
             item = remaining.get(0);
         } catch (PackageManager.NameNotFoundException e) { ready("无法读取知墨的安装版本"); return; }
+        final UpdateSource mode = UpdateSource.selected(this);
         working("正在下载并校验" + item.label(), true);
         worker = new Thread(() -> {
             try {
                 int[] last = {-1};
-                File apk = release.download(this, item, bytes -> {
+                File apk = release.download(this, item, mode, bytes -> {
                     int percent = (int) (bytes * 100 / item.size);
                     if (percent != last[0]) {
                         last[0] = percent;

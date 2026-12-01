@@ -18,6 +18,10 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (mode.equals("update-hosts")) {
+                report.putString("stream", dev.zhimo.hotwords.UpdateSourceChecks.run());
+                finish(-1, report); return;
+            }
             if (mode.equals("daily-defaults")) {
                 Prefs p=new Prefs(context); android.content.SharedPreferences.Editor options=p.data.edit();
                 for(KeyboardProfile profile:KeyboardProfile.values()) options.remove(profile.setting("candidateToolsLeft"));
