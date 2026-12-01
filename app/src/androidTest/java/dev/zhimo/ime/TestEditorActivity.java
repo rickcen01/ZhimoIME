@@ -8,6 +8,7 @@ import android.widget.*;
 
 /** Synthetic editor fields for ADB/UI compatibility checks. */
 public final class TestEditorActivity extends Activity {
+    volatile boolean shortSelection;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         LinearLayout column = new LinearLayout(this); column.setOrientation(LinearLayout.VERTICAL);
@@ -21,7 +22,19 @@ public final class TestEditorActivity extends Activity {
         add(column, "数字输入", InputType.TYPE_CLASS_NUMBER, 0, 106);
     }
     private void add(LinearLayout parent, String hint, int type, int options, int id) {
-        EditText field = new EditText(this); field.setHint(hint); field.setId(id); field.setTextSize(18);
+        EditText field = new EditText(this) {
+            @Override public android.view.inputmethod.InputConnection onCreateInputConnection(EditorInfo info) {
+                android.view.inputmethod.InputConnection base = super.onCreateInputConnection(info);
+                if (id != 101 || base == null) return base;
+                return new android.view.inputmethod.InputConnectionWrapper(base, false) {
+                    @Override public CharSequence getSelectedText(int flags) {
+                        CharSequence text = super.getSelectedText(flags);
+                        return shortSelection && text != null && text.length() > 2 ? text.subSequence(0, 2) : text;
+                    }
+                };
+            }
+        };
+        field.setHint(hint); field.setId(id); field.setTextSize(18);
         field.setInputType(type); field.setImeOptions(options); field.setSaveEnabled(false);
         field.setOnEditorActionListener((v, action, event) -> {
             if (action == EditorInfo.IME_ACTION_SEARCH) { field.setHint("搜索动作已收到"); return true; }

@@ -21,10 +21,14 @@ import java.util.Collections;
 
 /** Native, accessible controls; no WebView, remote content or clipboard listener. */
 final class KeyboardView extends LinearLayout {
-    interface Actions { void key(String key); void pick(Candidate candidate, long revision); void reject(Candidate candidate, long revision); }
+    interface Actions {
+        void key(String key); void pick(Candidate candidate, long revision); void reject(Candidate candidate, long revision);
+        void clipboardClosed();
+    }
     private final Actions actions;
     private final LinearLayout keys, candidateRow, toolbar, candidateBar, statusBar, utilityPanel;
     private String panel = "";
+    private PrivateClipboardPanel clipboard;
     private boolean lastNumbers, lastCaps, numericField, sensitiveField;
     private int emojiPage;
     private final TextView expandedTitle;
@@ -565,14 +569,21 @@ final class KeyboardView extends LinearLayout {
     void closePanel() {
         stopRepeat(); panel = "";
         if (utilityPanel != null) { utilityPanel.removeAllViews(); updateExpanded(); }
+        releaseClipboardPanel();
+    }
+    PrivateClipboardPanel clipboardPanel() { return clipboard; }
+    void openClipboard() { if (clipboard == null) showPanel("clipboard"); }
+    private void releaseClipboardPanel() {
+        if (clipboard != null) { clipboard = null; actions.clipboardClosed(); }
     }
     private void showPanel(String name) {
         if (name.equals(panel) && !name.equals("emoji")) { closePanel(); return; }
         stopRepeat(); expanded = false; panel = name; utilityPanel.removeAllViews();
+        releaseClipboardPanel();
         LinearLayout heading = new LinearLayout(getContext()); heading.setGravity(Gravity.CENTER_VERTICAL);
         heading.addView(small("返回", "PANEL_BACK"), new LayoutParams(Ui.dp(getContext(), 56), -1));
         String title = name.equals("tools") ? "键盘工具" : name.equals("edit") ? "文本编辑" : name.equals("emoji") ? "表情"
-                : name.equals("profiles") ? "输入习惯" : "键盘调整";
+                : name.equals("profiles") ? "输入习惯" : name.equals("clipboard") ? "私人剪贴板" : "键盘调整";
         TextView text = Ui.text(getContext(), title, 14, ink, true);
         heading.addView(text, new LayoutParams(0, -2, 1));
         utilityPanel.addView(heading, new LayoutParams(-1, Ui.dp(getContext(), 38)));
@@ -581,7 +592,10 @@ final class KeyboardView extends LinearLayout {
                     new String[]{"LAYOUT", "PRIVATE", "RESIZE"});
             panelRow(new String[]{"双手键盘", "左手键盘", "右手键盘"}, new String[]{"HAND:full", "HAND:left", "HAND:right"});
             panelRow(new String[]{"输入习惯", "符号面板", "表情面板", "文本编辑"}, new String[]{"PROFILES", "OPEN_SYMBOLS", "EMOJI", "EDIT"});
-            panelRow(new String[]{"记忆库", "设置", "知墨主页"}, new String[]{"MEMORY", "SETTINGS", "HOME"});
+            panelRow(new String[]{"私人剪贴板", "记忆库", "设置", "知墨主页"}, new String[]{"CLIP_OPEN", "MEMORY", "SETTINGS", "HOME"});
+        } else if (name.equals("clipboard")) {
+            clipboard = new PrivateClipboardPanel(getContext(), actions::key);
+            utilityPanel.addView(clipboard, new LayoutParams(-1, 0, 1));
         } else if (name.equals("profiles")) {
             KeyboardProfile[] profiles = KeyboardProfile.values();
             for (int i = 0; i < profiles.length; i += 2) {
@@ -590,8 +604,9 @@ final class KeyboardView extends LinearLayout {
             }
             panelRow(new String[]{"字号与布局文件"}, new String[]{"STYLE_SETTINGS"});
         } else if (name.equals("edit")) {
-            panelRow(new String[]{"全选", "复制", "剪切", "粘贴"},
-                    new String[]{"EDIT_SELECT_ALL", "EDIT_COPY", "EDIT_CUT", "EDIT_PASTE"});
+            panelRow(new String[]{"全选", "私密复制", "私密剪切", "粘贴最近"},
+                    new String[]{"EDIT_SELECT_ALL", "CLIP_COPY", "CLIP_CUT", "CLIP_LATEST"});
+            panelRow(new String[]{"私人剪贴板", "系统粘贴"}, new String[]{"CLIP_OPEN", "SYSTEM_PASTE"});
             panelRow(new String[]{"行首", "↑", "行尾"}, new String[]{"CURSOR_HOME", "CURSOR_UP", "CURSOR_END"});
             panelRow(new String[]{"←", "↓", "→", "⌫"},
                     new String[]{"CURSOR_LEFT", "CURSOR_DOWN", "CURSOR_RIGHT", "BACKSPACE"});
@@ -648,9 +663,8 @@ final class KeyboardView extends LinearLayout {
         for (int i = 0; i < labels.length; i++) {
             Button button = button(labels[i], commands[i], false);
             styleKey(button, commands[i]);
-            if (privateDisplay && commands[i].equals("MEMORY")
-                    || sensitiveField && (commands[i].equals("EDIT_COPY") || commands[i].equals("EDIT_CUT")
-                    || commands[i].equals("EDIT_SELECT_ALL"))) { button.setEnabled(false); button.setAlpha(.45f); }
+            if (privateDisplay && (commands[i].equals("MEMORY") || commands[i].startsWith("CLIP_"))
+                    || sensitiveField && commands[i].equals("EDIT_SELECT_ALL")) { button.setEnabled(false); button.setAlpha(.45f); }
             if (panel.equals("emoji")) button.setTextSize(24);
             if (commands[i].equals("PROFILE:" + profile.id)) { button.setText(labels[i] + " ✓"); button.setTextColor(accent); button.setSelected(true); }
             if (commands[i].startsWith("CURSOR_")) {
@@ -663,6 +677,7 @@ final class KeyboardView extends LinearLayout {
         utilityPanel.addView(row, new LayoutParams(-1, 0, 1));
     }
     @Override protected void onDetachedFromWindow() {
-        stopRepeat(); if (wordMenu != null) wordMenu.dismiss(); super.onDetachedFromWindow();
+        stopRepeat(); if (clipboard != null) closePanel();
+        if (wordMenu != null) wordMenu.dismiss(); super.onDetachedFromWindow();
     }
 }

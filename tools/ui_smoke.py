@@ -64,7 +64,13 @@ result = {'cursorTransitions': 15, 'serial': args.serial, 'engineAssertions': in
 for mode, runner, field, label in [
         ('ergonomics', 'UiSmokeInstrumentation', 'ergonomicsScenarios', 'keyboard ergonomics scenarios'),
         ('profiles', 'UiSmokeInstrumentation', 'profileScenarios', 'live profile scenarios'),
-        ('layouts', 'SmokeInstrumentation', 'layoutFileAssertions', 'layout file assertions')]:
+        ('layouts', 'SmokeInstrumentation', 'layoutFileAssertions', 'layout file assertions'),
+        ('clipboard-store', 'SmokeInstrumentation', 'clipboardStoreAssertions', 'clipboard storage assertions'),
+        ('clipboard-reopen', 'SmokeInstrumentation', 'clipboardRestartAssertions', 'clipboard storage assertions'),
+        ('clipboard', 'UiSmokeInstrumentation', 'clipboardScenarios', 'private clipboard scenarios')]:
+    if mode == 'clipboard-reopen':
+        assert 'Success' in adb('install', '-r', ROOT / 'dist' / APK_NAME)
+        result['clipboardOverlayInstall'] = True
     log = adb('shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', mode, 'dev.zhimo.ime.test/dev.zhimo.ime.' + runner)
     (REPORT / (mode + '.txt')).write_text(log, encoding='utf-8')
     count = re.search(r'PASS (\d+) ' + label, log)

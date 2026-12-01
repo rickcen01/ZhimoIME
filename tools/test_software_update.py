@@ -206,6 +206,13 @@ try:
     report = {'version':VERSION,'serial':args.serial,'transport':mode,'sourceConsent':True,'scheduledCheckAndBadge':True,
               'cancelAndRetry':True,'keyboardUpdated':True,'updaterUpdated':True,
               'sha256':{name:hashlib.sha256((ROOT/'dist'/name).read_bytes()).hexdigest() for name in [APK_NAME,UPDATER_NAME]}}
+    if args.live:
+        adb('shell', 'am', 'start', '-W', '-f', '0x10008000', '-n', component)
+        open_home_update('软件更新')
+        label('已是最新版本')
+        find_node(lambda node: node.get('text', '').startswith('当前版本') and VERSION in node.get('text', ''))
+        report['latestVersionDisplayed'] = True
+        print('PASS current version and latest status shown after upgrade', flush=True)
     if not args.live: report['corruptDownloadRejected'] = True
     if args.from_feed_rev: report['previousPublicRelease'] = old['versionName']
     (ROOT/'docs'/f'software-update-{VERSION}-{args.serial}-{mode}.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

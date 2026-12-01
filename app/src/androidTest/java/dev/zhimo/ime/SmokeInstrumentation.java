@@ -18,6 +18,10 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (mode.equals("clipboard-store") || mode.equals("clipboard-reopen")) {
+                int count = new ClipboardChecks().run(context, mode.equals("clipboard-reopen"));
+                report.putString("stream", "PASS " + count + " clipboard storage assertions\n"); finish(-1, report); return;
+            }
             if (mode.equals("layouts")) {
                 layoutFiles(context);
                 report.putString("stream", "PASS " + passed + " layout file assertions\n"); finish(-1, report); return;

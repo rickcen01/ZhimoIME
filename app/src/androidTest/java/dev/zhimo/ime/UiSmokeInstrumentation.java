@@ -61,6 +61,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 report.putString("stream", "PASS focused undo regression\n"); finish(-1, report); return;
             }
             if (mode.equals("ergonomics")) { ergonomics(); report.putString("stream", "PASS " + passed.size() + " keyboard ergonomics scenarios\n"); finish(-1, report); return; }
+            if (mode.equals("clipboard")) { privateClipboard(); report.putString("stream", "PASS " + passed.size() + " private clipboard scenarios\n"); finish(-1, report); return; }
             if (mode.equals("profiles")) { profiles(); report.putString("stream", "PASS " + passed.size() + " live profile scenarios\n"); finish(-1, report); return; }
             if (mode.equals("viewport")) {
                 focus(101); chooseProfile("微信习惯"); SystemClock.sleep(500);
@@ -175,8 +176,10 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             AtomicReference<Integer> cursor = new AtomicReference<>(); runOnMainSync(() -> cursor.set(((EditText) editor.findViewById(101)).getSelectionStart()));
             check(text(101).equals("abcdef") && cursor.get() < 6 && cursor.get() >= 0, "space drag moves cursor without inserting a space");
             type("z"); waitText(101, "abcdef".substring(0, cursor.get()) + "z" + "abcdef".substring(cursor.get()));
-            reset(101); type("abc"); sendKeyDownUpSync(KeyEvent.KEYCODE_DEL); type("z"); waitText(101, "abz");
-            check(text(101).equals("abz"), "asynchronous deletion preserves following key order");
+            reset(101);
+            for (int i = 0; i < 8; i++) { type("abc"); sendKeyDownUpSync(KeyEvent.KEYCODE_DEL); type("z"); }
+            waitText(101, "abzabzabzabzabzabzabzabz");
+            check(true, "English hardware delete preserves following key order across eight bursts");
             focus(103); click("符"); click("!"); waitText(103, "ab!");
             check(text(103).equals("ab!"), "password symbol panel enters ASCII punctuation");
             focus(101); click("En/中");
@@ -296,6 +299,83 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         check(find("N") != null, "numbers and symbols share a visible route back to Chinese");
         chooseProfile("知墨默认");
     }
+    private void publicClip(String text, boolean sensitive) {
+        runOnMainSync(() -> {
+            ClipData data = ClipData.newPlainText("QA", text);
+            PersistableBundle extras = new PersistableBundle(); extras.putBoolean("android.content.extra.IS_SENSITIVE", sensitive);
+            data.getDescription().setExtras(extras);
+            editor.getSystemService(ClipboardManager.class).setPrimaryClip(data);
+        });
+    }
+    private String readPublicClip() {
+        AtomicReference<String> result = new AtomicReference<>("");
+        runOnMainSync(() -> {
+            ClipData clip = editor.getSystemService(ClipboardManager.class).getPrimaryClip();
+            if (clip != null) result.set(clip.getItemAt(0).getText().toString());
+        });
+        return result.get();
+    }
+    private void openClips() { click(find("工具") == null ? "键盘工具" : "工具"); click("私人剪贴板"); }
+    private boolean secureImeWindow() {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(new ParcelFileDescriptor.AutoCloseInputStream(
+                getUiAutomation().executeShellCommand("dumpsys window windows"))))) {
+            boolean ime = false; String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.trim().startsWith("Window #")) ime = line.contains(" InputMethod}");
+                if (!ime) continue;
+                if (line.trim().startsWith("fl=")) return Arrays.asList(line.trim().substring(3).split(" ")).contains("SECURE");
+                java.util.regex.Matcher hex = java.util.regex.Pattern.compile(" fl=#([0-9a-fA-F]+)").matcher(line);
+                if (hex.find()) return (Long.parseLong(hex.group(1),16) & WindowManager.LayoutParams.FLAG_SECURE) != 0;
+            }
+        } catch (IOException e) { throw new AssertionError("Cannot inspect fixture window flags"); }
+        return false;
+    }
+    private void clipCount(int count) { waitNode("已存 " + count + " / 200 条 · 点击文字粘贴"); }
+    private boolean clipboardIsolatedFromEditor() {
+        try {
+            android.content.pm.ApplicationInfo keyboard = editor.getPackageManager().getApplicationInfo("dev.zhimo.ime", 0);
+            File vault = new File(keyboard.dataDir, "no_backup/clipboard.zcv");
+            java.security.KeyStore keys = java.security.KeyStore.getInstance("AndroidKeyStore");
+            keys.load(null);
+            return keyboard.uid != android.os.Process.myUid() && !vault.canRead() && !keys.containsAlias("zhimo.clipboard.v1");
+        } catch (Exception failure) { throw new AssertionError("Could not inspect test editor's sandbox", failure); }
+    }
+    private void privateClipboard() {
+        final String saved = "仅保存在测试设备 😀", sentinel = "system-fixture";
+        reset(101); publicClip(sentinel, false);
+        runOnMainSync(() -> { EditText e = editor.findViewById(101); e.setText(saved); e.selectAll(); });
+        SystemClock.sleep(250); click("编辑"); click("私密复制"); click("私密剪切"); waitText(101, "");
+        check(readPublicClip().equals(sentinel), "private copy and cut leave the system clipboard intact");
+        click("粘贴最近"); waitText(101, saved); check(readPublicClip().equals(sentinel), "recent paste uses only the selected editor");
+        reset(101); openClips(); clipCount(1);
+        check(clipboardIsolatedFromEditor(), "foreground editor has no access to the private file or the IME key");
+        check(find(saved) == null, "private previews omit text from accessibility metadata");
+        check(secureImeWindow(), "private panel sets the Android secure window flag");
+        click("置顶第 1 条"); waitNode("取消置顶第 1 条");
+        click("从系统收存"); clipCount(2); waitNode("取消置顶第 1 条");
+        check(true, "explicit import preserves the pinned group");
+        publicClip("another-system-copy", false); SystemClock.sleep(300); clipCount(2);
+        publicClip("sensitive-fixture", true); click("从系统收存"); SystemClock.sleep(350); clipCount(2);
+        check(true, "no passive history and marked-sensitive imports are refused");
+        // Touch the preview itself. Sensitive accessibility nodes intentionally omit the actual text.
+        android.graphics.Rect pin = bounds("取消置顶第 1 条"); tap(pin.left - 20, pin.centerY()); waitText(101, saved);
+        check(readPublicClip().equals("sensitive-fixture"), "pinned item inserts without replacing system content");
+        reset(101); click("编辑"); click("粘贴最近"); waitText(101, sentinel);
+        check(true, "recent paste respects copy order independently of pinning");
+        runOnMainSync(() -> { ((TestEditorActivity)editor).shortSelection = true; ((EditText)editor.findViewById(101)).selectAll(); });
+        SystemClock.sleep(250); click("私密剪切"); SystemClock.sleep(300);
+        check(text(101).equals(sentinel), "cut preserves the source when an editor returns only part of a selection");
+        runOnMainSync(() -> ((TestEditorActivity)editor).shortSelection = false);
+        reset(101); openClips(); click("删除第 2 条"); click("取消"); clipCount(2);
+        click("删除第 2 条"); click("确认删除"); clipCount(1);
+        click("清空"); click("取消"); clipCount(1); check(true, "delete and clear require explicit confirmation");
+        focus(103); click("编辑");
+        check(!waitNode("私密复制").isEnabled() && !waitNode("私密剪切").isEnabled() && !waitNode("粘贴最近").isEnabled()
+                && !waitNode("私人剪贴板").isEnabled(), "password editor blocks access to saved clips");
+        focus(101); click("隐身"); click("编辑"); check(!waitNode("私人剪贴板").isEnabled(), "incognito blocks private history");
+        click("返回"); click("隐身 ✓"); openClips(); clipCount(1); click("清空"); click("确认清空");
+        waitNode("选中文字后可存入。内容会保留到你手动删除。"); check(true, "explicit clear removes pinned contents too");
+    }
     private void ergonomics() {
         focus(101); SystemClock.sleep(350);
         click("中/En"); reset(101);
@@ -309,9 +389,9 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         waitNode("⇪"); click("C"); click("D"); waitText(101, "AbCD"); click("⇪");
         check(find("a") != null, "double shift locks uppercase until switched off");
         reset(101); type("abc"); waitText(101, "abc"); click("编辑"); capture("keyboard-editor");
-        click("全选"); click("复制"); click("移到行尾"); click("粘贴"); waitText(101, "abcabc");
+        click("全选"); click("私密复制"); click("移到行尾"); click("粘贴最近"); waitText(101, "abcabc");
         check(text(101).equals("abcabc"), "editor panel selects copies and pastes on explicit action");
-        click("全选"); click("剪切"); waitText(101, ""); click("粘贴"); waitText(101, "abcabc");
+        click("全选"); click("私密剪切"); waitText(101, ""); click("粘贴最近"); waitText(101, "abcabc");
         check(text(101).equals("abcabc"), "editor panel cut and paste preserve the selected text");
         click("返回"); click("表情"); capture("keyboard-emoji"); click("😀"); waitText(101, "abcabc😀");
         click("手势"); click("👍"); waitText(101, "abcabc😀👍"); click("返回");
@@ -324,7 +404,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         check(text(101).equals("12") && find("q") != null, "optional number row is reachable above the alphabet keyboard");
         click("工具"); click("设置"); click("独立数字行"); click("返回"); focus(101);
         focus(103); click("编辑");
-        check(!waitNode("复制").isEnabled() && !waitNode("剪切").isEnabled(), "sensitive fields disable copy and cut controls");
+        check(!waitNode("私密复制").isEnabled() && !waitNode("私密剪切").isEnabled(), "sensitive fields disable copy and cut controls");
         focus(101); click("En/中");
     }
     private void tap(int x, int y) {

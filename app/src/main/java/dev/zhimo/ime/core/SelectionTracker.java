@@ -14,6 +14,7 @@ public final class SelectionTracker {
     }
     private final ArrayList<Expected> expected = new ArrayList<>();
     public void reset(int first, int last) { start = first; end = last; composition = -1; expected.clear(); }
+    public int selectedLength() { return start < 0 || end < 0 ? -1 : Math.abs(end - start); }
     private int base() { return composition >= 0 ? composition : Math.min(start, end); }
     public void compose(int length) {
         int base = base();

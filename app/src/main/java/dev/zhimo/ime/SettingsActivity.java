@@ -41,6 +41,11 @@ public final class SettingsActivity extends Activity {
         LinearLayout memory = section(body, "本地记忆");
         toggle(memory, "本地选词学习", "按应用记住你的用词偏好，可在记忆库逐条管理。", "learning", prefs.learning());
         toggle(memory, "全局隐身模式", "在任何应用中暂停个人记忆读写。", "incognito", prefs.incognito());
+        Ui.gap(body, 16);
+        LinearLayout clipboard = section(body, "私人剪贴板");
+        clipboard.addView(Ui.text(this, "选中文字，在键盘「编辑」点「私密复制」或「私密剪切」。在「工具 → 私人剪贴板」可粘贴、置顶和删除。保存的文字长期留在这台设备，卸载或清除应用数据后会移除。", 14, Ui.INK, false));
+        Ui.gap(clipboard, 8);
+        clipboard.addView(Ui.text(this, "其他应用里的普通复制使用 Android 系统剪贴板。需要长期留存时，可点「从系统收存」。隐身和敏感输入框暂停私人剪贴板。", 13, Ui.MUTED, false));
         Ui.gap(body, 18);
         body.addView(Ui.text(this, "横滑空格移动光标；英文 Shift 单击输入一个大写字母，双击锁定大写。键盘工具中可调整尺寸和单手模式。", 14, Ui.MUTED, false));
     }

@@ -1,29 +1,18 @@
 package dev.zhimo.ime;
 
 import android.content.Context;
-import android.security.keystore.KeyGenParameterSpec;
-import android.security.keystore.KeyProperties;
-import android.util.AtomicFile;
 import dev.zhimo.ime.core.*;
-import javax.crypto.Cipher;
-import javax.crypto.KeyGenerator;
-import javax.crypto.SecretKey;
-import javax.crypto.spec.GCMParameterSpec;
-import java.io.*;
-import java.nio.charset.StandardCharsets;
-import java.security.KeyStore;
 import java.util.*;
 
 /** One process, one vault. Synchronized transactions prevent stale saves resurrecting deleted entries. */
 final class MemoryVault {
     private static final String ALIAS = "zhimo.memory.v1";
-    private static final byte[] AAD = "Zhimo memory version 1".getBytes(StandardCharsets.UTF_8);
     private static MemoryVault instance;
     static synchronized MemoryVault get(Context context) {
         if (instance == null) instance = new MemoryVault(context.getApplicationContext());
         return instance;
     }
-    private final AtomicFile file;
+    private final SealedFile file;
     private volatile List<MemoryEntry> entries = Collections.emptyList();
     private volatile boolean loaded, failed;
     private volatile long generation;
@@ -36,7 +25,7 @@ final class MemoryVault {
         }
     }
     private MemoryVault(Context context) {
-        file = new AtomicFile(new File(context.getNoBackupFilesDir(), "memory.zmv"));
+        file = new SealedFile(context, "memory.zmv", ALIAS, "Zhimo memory version 1", MemoryCodec.MAX_BYTES);
     }
     long generation() { return generation; }
     boolean healthy() { loadForRead(); return !failed; }
@@ -150,32 +139,16 @@ final class MemoryVault {
         generation++;
         // Remove ciphertext and rotate the per-install key. No plaintext export or backup exists.
         try {
-            file.delete();
-            KeyStore ks = store();
-            if (ks.containsAlias(ALIAS)) ks.deleteEntry(ALIAS);
-            if (file.getBaseFile().exists()) throw new IOException("Vault deletion failed");
+            file.erase();
             entries = new ArrayList<>(); loaded = true; failed = false;
             return true;
         } catch (Exception error) { entries = Collections.emptyList(); failed = true; return false; }
     }
     private void ensureLoaded() {
         if (loaded) return;
-        if (!file.getBaseFile().exists() && !new File(file.getBaseFile() + ".bak").exists()) { loaded = true; return; }
         try {
-            byte[] sealed;
-            try (InputStream input = file.openRead(); ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
-                byte[] buffer = new byte[8192]; int n;
-                while ((n = input.read(buffer)) != -1) {
-                    bytes.write(buffer, 0, n);
-                    if (bytes.size() > MemoryCodec.MAX_BYTES + 64) throw new IOException("Oversized vault");
-                }
-                sealed = bytes.toByteArray();
-            }
-            if (sealed.length < 29 || sealed[0] != 1) throw new IOException("Invalid vault");
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.DECRYPT_MODE, key(false), new GCMParameterSpec(128, Arrays.copyOfRange(sealed, 1, 13)));
-            cipher.updateAAD(AAD);
-            byte[] plain = cipher.doFinal(sealed, 13, sealed.length - 13);
+            byte[] plain = file.read();
+            if (plain == null) return;
             try { entries = MemoryCodec.decode(plain); } finally { Arrays.fill(plain, (byte) 0); }
         } catch (Exception error) {
             // Fail closed; keep damaged ciphertext for an explicit user reset, never overwrite silently.
@@ -183,36 +156,13 @@ final class MemoryVault {
         } finally { loaded = true; }
     }
     private boolean persist(List<MemoryEntry> next) {
-        FileOutputStream output = null;
         byte[] plain = null;
         try {
             plain = MemoryCodec.encode(next);
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.ENCRYPT_MODE, key(true)); // Keystore generates a fresh random IV.
-            cipher.updateAAD(AAD);
-            byte[] sealed = cipher.doFinal(plain);
-            if (cipher.getIV().length != 12) throw new IOException("Unexpected GCM IV");
-            output = file.startWrite();
-            output.write(1); output.write(cipher.getIV()); output.write(sealed);
-            file.finishWrite(output); output = null;
+            file.writeLegacy(plain);
             entries = next; return true;
         } catch (Exception error) {
-            if (output != null) file.failWrite(output);
             failed = true; return false;
         } finally { if (plain != null) Arrays.fill(plain, (byte) 0); }
-    }
-    private static KeyStore store() throws Exception {
-        KeyStore store = KeyStore.getInstance("AndroidKeyStore"); store.load(null); return store;
-    }
-    private static SecretKey key(boolean create) throws Exception {
-        KeyStore store = store();
-        if (store.containsAlias(ALIAS)) return (SecretKey) store.getKey(ALIAS, null);
-        if (!create) throw new IOException("Memory key unavailable");
-        KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
-        generator.init(new KeyGenParameterSpec.Builder(ALIAS,
-                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256).setRandomizedEncryptionRequired(true).build());
-        return generator.generateKey();
     }
 }

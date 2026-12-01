@@ -1,0 +1,15 @@
+{
+  "version": "0.6.0-alpha08",
+  "serial": "emulator-5580",
+  "transport": "loopback",
+  "sourceConsent": true,
+  "scheduledCheckAndBadge": true,
+  "cancelAndRetry": true,
+  "keyboardUpdated": true,
+  "updaterUpdated": true,
+  "sha256": {
+    "ZhimoIME-0.6.0-alpha08.apk": "f0144a9a7368a7ec17d8b2e4969d3f9baa85413f16f3224804fc0bee57a83f63",
+    "ZhimoHotwords-0.6.0-alpha08.apk": "5658c6120ddfb80abc5c5706c1986253584e281a75fe62197b1c6984b26b7793"
+  },
+  "corruptDownloadRejected": true
+}

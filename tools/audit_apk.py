@@ -33,8 +33,10 @@ checked = []
 with zipfile.ZipFile(APK) as bundle:
     assert bundle.getinfo('resources.arsc').compress_type == zipfile.ZIP_STORED
     dex = bundle.read('classes.dex')
-    for excluded in [b'SmokeInstrumentation', b'TestEditorActivity', b'DailyChecks', b'UpgradeInstrumentation', b'Evaluation;', b'ClipboardManager', b'java/net/Socket', b'ZhimoQA']:
+    for excluded in [b'SmokeInstrumentation', b'TestEditorActivity', b'DailyChecks', b'UpgradeInstrumentation', b'Evaluation;', b'ClipboardChecks', b'java/net/Socket', b'ZhimoQA',
+                     b'setPrimaryClip', b'clearPrimaryClip', b'addPrimaryClipChangedListener', b'coerceToText']:
         assert excluded not in dex, 'Unexpected production dependency: ' + str(excluded)
+    assert b'getPrimaryClip' in dex and b'clipboard.zcv' in dex and 'E: provider (' not in manifest
     for line in bundle.read('assets/MANIFEST.sha256').decode().splitlines():
         digest, name = line.split()
         if name in ['emoji.txt', 'sime.ft.dict.txt']: continue
@@ -54,7 +56,8 @@ with zipfile.ZipFile(APK) as bundle:
     assert not any(x.startswith('assets/') and ('sentences.txt' in x or 'memory.zmv' in x) for x in bundle.namelist())
 subprocess.run([str(SDK / 'build-tools/35.0.0/zipalign.exe'), '-c', '-P', '16', '4', str(copy)], check=True)
 report = {'apk': APK.name, 'sha256': hashlib.sha256(APK.read_bytes()).hexdigest(), 'bytes': APK.stat().st_size,
-          'requestedPermissions': [], 'backupDisabled': True, 'abis': ['arm64-v8a', 'x86_64'],
+          'requestedPermissions': [], 'backupDisabled': True, 'clipboardSystemWriteOrListenerRefs': [],
+          'keyboardContentProviders': [], 'abis': ['arm64-v8a', 'x86_64'],
           'modelSha256Verified': checked, 'testCodeExcluded': True, 'zipAlignment16KB': True,
           'nativeSegmentAlignment16KB': True}
 updater = ROOT / 'dist' / UPDATER_NAME
@@ -70,7 +73,7 @@ with zipfile.ZipFile(updater) as archive:
     dex = archive.read('classes.dex')
     assert b'https://solarhell.github.io/hot-search-crawler/latest.json' in dex
     assert b'https://raw.githubusercontent.com/rickcen01/ZhimoIME/main/updates/android.json' in dex
-    assert all(blocked not in dex for blocked in [b'MemoryVault', b'InputConnection', b'ClipboardManager', b'WebView', b'getTextBeforeCursor'])
+    assert all(blocked not in dex for blocked in [b'MemoryVault', b'PrivateClipboard', b'clipboard.zcv', b'InputConnection', b'ClipboardManager', b'WebView', b'getTextBeforeCursor'])
 assert 'dev.zhimo.ime.permission.PUBLISH_HOTWORDS' in manifest
 jdk = Path(os.environ.get('JAVA_HOME', r'C:\Users\11\AppData\Local\SGMBuild\jdk\jdk-17.0.21.1+2'))
 def signer(path):
