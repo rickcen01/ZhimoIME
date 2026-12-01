@@ -323,3 +323,6 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+文字识别使用 Tesseract4Android 4.9.0 (Apache-2.0)，Tesseract OCR 5.5.1 (Apache-2.0)，以及 tesseract-ocr/tessdata_fast 简体中文和英语 LSTM 权重 (Apache-2.0)。Tesseract4Android 基于 tess-two 与 Tesseract Tools for Android。
+原生依赖包括 Leptonica 1.85.0、libpng 1.6.48 和 Independent JPEG Group 的 libjpeg 9f。This software is based in part on the work of the Independent JPEG Group.
+完整版权声明和许可在本 APK 的 assets/ocr/licenses/ 中，固定版本与 SHA-256 在源码 third_party/ocr/README.md 中。

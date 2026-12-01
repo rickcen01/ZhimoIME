@@ -10,6 +10,7 @@ EXE = '.exe' if os.name == 'nt' else ''
 out = WORK / 'core-tests'
 out.mkdir(parents=True, exist_ok=True)
 files = list((ROOT / 'app/src/main/java/dev/zhimo/ime/core').glob('*.java'))
+files.append(ROOT / 'app/src/main/java/dev/zhimo/ime/StickerGif.java')
 files += list((ROOT / 'app/src/test/java').rglob('*.java'))
 subprocess.run([str(JDK / 'bin' / ('javac' + EXE)), '-encoding', 'UTF-8', '--release', '17', '-d', str(out), *map(str, files)], check=True)
 result = subprocess.run([str(JDK / 'bin' / ('java' + EXE)), '-cp', str(out), 'dev.zhimo.ime.core.CoreTests'], check=True, capture_output=True, text=True)

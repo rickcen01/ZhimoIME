@@ -1,0 +1,38 @@
+{
+  "api": 35,
+  "apkSha256": "24dc19f8a6b96a5397e4c12dd060dc41e3fe34484d53897074bc78c21aafa568",
+  "tests": {
+    "consent": "system denial left capture stopped",
+    "png": {
+      "format": "PNG",
+      "frames": 1,
+      "size": [
+        598,
+        707
+      ],
+      "sha256": "01551c378309b79d869126e4ecd6cce3ee67edc7e1be227ea7f14b58e427bda9",
+      "protectedPixelsHidden": false
+    },
+    "gif": {
+      "format": "GIF",
+      "frames": 12,
+      "size": [
+        308,
+        363
+      ],
+      "sha256": "be3a112508e1142fb3266c10523164492bc39c9bb449071ae5f106c8460867f0",
+      "protectedPixelsHidden": false
+    },
+    "ocr": "recognized fixture saved to masked encrypted entry; shared clipboard text and timestamp unchanged",
+    "secure": {
+      "format": "PNG",
+      "frames": 1,
+      "size": [
+        598,
+        707
+      ],
+      "sha256": "829322b735de5aec1dbdffa23fa28962623bd549c4f1b7111377e92af3dc5324",
+      "protectedPixelsHidden": true
+    }
+  }
+}

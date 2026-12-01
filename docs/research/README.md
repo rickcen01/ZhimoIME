@@ -27,3 +27,13 @@
 | 到哪里找系统接口、隐私研究和候选模型的原始说明？ | [官方文档与模型资料索引](sources.md) |
 
 研究笔记保留了四端规划、待验证的性能目标和未采用的方案。安卓发布版的开发回归集共有 98 条，并另有设备测试，均可从测试记录查到条件和结果。[安卓架构](../ARCHITECTURE.md) · [发布验证](../VERIFICATION.md)
+
+## 跨应用收录的可用数据
+
+| 来源应用开放的内容 | Android 接口 | 知墨可以取得的结果 |
+|---|---|---|
+| 允许选择文字或分享文件 | 系统选区、分享面板、带读取授权的内容 URI | 直接保存所选文字，或者得到来源交付的原文件，包括完整动画。 |
+| 只显示可见文字或播放画面 | 用户从快捷设置发起一次 MediaProjection，单次授权并返回来源 | 对裁剪区域做离线 OCR，或将可见像素生成 PNG / 短 GIF。原编码、原分辨率、隐藏帧及平台收藏 ID 无法从可见像素还原。 |
+| 页面使用系统安全窗口或播放受保护的视频 | Android 合成器按来源的安全标志保护画面 | 输出可能留黑或留空，可用的内容取决于来源提供的选区和文件接口。 |
+
+跨窗口拖放需要来源主动启动全局拖放并授权读取文件。在没有拖放或导出操作的聊天气泡中，系统快捷磁贴可以由用户直接启动。Android 14 起系统要求每个投屏会话单独授权，支持单应用共享的设备可进一步缩小范围。识别引擎选用随包分发的 Tesseract 和简体中文、英文模型，以便在断网时完成处理。[Android 跨窗拖放](https://developer.android.com/develop/ui/views/touch-and-input/drag-drop/multi-window) · [屏幕投影生命周期](https://developer.android.com/media/grow/media-projection) · [系统安全窗口](https://developer.android.com/security/fraud-prevention/activities#flag_secure) · [OCR 来源与许可](../../third_party/ocr/README.md)

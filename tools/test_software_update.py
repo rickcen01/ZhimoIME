@@ -21,7 +21,7 @@ import build
 from build_config import ROOT, VERSION, VERSION_CODE, APK_NAME, UPDATER_NAME
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--serial', choices=['emulator-5580', 'emulator-5582'], default='emulator-5580')
+parser.add_argument('--serial', default='emulator-5580')
 parser.add_argument('--live', action='store_true')
 parser.add_argument('--from-feed-rev', help='for --live, migrate the authentic alpha10 pair, or use an actual later single release')
 parser.add_argument('--reuse-fixtures', action='store_true', help='use fixtures already built from this exact source')
@@ -32,6 +32,11 @@ args = parser.parse_args()
 if args.outage != 'none' and (args.live or args.source != 'auto'):
     parser.error('--outage requires a local automatic-source test')
 adb_bin = Path(r'C:\Users\11\AppData\Local\SGMBuild\adb\platform-tools\adb.exe')
+if not re.fullmatch(r'emulator-[0-9]+', args.serial):
+    parser.error('Select a dedicated Zhimo QA emulator')
+name = subprocess.check_output([adb_bin, '-s', args.serial, 'emu', 'avd', 'name']).decode().splitlines()[0].strip()
+if name not in ('Zhimo_API26', 'Zhimo_API35'):
+    parser.error('Select a dedicated Zhimo QA emulator')
 github_only_client = bool(args.from_feed_rev) and int(VERSION_CODE) - 1 < 13
 if github_only_client and args.source == 'gitlab':
     parser.error('The previous public client predates GitLab support')
@@ -53,7 +58,7 @@ def adb(*command, check=True, timeout=90):
     return res.stdout.decode('utf-8', 'replace')
 
 def fixtures():
-    for name in ['app/src/main', 'third_party/sime/save']:
+    for name in ['app/src/main', 'third_party/sime/save', 'third_party/ocr']:
         shutil.copytree(ROOT / name, project / name, dirs_exist_ok=True)
     if not args.live:
         # Only this unpublished fixture gets a loopback transport. The downloaded

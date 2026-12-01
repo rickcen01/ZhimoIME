@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application android:label="知墨输入法" android:icon="@drawable/ic_zhimo"
         android:theme="@style/AppTheme" android:allowBackup="false"
         android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules"
@@ -44,6 +47,16 @@
             </intent-filter>
         </activity>
         <activity android:name=".HotActivity" android:exported="false" />
+        <activity android:name=".CaptureActivity" android:exported="false" android:excludeFromRecents="true"
+            android:taskAffinity="dev.zhimo.ime.capture" android:launchMode="singleTask" />
+        <activity android:name=".CaptureReviewActivity" android:exported="false" android:excludeFromRecents="true"
+            android:taskAffinity="dev.zhimo.ime.capture" android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" />
+        <service android:name=".CaptureService" android:exported="false" android:foregroundServiceType="mediaProjection" />
+        <service android:name=".CaptureTile" android:exported="true" android:icon="@drawable/ic_capture_tile"
+            android:label="知墨屏幕收录" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".SaveSelectionActivity" android:label="存入知墨" android:exported="true"
             android:excludeFromRecents="true" android:allowTaskReparenting="false">

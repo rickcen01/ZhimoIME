@@ -1,0 +1,2 @@
+INSTRUMENTATION_RESULT: stream=PASS offline simplified Chinese and English recognition
+INSTRUMENTATION_CODE: -1

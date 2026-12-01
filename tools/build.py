@@ -116,6 +116,15 @@ def main():
     sources += list(generated.rglob('*.java'))
     classpath = str(android_jar)
     if args.test_apk: classpath += os.pathsep + str(WORK / 'package/classes')
+    ocr_jar = None
+    if not args.test_apk and not args.updater:
+        ocr_aar = need(ROOT / 'third_party/ocr/tesseract4android-4.9.0.aar')
+        if hashlib.sha256(ocr_aar.read_bytes()).hexdigest() != 'bce5d6413a1a5ae3d7240033fbbc851ba3217d0a08d9769400e17a077f42cb2a':
+            raise ValueError('OCR Android library differs from the pinned release')
+        ocr_jar = stage / 'ocr-classes.jar'
+        with zipfile.ZipFile(ocr_aar) as library:
+            ocr_jar.write_bytes(library.read('classes.jar'))
+        classpath += os.pathsep + str(ocr_jar)
     argfile = stage / 'javac.args'
     argfile.write_text('\n'.join('"' + str(p).replace('\\', '/') + '"' for p in sources), encoding='utf-8')
     run(javac, '-J-Dfile.encoding=UTF-8', '-encoding', 'UTF-8', '--release', '17', '-cp', classpath, '-d', classes, '@' + str(argfile))
@@ -123,7 +132,7 @@ def main():
     with zipfile.ZipFile(jar, 'w') as output:
         for file in sorted(classes.rglob('*.class')): zip_member(output, file.relative_to(classes).as_posix(), file.read_bytes())
     run(java, '-cp', bt / 'lib/d8.jar', 'com.android.tools.r8.D8', '--release', '--min-api', '26',
-        '--lib', android_jar, '--output', dex, jar)
+        '--lib', android_jar, '--output', dex, jar, *([ocr_jar] if ocr_jar else []))
     unsigned = stage / 'unsigned.apk'
     with zipfile.ZipFile(linked) as base, zipfile.ZipFile(unsigned, 'w') as output:
         for name in base.namelist():
@@ -137,6 +146,10 @@ def main():
                 strip = need(args.ndk / 'toolchains/llvm/prebuilt' / host / 'bin' / ('llvm-strip' + EXE))
                 run(strip, '--strip-unneeded', binary)
                 zip_member(output, f'lib/{abi}/libzhimo.so', binary.read_bytes(), zipfile.ZIP_STORED)
+                with zipfile.ZipFile(ocr_aar) as library:
+                    for soname in ('libjpeg.so', 'libpngx.so', 'libleptonica.so', 'libtesseract.so'):
+                        data = library.read(f'jni/{abi}/{soname}')
+                        zip_member(output, f'lib/{abi}/{soname}', data, zipfile.ZIP_STORED)
             for file in sorted((ROOT / 'third_party/sime/save').iterdir()):
                 if file.name in ['emoji.txt', 'sime.ft.dict.txt']: continue
                 if file.is_file(): zip_member(output, 'assets/' + file.name, file.read_bytes())

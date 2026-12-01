@@ -1,6 +1,6 @@
 # 知墨输入法 · Android
 
-一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.10.0-alpha14**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
+一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.11.0-alpha15**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
 
 知墨的出发点是让键盘记住你常选的词，同时把每次敲下的拼音留在手机上。全拼、九宫格、纠错和个人记忆都在本机工作。想用新梗或获取新版时，可以用知墨内置的下载功能获取公开热榜与签名安装包。
 
@@ -17,7 +17,7 @@
 
 ## 安装试用
 
-GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.10.0-alpha14.apk/raw?ref=android-v0.10.0-alpha14) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.10.0-alpha14/ZhimoIME-0.10.0-alpha14.apk)
+GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.11.0-alpha15.apk/raw?ref=android-v0.11.0-alpha15) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.11.0-alpha15/ZhimoIME-0.11.0-alpha15.apk)
 
 安装后打开「知墨输入法」，依次点击「在系统中启用知墨」和「切换到知墨输入法」。随后可在应用内的试用框或其他应用中输入。已安装旧版的设备可直接覆盖安装，保留加密记忆和偏好。卸载会清除应用数据。
 
@@ -48,6 +48,10 @@ APK 使用本地开发证书签名，属于预览版本。词库、统计语言�
 知墨设为默认输入法且服务运行时，会自动把普通复制、已复制的密码及可读取的文件加密保存在本机。敏感条目遮住预览。确认写入成功、系统剪贴仍是同一份后，知墨会尝试清除系统副本。历史无条数和总量配额，也不按天过期。打开「工具 → 私人剪贴板」可粘贴、置顶或删除。三项默认开关可在「键盘设置 → 私人剪贴板」分别调整，旧版手动设置会保留。[操作与系统访问边界](docs/PRIVATE_CLIPBOARD.md)
 
 私密保存文字时，长按选中原文，点「存入知墨 → 保存选中文字」。选区菜单只有「分享」时，在系统分享面板选「存入知墨」。这两个入口都按需启动，确认后直接加密保存并隐藏列表正文，系统剪贴板保持原样。知墨键盘打开时也可以用「编辑 → 私密复制」。如果点了普通「复制」，有权读取系统剪贴板的应用可能在知墨清理之前取得副本。[Android 剪贴板规则](https://developer.android.com/about/versions/10/privacy/changes#clipboard-data)
+
+### 屏幕收录
+
+遇到选不中的文字或只能在应用内转发的表情，可以下拉快捷设置点「知墨屏幕收录」，授权本次收录后框选画面。文字在手机上识别，确认后加密保存；图片和约两秒的动画分别存为 PNG、循环 GIF。第一次可在主页「屏幕收录 · 文字与表情」添加快捷开关。[操作步骤和适用范围](docs/SCREEN_COLLECTION.md)
 
 ### 我的表情包
 

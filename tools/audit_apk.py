@@ -19,7 +19,9 @@ aapt = SDK / 'build-tools/35.0.0/aapt2.exe'
 permissions = subprocess.check_output([str(aapt), 'dump', 'permissions', str(copy)], text=True)
 requested = set(re.findall(r"uses-permission: name='([^']+)'", permissions))
 assert requested == {'android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE',
-                     'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.REQUEST_INSTALL_PACKAGES'}, requested
+                     'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.REQUEST_INSTALL_PACKAGES',
+                     'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION',
+                     'android.permission.POST_NOTIFICATIONS'}, requested
 def checked_manifest(package):
     tree = subprocess.check_output([str(aapt), 'dump', 'xmltree', str(package), '--file', 'AndroidManifest.xml'], text=True)
     assert tree.count('E: uses-sdk (') == 1, 'Expected one SDK declaration'
@@ -29,6 +31,11 @@ def checked_manifest(package):
 manifest = checked_manifest(copy)
 assert 'SmokeInstrumentation' not in manifest and 'TestEditorActivity' not in manifest
 assert 'BIND_INPUT_METHOD' in manifest
+assert 'android.permission.BIND_QUICK_SETTINGS_TILE' in manifest
+services = [part.split('E:', 1)[0] for part in manifest.split('E: service (')[1:]]
+screen = next(part for part in services if '.CaptureService"' in part)
+assert re.search(r'exported[^\n]*=false', screen) and 'foregroundServiceType' in screen
+assert 'android.permission.BIND_ACCESSIBILITY_SERVICE' not in manifest
 assert re.search(r'allowBackup[^\n]*=false', manifest), 'Backup must be disabled'
 assert re.search(r'fullBackupContent[^\n]*=false', manifest), 'Legacy backup must be disabled'
 checked = []
@@ -56,8 +63,16 @@ with zipfile.ZipFile(APK) as bundle:
         if name in ['emoji.txt', 'sime.ft.dict.txt']: continue
         assert hashlib.sha256(bundle.read('assets/' + name)).hexdigest() == digest, name
         checked.append(name)
-    for abi in ['arm64-v8a', 'x86_64']:
-        name = 'lib/' + abi + '/libzhimo.so'
+    for language, expected in {
+            'chi_sim': 'a5fcb6f0db1e1d6d8522f39db4e848f05984669172e584e8d76b6b3141e1f730',
+            'eng': '7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2'}.items():
+        name = 'ocr/' + language + '.traineddata'
+        assert hashlib.sha256(bundle.read('assets/' + name)).hexdigest() == expected
+        checked.append(name)
+    libraries = {f'lib/{abi}/{library}.so' for abi in ('arm64-v8a', 'x86_64')
+                 for library in ('libzhimo', 'libjpeg', 'libpngx', 'libleptonica', 'libtesseract')}
+    assert {name for name in bundle.namelist() if name.endswith('.so')} == libraries
+    for name in sorted(libraries):
         assert bundle.getinfo(name).compress_type == zipfile.ZIP_STORED
         binary = bundle.read(name)
         assert binary[:4] == b'\x7fELF'
@@ -66,7 +81,7 @@ with zipfile.ZipFile(APK) as bundle:
         phentsize, phnum = struct.unpack_from('<HH', binary, 54)
         loads = [struct.unpack_from('<IIQQQQQQ', binary, phoff + i * phentsize) for i in range(phnum)]
         loads = [header for header in loads if header[0] == 1]
-        assert loads and all(header[7] >= 16384 and header[2] % 16384 == header[3] % 16384 for header in loads), abi
+        assert loads and all(header[7] >= 16384 and header[2] % 16384 == header[3] % 16384 for header in loads), name
     assert not any(x.startswith('assets/') and ('sentences.txt' in x or 'memory.zmv' in x) for x in bundle.namelist())
 subprocess.run([str(SDK / 'build-tools/35.0.0/zipalign.exe'), '-c', '-P', '16', '4', str(copy)], check=True)
 report = {'apk': APK.name, 'sha256': hashlib.sha256(APK.read_bytes()).hexdigest(), 'bytes': APK.stat().st_size,

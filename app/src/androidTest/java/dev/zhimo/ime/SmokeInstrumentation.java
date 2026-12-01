@@ -18,6 +18,18 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (mode.equals("offline-ocr")) {
+                report.putString("stream", OcrChecks.run(context)); finish(-1, report); return;
+            }
+            if (mode.equals("screen-saved-text")) {
+                PrivateClipboard vault = PrivateClipboard.get(context);
+                PrivateClipboard.Entry latest = vault.entry(null);
+                String saved = vault.text(latest.id).replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
+                check(saved.contains("OFFLINE2026") || saved.contains("中文识别"), "recognized screen text in private vault");
+                PrivateClipboard.Page page = vault.page(0);
+                check(page.count == 1 && page.rows.get(0).line.contains("敏感内容"), "one masked entry");
+                report.putString("stream", "PASS selected screen text saved to private vault"); finish(-1, report); return;
+            }
             if (mode.equals("update-hosts")) {
                 report.putString("stream", dev.zhimo.hotwords.UpdateSourceChecks.run());
                 finish(-1, report); return;

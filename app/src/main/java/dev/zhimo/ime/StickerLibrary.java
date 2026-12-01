@@ -95,8 +95,16 @@ final class StickerLibrary {
     }
     synchronized int importFrom(Uri uri, boolean archive) throws Exception {
         MediaUris.external(context,uri); String name=MediaUris.name(context,uri,"表情");
-        try (SQLiteDatabase db=db(); InputStream raw=context.getContentResolver().openInputStream(uri)) {
-            if(raw==null) throw new IOException("文件不可读");
+        try (InputStream raw=context.getContentResolver().openInputStream(uri)) {
+            if (raw == null) throw new IOException("文件不可读");
+            return importStream(raw, name, archive);
+        }
+    }
+    synchronized int importCaptured(InputStream input, String name) throws Exception {
+        return importStream(input, name, false);
+    }
+    private int importStream(InputStream raw, String name, boolean archive) throws Exception {
+        try (SQLiteDatabase db=db()) {
             List<File> created=new ArrayList<>(); boolean committed=false; int added=0,seen=0;
             try {
                 db.beginTransaction();

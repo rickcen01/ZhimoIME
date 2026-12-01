@@ -57,6 +57,9 @@ public final class MainActivity extends Activity {
         Ui.gap(body, 12);
         Button stickers = Ui.button(this, "我的表情包", false); body.addView(stickers);
         stickers.setOnClickListener(v -> startActivity(new Intent(this, StickerActivity.class))); Ui.gap(body, 12);
+        Button capture = Ui.button(this, "屏幕收录 · 文字与表情", false); body.addView(capture);
+        capture.setOnClickListener(v -> startActivity(new Intent(this, CaptureActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))); Ui.gap(body, 12);
         Button hot = Ui.button(this, "热词词库与更新", false); body.addView(hot);
         hot.setOnClickListener(v -> startActivity(new Intent(this, HotActivity.class)));
         Ui.gap(body, 12);

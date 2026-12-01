@@ -10,6 +10,7 @@ public final class CoreTests {
         if (!condition) throw new AssertionError(name); passed++;
     }
     public static void main(String[] args) throws Exception {
+        check(dev.zhimo.ime.StickerGifTests.roundTrip(), "captured GIF frames, pixels, timing and loop metadata");
         for (int type : new int[]{0x81, 0x91, 0xe1, 0x12, 0x2, 0x3, 0x4, 0x21, 0xd1, 0x11, 0})
             check(PrivacyPolicy.sensitive(type, 0), "sensitive input: " + type);
         check(!PrivacyPolicy.sensitive(1, 0), "normal text can learn");

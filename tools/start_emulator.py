@@ -8,9 +8,10 @@ WORK = Path(r'C:\Users\11\AppData\Local\BuildTestArchive\Work\zhimo-build')
 SDK = Path(os.environ.get('ANDROID_HOME', r'C:\Users\11\AppData\Local\SGMBuild\sdk'))
 parser = argparse.ArgumentParser()
 parser.add_argument('--api', type=int, choices=[26, 35], default=35)
+parser.add_argument('--port', type=int, choices=range(5554, 5683, 2), metavar='EVEN_PORT')
 args = parser.parse_args()
 name = 'Zhimo_API' + str(args.api)
-port = '5580' if args.api == 35 else '5582'
+port = str(args.port or (5580 if args.api == 35 else 5582))
 avds = WORK / 'avd'
 device = avds / (name + '.avd')
 device.mkdir(parents=True, exist_ok=True)
