@@ -16,13 +16,12 @@ import java.util.List;
 
 /** The public feed contains release metadata only. The client constructs each download URL itself. */
 final class SoftwareRelease {
-    static final String INDEX = "https://raw.githubusercontent.com/rickcen01/ZhimoIME/main/updates/android.json";
+    static final String INDEX = "https://raw.githubusercontent.com/rickcen01/ZhimoIME/main/updates/android-single.json";
     static final String DOWNLOAD = "https://github.com/rickcen01/ZhimoIME/releases/download/";
-    static final String UPDATER = "dev.zhimo.hotwords";
     static final String PREFS = "software-update";
     final long code;
     final String version, notes;
-    final Item keyboard, updater;
+    final Item keyboard;
 
     static final class Item {
         final String pkg, filename, digest;
@@ -35,7 +34,7 @@ final class SoftwareRelease {
             if (!digest.matches("[0-9a-f]{64}") || size <= 0 || size > limit)
                 throw new IOException("安装包清单无效");
         }
-        String label() { return pkg.equals(UPDATER) ? "更新器" : "输入法"; }
+        String label() { return "知墨输入法"; }
     }
 
     SoftwareRelease(String json) throws Exception {
@@ -43,22 +42,18 @@ final class SoftwareRelease {
         version = data.getString("versionName");
         code = data.getLong("versionCode");
         notes = data.optString("notes");
-        if (data.getInt("schema") != 1 || !version.matches("[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9.-]+)?")
+        if (data.getInt("schema") != 2 || !version.matches("[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9.-]+)?")
                 || version.length() > 64 || code <= 0 || code > 2100000000L || notes.length() > 4000)
             throw new IOException("更新清单格式无效");
         keyboard = new Item(data.getJSONObject("keyboard"), PublicFeed.IME, "ZhimoIME-" + version + ".apk", 192L << 20);
-        updater = new Item(data.getJSONObject("updater"), UPDATER, "ZhimoHotwords-" + version + ".apk", 32L << 20);
     }
 
     static long code(PackageInfo info) {
         return Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
     }
     List<Item> pending(Context c) throws PackageManager.NameNotFoundException {
-        List<Item> items = new ArrayList<>();
-        for (Item item : new Item[]{keyboard, updater}) {
-            if (code(c.getPackageManager().getPackageInfo(item.pkg, 0)) < code) items.add(item);
-        }
-        return items;
+        return code(c.getPackageManager().getPackageInfo(keyboard.pkg, 0)) < code
+                ? java.util.Collections.singletonList(keyboard) : java.util.Collections.emptyList();
     }
     static SoftwareRelease cached(Context c) {
         try { return new SoftwareRelease(c.getSharedPreferences(PREFS, 0).getString("index", "")); }

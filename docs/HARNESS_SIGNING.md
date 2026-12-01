@@ -1,6 +1,6 @@
 # 云电脑上的安卓正式签名
 
-这份指南供使用维护者 GitHub 账号的构建 Harness 使用。签名包适用于已构建好的输入法和更新器，也适用于以后从源码构建的版本。运行时需要 Python 3.11 或更新版本、JDK 17 和 Android SDK Build Tools 35.0.0。设置好 `JAVA_HOME` 和 `ANDROID_HOME` 后，签名可以离线完成。
+这份指南供使用维护者 GitHub 账号的构建 Harness 使用。当前仓库的签名脚本支持单个输入法 APK 和历史双包版本，沿用既有私有签名包里的证书。运行时需要 Python 3.11 或更新版本、JDK 17 和 Android SDK Build Tools 35.0.0。设置好 `JAVA_HOME` 和 `ANDROID_HOME` 后，签名可以离线完成。
 
 ## 取一次签名包
 
@@ -13,23 +13,20 @@ gh release download android-signing-v1 --repo rickcen01/ZhimoIME-harness-signing
 python -m zipfile -e ZhimoIME-Harness-Signing-v1.zip zhimo-signing
 ```
 
-## 签已有的两个 APK
+## 给已有的 APK 签名
 
-把下面的两个输入路径换成云电脑实际构建的文件。两个文件的顺序任意。脚本从 APK 清单读取包名、版本号和版本代码，完成 16 KB 对齐、签名和验签，并打印两份签后 APK 的 SHA-256。
+在当前源码仓库根目录运行，`--signing-dir` 指向解压的私有目录。使用源码仓库里的脚本。旧签名包内附的脚本只接受旧版双 APK。
 
 ```sh
-python zhimo-signing/sign_release.py path/to/keyboard.apk path/to/updater.apk --out-dir signed
+python tools/sign_release.py path/to/keyboard.apk --signing-dir path/to/zhimo-signing --out-dir signed
 ```
 
-例如 `0.4.0-alpha06` 的输出是 `signed/ZhimoIME-0.4.0-alpha06-signed.zip`。解压后即可取得 `ZhimoIME-0.4.0-alpha06.apk` 和 `ZhimoHotwords-0.4.0-alpha06.apk`。只有这两个 APK 用于公开 Release。私有签名包本身具有正式签名权限。
+脚本核对包名、版本和权限，完成 16 KB 对齐、签名和验签，并给出签后 APK 的 SHA-256。本版产物为 `signed/ZhimoIME-0.8.0-alpha11-signed.zip`。如需准备 alpha10 的最后一次双包迁移，可同时传入匹配的 `path/to/migration.apk`。
 
 ## 从源码直接签名
 
-仓库中的构建脚本也接受签名目录。在项目根目录运行下面两行，把 `path/to/zhimo-signing` 换成上一步解压目录的绝对路径。
-
 ```sh
 python tools/build.py --release-signing-dir path/to/zhimo-signing
-python tools/build.py --updater --release-signing-dir path/to/zhimo-signing
 ```
 
-两种方式都会逐包核对 `alpha05` 正式签名证书的 SHA-256 指纹 `7255659277844f8204003c4c479f2d4c1131c969f97191eff61d61445c43dc31`。将签好的两个 APK 放入项目的 `dist`，按当前版本运行发布审计并生成更新清单。先发布两个已验签的 APK，确认均可下载，再把对应更新清单推到 `main`。[仓库发布说明](https://github.com/rickcen01/ZhimoIME#发布下一个可更新版本)
+两种方式都核对正式证书指纹 `7255659277844f8204003c4c479f2d4c1131c969f97191eff61d61445c43dc31`。将签好的主包放入 `dist`，运行发布审计并生成更新清单。alpha11 的迁移包使用 `tools/build.py --updater --release-signing-dir path/to/zhimo-signing` 构建。先确认 GitHub 发行附件可下载，再把对应清单推到 `main`。[仓库发布说明](https://github.com/rickcen01/ZhimoIME#发布下一个可更新版本)

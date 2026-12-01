@@ -2,7 +2,6 @@ package dev.zhimo.ime;
 
 import android.content.Context;
 import android.graphics.Rect;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 import android.widget.Button;
@@ -17,6 +16,7 @@ final class TypingGrid extends LinearLayout {
         void cursor(boolean right);
         boolean composing();
         void press(Button key, boolean space);
+        void hold();
         void stopRepeat();
     }
     private static final class Key {
@@ -79,7 +79,7 @@ final class TypingGrid extends LinearLayout {
         cancelPress();
         if (key == null || cursorOnly || !key.button.isShown()) return;
         if (alternate && !key.alt.isEmpty()) {
-            if (held && prefs.haptic()) key.button.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            if (held) feedback.hold();
             feedback.literal(key.alt);
         } else {
             physicalClick = true;

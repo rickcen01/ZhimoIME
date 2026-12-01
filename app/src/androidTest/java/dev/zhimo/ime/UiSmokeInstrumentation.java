@@ -40,7 +40,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                     click("返回键盘设置"); report.putString("stream","PASS scheduler setting"); finish(-1,report); return;
                 }
                 click("立即下载并应用"); waitNode("已更新本机热词"); capture("hotwords-updated");
-                report.putString("stream","PASS live public board downloaded by companion and installed by IME\n"); finish(-1,report); return;
+                report.putString("stream","PASS live public board downloaded and applied by the keyboard APK\n"); finish(-1,report); return;
             }
             if (mode.equals("hot-input")) {
                 focus(101); type(publicCode); click(publicTitle + "，热词"); waitText(101, publicTitle);
@@ -68,7 +68,24 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             if (mode.equals("icons")) { focus(101); keyboardIcons(); capture("keyboard-idle"); report.putString("stream", "PASS visible keyboard icons\n"); finish(-1, report); return; }
             if (mode.equals("touch")) { touchKeyboard(); report.putString("stream", "PASS " + passed.size() + " touch keyboard scenarios\n"); finish(-1, report); return; }
             if (mode.equals("clipboard")) { privateClipboard(); report.putString("stream", "PASS " + passed.size() + " private clipboard scenarios\n"); finish(-1, report); return; }
+            if (mode.equals("auto-clip") || mode.equals("auto-clear")) {
+                autoClipboard(mode.equals("auto-clear"));
+                report.putString("stream", "PASS " + passed.size() + " automatic clipboard scenarios\n"); finish(-1, report); return;
+            }
             if (mode.equals("profiles")) { profiles(); report.putString("stream", "PASS " + passed.size() + " live profile scenarios\n"); finish(-1, report); return; }
+            if (mode.equals("candidate-profiles")) {
+                for (String[] profile : new String[][]{{"zhimo","知墨默认"},{"iflytek","讯飞习惯"},{"sogou","搜狗习惯"},
+                        {"wetype","微信习惯"},{"gboard","Gboard 习惯"},{"swiftkey","SwiftKey 习惯"}}) {
+                    reset(101); chooseProfile(profile[1]);
+                    if (find("9 → 26") != null) switchLayout("9 → 26");
+                    type("nihao");
+                    android.graphics.Rect bounds = new android.graphics.Rect(); waitNihao().getBoundsInScreen(bounds);
+                    capture("composing-" + profile[0]);
+                    tap(bounds.centerX(), bounds.centerY()); waitText(101, "你好"); waitDescription("，联想");
+                    check(true, profile[1] + " commits a tap and displays next words");
+                }
+                report.putString("stream", "PASS 6 composing profiles\n"); finish(-1, report); return;
+            }
             if (mode.equals("viewport")) {
                 focus(101); chooseProfile("微信习惯"); SystemClock.sleep(500);
                 android.graphics.Point display = new android.graphics.Point();
@@ -352,6 +369,45 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             keys.load(null);
             return keyboard.uid != android.os.Process.myUid() && !vault.canRead() && !keys.containsAlias("zhimo.clipboard.v1");
         } catch (Exception failure) { throw new AssertionError("Could not inspect test editor's sandbox", failure); }
+    }
+    private void autoClipboard(boolean clear) {
+        reset(101); type("nihao"); waitNihao(); click("输入原始字母"); waitText(101, "nihao");
+        click("打开私人剪贴板"); waitNode("从系统收存");
+        check(find("自动收存 ✓") == null, "automatic capture starts disabled");
+        click("自动收存"); waitNode("自动收存 ✓");
+        click("返回");
+        runOnMainSync(() -> {
+            EditText field = editor.findViewById(101);
+            editor.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(field.getWindowToken(), 0);
+        });
+        SystemClock.sleep(360);
+        publicClip("public text from foreground app", false);
+        if (clear) {
+            for (int i = 0; i < 60 && !readPublicClip().isEmpty(); i++) SystemClock.sleep(80);
+            check(readPublicClip().isEmpty(), "successful encrypted save clears the shared clip for the foreground app");
+        } else {
+            SystemClock.sleep(400);
+            check(readPublicClip().equals("public text from foreground app"), "standard capture preserves Android paste");
+        }
+        focus(101); click("打开私人剪贴板"); clipCount(1);
+        check(true, "new copy reaches the vault with the keyboard hidden");
+        publicClip("marked secret", true); SystemClock.sleep(350); clipCount(1);
+        check(readPublicClip().equals("marked secret"), "sensitive source is neither captured nor cleared");
+        click("返回"); focus(103); publicClip("password-field copy", false);
+        SystemClock.sleep(250); focus(101); click("打开私人剪贴板"); clipCount(1);
+        check(readPublicClip().equals("password-field copy"), "password editor disables shared capture");
+        click("返回"); click("隐身"); publicClip("incognito copy", false); SystemClock.sleep(250);
+        click("隐身 ✓"); click("打开私人剪贴板"); clipCount(1);
+        check(readPublicClip().equals("incognito copy"), "incognito suspends listener without importing old text on resume");
+        click("自动收存 ✓"); publicClip("manual only", false); SystemClock.sleep(250); clipCount(1);
+        check(readPublicClip().equals("manual only"), "disabling stops capture and clearing immediately");
+        click("返回");
+        Intent action = new Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain")
+                .setClassName("dev.zhimo.ime","dev.zhimo.ime.SaveSelectionActivity")
+                .putExtra(Intent.EXTRA_PROCESS_TEXT, "selected without public copy");
+        runOnMainSync(() -> editor.startActivity(action)); click("保存选中文字");
+        focus(101); click("打开私人剪贴板"); clipCount(2);
+        check(readPublicClip().equals("manual only"), "Android selection action saves without writing a system copy");
     }
     private void privateClipboard() {
         final String saved = "仅保存在测试设备 😀", sentinel = "system-fixture";

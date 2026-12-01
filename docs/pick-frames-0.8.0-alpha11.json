@@ -1,0 +1,20 @@
+{
+  "apk": "ZhimoIME-0.8.0-alpha11.apk",
+  "sha256": "5a619e5961dc94d573edaee41dc610bcbe769c3c5064638f442cb5f1a75af78a",
+  "screenPx": [
+    1080,
+    2160
+  ],
+  "regionPx": [
+    129,
+    1288,
+    259,
+    1327
+  ],
+  "sampledFrames": 190,
+  "blankFrames": 0,
+  "longestBlankRun": 0,
+  "inkThreshold": 12,
+  "candidateTaps": 12,
+  "confirmedEditorCommits": 12
+}

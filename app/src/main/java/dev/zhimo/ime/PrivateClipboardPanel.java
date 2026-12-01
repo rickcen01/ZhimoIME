@@ -61,6 +61,11 @@ final class PrivateClipboardPanel extends LinearLayout {
         status.setText(feedback == null ? note : feedback); controls.removeAllViews();
         option("存选区", () -> action.accept("CLIP_COPY"));
         option("从系统收存", () -> action.accept("CLIP_IMPORT"));
+        Prefs prefs = new Prefs(getContext());
+        option(prefs.autoClip() ? "自动收存 ✓" : "自动收存", () -> {
+            boolean on = !prefs.autoClip(); prefs.put("autoClip", on);
+            notifyUser(on ? "其他应用新复制的普通文字将自动加密收存" : "已关闭自动收存"); normal();
+        });
         option("清空", () -> confirm(null));
     }
     private void confirm(UUID id) {

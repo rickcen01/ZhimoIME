@@ -29,10 +29,12 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     private NativeEngine engine;
     private MemoryVault vault;
     private PrivateClipboard clips;
+    private AutoClipboard autoClipboard;
+    private boolean protectedClipField;
     private volatile Object clipboardJob, clipboardListJob;
     private final BroadcastReceiver screenOff = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            cancelClipboardJob(); if (keyboard != null) { keyboard.cancelTouches(); keyboard.clearSymbolSession(); if (keyboard.clipboardPanel() != null) keyboard.closePanel(); }
+            autoClipboard.invalidate(); cancelClipboardJob(); if (keyboard != null) { keyboard.cancelTouches(); keyboard.clearSymbolSession(); if (keyboard.clipboardPanel() != null) keyboard.closePanel(); }
         }
     };
     private Prefs prefs;
@@ -98,6 +100,8 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     @Override public void onCreate() {
         super.onCreate(); prefs = new Prefs(this); vault = MemoryVault.get(this);
         clips = PrivateClipboard.get(this);
+        autoClipboard = new AutoClipboard(this, prefs, clips, main, clipboardWorker, this::refreshClips);
+        autoClipboard.configure(false);
         IntentFilter off = new IntentFilter(Intent.ACTION_SCREEN_OFF);
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(screenOff, off, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(screenOff, off);
@@ -124,6 +128,10 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         int type = info == null ? 0 : info.inputType, options = info == null ? 0 : info.imeOptions;
         selection.reset(info == null ? -1 : info.initialSelStart, info == null ? -1 : info.initialSelEnd);
         sensitive = PrivacyPolicy.sensitive(type, options); forceAscii = PrivacyPolicy.ascii(type, options);
+        // Android also binds its default IME to a dummy TYPE_NULL editor in reading apps.
+        protectedClipField = sensitive && ((type & InputType.TYPE_MASK_CLASS) != InputType.TYPE_NULL
+                || (options & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0);
+        autoClipboard.configure(protectedClipField);
         fieldType = type;
         numericField = (type & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_NUMBER
                 || (type & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_PHONE
@@ -142,6 +150,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (!buffer.isEmpty()) requestCandidates(); else render();
     }
     @Override public void onFinishInput() {
+        protectedClipField = false; autoClipboard.configure(false);
         cancelClipboardJob(); if (keyboard != null && keyboard.clipboardPanel() != null) keyboard.closePanel();
         editorRead = null;
         invalidate(); focusSerial++; deferredKeys.clear(); active = false; buffer = ""; scope = ""; sensitive = true;
@@ -158,6 +167,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         super.onFinishInputView(finishingInput);
     }
     @Override public void onDestroy() {
+        autoClipboard.close();
         cancelClipboardJob(); unregisterReceiver(screenOff);
         destroyed = true; invalidate(); active = false; prefs.data.unregisterOnSharedPreferenceChangeListener(this);
         worker.execute(() -> { if (engine != null) engine.close(); }); worker.shutdown();
@@ -201,6 +211,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         render();
     }
     @Override public void onSharedPreferenceChanged(SharedPreferences shared, String key) {
+        if ("autoClip".equals(key) || "incognito".equals(key)) autoClipboard.configure(protectedClipField);
         if (keyboard != null && !keyboard.matchesStyle(prefs)) {
             keyboard = new KeyboardView(this, this); setInputView(keyboard); updateNavigationColor();
         }
@@ -217,16 +228,16 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     }
     private void requestCandidates() {
         advanceQuery();
-        // Keep the last painted words during edits to this composition. Only the
-        // current ticket may commit. Invalidation at session/commit boundaries clears them.
-        if (buffer.isEmpty() || (!candidates.isEmpty() && candidates.get(0).prediction))
-            candidates = Collections.emptyList();
+        // A new ticket disables the still-painted cells. Swap them directly for
+        // the remainder or next-word results, including across a successful pick.
         final long ticket = gate.current(); final String code = buffer.toLowerCase(Locale.ROOT), app = scope;
         final boolean numeric = code.matches("[2-9']+"), allowMemory = !privateMode() && prefs.learning();
         final String prefix = numeric ? t9.prefix() : "";
         final int[] context = privateMode() || !prefs.predictions() ? new int[0] : contextTokens.clone();
         final boolean prediction = code.isEmpty(), correct = prefs.correction(), hot = prefs.hotwords() && !privateMode();
-        if (!active || (prediction && (context.length == 0 || !mode.equals("zh")))) { render(); return; }
+        if (!active || (prediction && (context.length == 0 || !mode.equals("zh")))) {
+            candidates = Collections.emptyList(); render(); return;
+        }
         if (!ready) {
             if (failed && pendingSuffix != null) finishRaw();
             render(); return;
@@ -249,7 +260,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                     else finishRaw();
                 } else render();
             });
-        }, pendingSuffix == null ? 12 : 0, TimeUnit.MILLISECONDS);
+        }, pendingSuffix == null && !prediction ? 12 : 0, TimeUnit.MILLISECONDS);
         render();
     }
     @Override public void key(String key) {
@@ -459,8 +470,8 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (gate.accepts(candidatesRevision) && !candidates.isEmpty()) select(candidates.get(0), candidatesRevision, false);
         else requestCandidates();
     }
-    @Override public void pick(Candidate candidate, long ticket) {
-        select(candidate, ticket, true);
+    @Override public boolean pick(Candidate candidate, long ticket) {
+        return select(candidate, ticket, true);
     }
     @Override public void reject(Candidate candidate, long ticket) {
         if (!active || privateMode() || !prefs.learning() || !gate.accepts(ticket) || !candidates.contains(candidate)
@@ -476,10 +487,10 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             });
         });
     }
-    private void select(Candidate candidate, long ticket, boolean explicit) {
+    private boolean select(Candidate candidate, long ticket, boolean explicit) {
         if (!active || editorRead != null || !gate.accepts(ticket) || (candidate.prediction ? !buffer.isEmpty() : candidate.consumed < 1) || candidate.consumed > buffer.length()
-                || !candidates.contains(candidate)) return;
-        InputConnection ic = getCurrentInputConnection(); if (ic == null) return;
+                || !candidates.contains(candidate)) return false;
+        InputConnection ic = getCurrentInputConnection(); if (ic == null) return false;
         String original = buffer.substring(0, candidate.consumed), consumed = original.toLowerCase(Locale.ROOT), remainder = buffer.substring(candidate.consumed);
         while (remainder.startsWith("'")) remainder = remainder.substring(1);
         String suffix = pendingSuffix;
@@ -494,12 +505,12 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         try {
             committed = ic.commitText(candidate.text, 1);
             if (committed) {
-                selection.commit(candidate.text.length()); buffer = remainder; invalidate(); t9.clear();
+                selection.commit(candidate.text.length()); buffer = remainder; advanceQuery(); pendingSuffix = null; t9.clear();
                 if (!buffer.isEmpty()) { if (ic.setComposingText(buffer, 1)) selection.compose(buffer.length()); }
                 else ic.finishComposingText();
             }
         } finally { ic.endBatchEdit(); }
-        if (!committed) return;
+        if (!committed) return false;
         appendContext(candidate);
         phraseText += candidate.text; phraseCode += (phraseCode.isEmpty() ? "" : "'") + canonical; phraseOriginal += consumed;
         phraseExplicit |= explicit;
@@ -526,6 +537,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         } else {
             pendingSuffix = suffix; requestCandidates();
         }
+        return true;
     }
     private void revokeLearning(LastCommit record) {
         if (record == null) return;
@@ -672,10 +684,10 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                 : privateMode() ? "隐身输入" : "";
         if (!buffer.isEmpty()) status = buffer;
         if (!t9.prefix().isEmpty() && !buffer.isEmpty()) status = t9.prefix() + buffer.substring(Math.min(buffer.length(), t9.consumed()));
-        if (buffer.isEmpty() && !candidates.isEmpty() && candidates.get(0).prediction) status = "联想";
+        if (buffer.isEmpty() && !candidates.isEmpty() && (candidates.get(0).prediction || contextTokens.length > 0)) status = "联想";
         keyboard.preparePrivacy(privateMode(), sensitive);
         keyboard.renderLayout(mode, prefs.t9(), shift, enterLabel, forceAscii || previousMode.equals("en"), capsLock, numericField, fieldType);
-        keyboard.state(status, privateMode(), candidates, candidatesRevision, !buffer.isEmpty() && candidatesRevision < 0,
+        keyboard.state(status, privateMode(), candidates, candidatesRevision, candidatesRevision < 0 && (!buffer.isEmpty() || !candidates.isEmpty()),
                 !buffer.isEmpty(), lastCommit != null && buffer.isEmpty(), t9.options(buffer, candidatesRevision >= 0 ? candidates : Collections.emptyList()), t9.prefix(), buffer);
     }
     private static String actionLabel(EditorInfo info) {

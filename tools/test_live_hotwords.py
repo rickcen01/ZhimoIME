@@ -1,11 +1,11 @@
-"""Exercise both signed APKs, real public HTTPS, and candidate commit on an isolated AVD."""
+"""Exercise the single signed APK, real public HTTPS, and candidate commit on an isolated AVD."""
 import argparse
 import hashlib
 import json
 import shlex
 import subprocess
 import time
-from build_config import ROOT, APK_NAME, UPDATER_NAME, VERSION
+from build_config import ROOT, APK_NAME, VERSION
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--serial', default='emulator-5580', choices=['emulator-5580', 'emulator-5582'])
@@ -22,8 +22,8 @@ def instrument(name, mode, **extras):
     if 'INSTRUMENTATION_CODE: -1' not in output or 'FAIL' in output:
         raise RuntimeError(output)
     return output
-tested = {name: hashlib.sha256((ROOT/'dist'/name).read_bytes()).hexdigest() for name in [APK_NAME, UPDATER_NAME]}
-for apk in [APK_NAME, UPDATER_NAME, 'zhimo-instrumentation.apk']:
+tested = {name: hashlib.sha256((ROOT/'dist'/name).read_bytes()).hexdigest() for name in [APK_NAME]}
+for apk in [APK_NAME, 'zhimo-instrumentation.apk']:
     print(adb('install', '-r', ROOT / 'dist' / apk), flush=True)
 adb('shell', 'ime', 'enable', 'dev.zhimo.ime/.ZhimoService')
 adb('shell', 'ime', 'set', 'dev.zhimo.ime/.ZhimoService')
@@ -40,12 +40,12 @@ finally:
 instrument('UiSmokeInstrumentation','hot-enable')
 try:
     instrument('SmokeInstrumentation','hot-reset')
-    print(adb('shell','cmd','jobscheduler','run','-f','dev.zhimo.hotwords','31'), flush=True)
+    print(adb('shell','cmd','jobscheduler','run','-f','dev.zhimo.ime','31'), flush=True)
     # Starting instrumentation restarts the IME process. Let the downloader finish
     # and its asynchronous receiver go idle before opening the private snapshot.
     started = time.monotonic()
     while time.monotonic() - started < 40:
-        state = adb('shell', 'cmd', 'jobscheduler', 'get-job-state', 'dev.zhimo.hotwords', '31').split()
+        state = adb('shell', 'cmd', 'jobscheduler', 'get-job-state', 'dev.zhimo.ime', '31').split()
         if time.monotonic() - started >= 3 and not {'active', 'pending'}.intersection(state):
             break
         time.sleep(.4)
@@ -64,7 +64,7 @@ screenshot = subprocess.check_output([adb_path,'-s',args.serial,'exec-out','cat'
 assert screenshot.startswith(b'\x89PNG')
 (ROOT/'docs/screenshots/hotwords-updated.png').write_bytes(screenshot)
 report.update(serial=args.serial, actualDownload=True, offlineCommit=True, scheduledRefresh=True, committedInEditor=True)
-for name, apk in [('apkSha256', APK_NAME), ('updaterSha256', UPDATER_NAME)]:
+for name, apk in [('apkSha256', APK_NAME)]:
     assert tested[apk] == hashlib.sha256((ROOT/'dist'/apk).read_bytes()).hexdigest(), 'Package changed during verification'
     report[name] = tested[apk]
 path = ROOT/'docs'/f'live-hotwords-{VERSION}.json'

@@ -18,6 +18,13 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (mode.equals("auto-setup") || mode.equals("auto-setup-clear") || mode.equals("auto-reset")) {
+                Prefs p = new Prefs(context);
+                check(p.data.edit().putBoolean("autoClip", false).putBoolean("clearSystemClip", mode.equals("auto-setup-clear"))
+                        .putBoolean("incognito", false).putBoolean("english", false).putBoolean("t9", false).commit(), "persist fixture options");
+                PrivateClipboard.get(context).clear();
+                report.putString("stream", "PASS clipboard fixture ready"); finish(-1, report); return;
+            }
             if (mode.equals("clipboard-store") || mode.equals("clipboard-reopen")) {
                 int count = new ClipboardChecks().run(context, mode.equals("clipboard-reopen"));
                 report.putString("stream", "PASS " + count + " clipboard storage assertions\n"); finish(-1, report); return;
@@ -34,10 +41,11 @@ public final class SmokeInstrumentation extends Instrumentation {
                 local.put("t9",false); local.put("english",false); local.put("learning",true);
                 MemoryVault.get(context).clear(); HotWords.get(context).clear();
                 android.content.pm.PackageManager packages = context.getPackageManager();
-                check(packages.getApplicationInfo("dev.zhimo.hotwords",0).uid != context.getApplicationInfo().uid, "independent application UIDs");
-                check(packages.checkPermission("android.permission.INTERNET","dev.zhimo.ime") == android.content.pm.PackageManager.PERMISSION_DENIED,
-                        "keyboard cannot create network sockets");
-                report.putString("stream","PASS isolated UIDs and keyboard offline"); finish(-1,report); return;
+                android.content.ComponentName job = new android.content.ComponentName(context, dev.zhimo.hotwords.RefreshJob.class);
+                check(packages.getServiceInfo(job, 0).applicationInfo.uid == context.getApplicationInfo().uid, "hotwords are installed in the keyboard package");
+                check(packages.checkPermission("android.permission.INTERNET", context.getPackageName()) == android.content.pm.PackageManager.PERMISSION_GRANTED,
+                        "integrated public downloader can fetch the feed");
+                report.putString("stream","PASS integrated hotwords and updater"); finish(-1,report); return;
             }
             if (mode.equals("hot-reset")) {
                 HotWords.get(context).clear(); new Prefs(context).put("hotwords",true);

@@ -2,7 +2,7 @@
 
 知墨最初想解决一个日常问题。一个人反复选同一个名字、反复把相邻的两个字母打反，键盘理应越来越懂他的习惯。这种便利要是以把按键发给服务器为条件，他就很难判断哪些文字已经离开手机。知墨希望把这两件事同时做好，让拼音好打，让用户能看见、撤销和删除键盘学到的东西。
 
-因此，安卓键盘主包从清单上就没有联网权限。普通输入依靠随包分发的词库和模型，开源仓库同时提供了实现、编译后的权限审计和实机验证记录。这个选择也有公开的研究背景。Citizen Lab 在 2024 年记录过部分云拼音键盘传输按键时的隐私风险。[键盘权限清单](../app/src/main/AndroidManifest.xml) · [发布包审计](apk-audit.json) · [Citizen Lab 原始研究](https://citizenlab.ca/research/vulnerabilities-across-keyboard-apps-reveal-keystrokes-to-network-eavesdroppers/)
+普通输入依靠随包分发的词库和模型。0.8 起热词与软件更新共用主包的联网权限，网络请求只用于下载公开资料。开源仓库同时提供了实现、编译后的权限审计和实机验证记录。这个选择也有公开的研究背景。Citizen Lab 在 2024 年记录过部分云拼音键盘传输按键时的隐私风险。[键盘权限清单](../app/src/main/AndroidManifest.xml) · [发布包审计](apk-audit.json) · [Citizen Lab 原始研究](https://citizenlab.ca/research/vulnerabilities-across-keyboard-apps-reveal-keystrokes-to-network-eavesdroppers/)
 
 ## 为什么从 Sime 开始
 
@@ -14,13 +14,15 @@
 
 ```mermaid
 flowchart TD
-    feed["公开热榜"] --> updater["独立更新器"]
-    subgraph keyboard["输入法主包 · 零联网权限"]
+    feed["公开热榜"]
+    subgraph keyboard["知墨输入法"]
+        updater["内置下载器"]
         keys["全拼或九宫格按键"] --> engine["词典解码、重排与纠错"]
         engine --> choices["候选栏"]
         personal["本地个人词条"] --> choices
         hot["本地热词表"] --> choices
     end
+    feed --> updater
     updater -->|公开词包| hot
     choices -->|选词上屏| editor["当前应用的输入框"]
 ```
@@ -35,7 +37,7 @@ flowchart TD
 
 ## 热词和软件更新为什么放在另一个应用
 
-输入「某个梗」不必告诉服务器“我正在打什么”。可选更新器下载整份公开榜单，键盘在手机上给词条注音、匹配拼音和九宫格。软件更新沿用了作者在 GMagent 项目中的交互经验，先展示版本与更新说明，再由用户一键下载。安卓更新器校验安装包并交给系统确认。两个应用使用不同的 UID，联网请求只涉及公开榜单、版本清单和安装包。[榜单下载](../updater/src/main/java/dev/zhimo/hotwords/PublicFeed.java) · [离线热词匹配](../app/src/main/java/dev/zhimo/ime/HotWords.java) · [软件更新页面](../updater/src/main/java/dev/zhimo/hotwords/SoftwareUpdateActivity.java) · [安装包校验](../updater/src/main/java/dev/zhimo/hotwords/SoftwareInstaller.java)
+输入「某个梗」不必告诉服务器“我正在打什么”。开启热词更新时下载整份公开榜单，键盘在手机上给词条注音、匹配拼音和九宫格。软件更新沿用了作者在 GMagent 项目中的交互经验，先展示版本与更新说明，再由用户一键下载。安卓更新器校验安装包并交给系统确认。下载代码仅向固定地址请求公开榜单、版本清单和安装包。[榜单下载](../app/src/main/java/dev/zhimo/hotwords/PublicFeed.java) · [离线热词匹配](../app/src/main/java/dev/zhimo/ime/HotWords.java) · [软件更新页面](../app/src/main/java/dev/zhimo/hotwords/SoftwareUpdateActivity.java) · [安装包校验](../app/src/main/java/dev/zhimo/hotwords/SoftwareInstaller.java)
 
 ## 怎样判断改动是否有用
 

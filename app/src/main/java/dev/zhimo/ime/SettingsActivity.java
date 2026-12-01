@@ -33,7 +33,24 @@ public final class SettingsActivity extends Activity {
         toggle(layout, "独立数字行", "在全键盘上方显示数字，也可长按顶排字母输入。", "numberRow", prefs.numberRow());
         slider(layout, true); slider(layout, false);
         toggle(layout, "按键轻触反馈", "跟随系统触感设置。", "haptic", prefs.haptic());
+        String[] feels = {"轻柔", "标准", "仅选词确认"};
+        Button feel = Ui.button(this, "触感方式  ·  " + feels[prefs.feedbackStyle()], false);
+        layout.addView(feel);
+        feel.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("触感方式")
+                .setSingleChoiceItems(feels, prefs.feedbackStyle(), (d, which) -> {
+                    prefs.data.edit().putInt("feedbackStyle", which).apply();
+                    feel.setText("触感方式  ·  " + feels[which]); d.dismiss();
+                }).setNegativeButton("取消", null).show());
         toggle(layout, "按键音", "使用 Android 的按键、空格、退格和确认音，跟随系统音效设置。", "keySound", prefs.sound());
+        TextView volume = Ui.text(this, "按键音量  " + prefs.soundVolume() + "%", 15, Ui.INK, false);
+        layout.addView(volume);
+        SeekBar sound = new SeekBar(this); sound.setMax(100); sound.setProgress(prefs.soundVolume());
+        sound.setContentDescription("按键音量"); layout.addView(sound);
+        sound.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s, int n, boolean user) { volume.setText("按键音量  " + n + "%"); }
+            public void onStartTrackingTouch(SeekBar s) { }
+            public void onStopTrackingTouch(SeekBar s) { prefs.data.edit().putInt("soundVolume", s.getProgress()).apply(); }
+        });
         toggle(layout, "按键预览", "触摸字母时显示放大的键帽。隐身和敏感输入框自动隐藏。", "pressPreview", prefs.preview());
         toggle(layout, "上滑输入副字符", "从字母或九宫格按键向上滑动，松手输入角标。长按也可输入。", "flickAlternate", prefs.flick());
         String[] timing = {"跟随系统", "灵敏 · 280 毫秒", "标准 · 400 毫秒", "舒缓 · 600 毫秒"};
@@ -62,7 +79,9 @@ public final class SettingsActivity extends Activity {
         LinearLayout clipboard = section(body, "私人剪贴板");
         clipboard.addView(Ui.text(this, "选中文字，在键盘「编辑」点「私密复制」或「私密剪切」。在「工具 → 私人剪贴板」可粘贴、置顶和删除。保存的文字长期留在这台设备，卸载或清除应用数据后会移除。", 14, Ui.INK, false));
         Ui.gap(clipboard, 8);
-        clipboard.addView(Ui.text(this, "其他应用里的普通复制使用 Android 系统剪贴板。需要长期留存时，可点「从系统收存」。隐身和敏感输入框暂停私人剪贴板。", 13, Ui.MUTED, false));
+        toggle(clipboard, "自动收存系统复制", "知墨作为默认输入法时，将其他应用新复制的普通文字加密保存。锁屏、隐身、敏感输入框及来源标记为敏感的剪贴内容会跳过。", "autoClip", prefs.autoClip());
+        toggle(clipboard, "收存后清除系统副本", "自动收存开启时，成功加密后尝试清除同一条系统文字。此后可从知墨粘贴，系统粘贴可能为空。清除前，前台应用仍可能读到原文。", "clearSystemClip", prefs.clearSystemClip());
+        clipboard.addView(Ui.text(this, "敏感文字可用键盘「编辑 → 私密复制」，也可在支持的应用选中文字后点「存入知墨」。这两种方式直接写入本机，粘贴目标只收到所选条目。", 13, Ui.MUTED, false));
         Ui.gap(body, 18);
         body.addView(Ui.text(this, "横滑空格移动光标；英文 Shift 单击输入一个大写字母，双击锁定大写。键盘工具中可调整尺寸和单手模式。", 14, Ui.MUTED, false));
     }

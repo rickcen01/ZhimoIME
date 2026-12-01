@@ -1,0 +1,27 @@
+INSTRUMENTATION_STATUS: stream=PASS automatic capture starts disabled
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS standard capture preserves Android paste
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS new copy reaches the vault with the keyboard hidden
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS sensitive source is neither captured nor cleared
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS password editor disables shared capture
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS incognito suspends listener without importing old text on resume
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS disabling stops capture and clearing immediately
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS Android selection action saves without writing a system copy
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=PASS 8 automatic clipboard scenarios
+
+INSTRUMENTATION_CODE: -1

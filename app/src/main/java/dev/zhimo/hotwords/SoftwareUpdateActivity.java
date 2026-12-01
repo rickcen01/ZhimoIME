@@ -32,9 +32,6 @@ public final class SoftwareUpdateActivity extends Activity {
         super.onCreate(state);
         dark = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        Parcelable origin = getIntent().getParcelableExtra("origin");
-        if (!(origin instanceof PendingIntent) || !PublicFeed.IME.equals(((PendingIntent) origin).getCreatorPackage()) || getPackageManager().checkSignatures(
-                getPackageName(), PublicFeed.IME) != PackageManager.SIGNATURE_MATCH) { finish(); return; }
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(22), dp(20), dp(22), dp(32));
@@ -49,8 +46,7 @@ public final class SoftwareUpdateActivity extends Activity {
         label(body, "软件更新", 28, INK, true);
         try {
             String ime = getPackageManager().getPackageInfo(PublicFeed.IME, 0).versionName;
-            String companion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-            label(body, "当前版本  " + ime + (ime.equals(companion) ? "" : "\n更新器  " + companion), 15, MUTED, false);
+            label(body, "当前版本  " + ime, 15, MUTED, false);
         } catch (PackageManager.NameNotFoundException absent) { finish(); return; }
         LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(18), dp(12), dp(18), dp(16)); card.setBackground(shape(dark ? 0xff202c25 : Color.WHITE, 18));
@@ -110,7 +106,7 @@ public final class SoftwareUpdateActivity extends Activity {
         if (available) {
             long bytes = 0; for (SoftwareRelease.Item item : items) bytes += item.size;
             notes.setText(String.format(Locale.ROOT, "下载大小  %.1f MiB", bytes / 1048576.0) + "\n\n" + release.notes);
-        } else notes.setText(problem == null ? "输入法和更新器均已是最新版本。" : "请检查网络连接后重试。");
+        } else notes.setText(problem == null ? "已是最新版本，热词与软件更新已内置在知墨。" : "请检查网络连接后重试。");
     }
     private void check() {
         working("正在检查版本…", false); notes.setText("");
@@ -131,7 +127,7 @@ public final class SoftwareUpdateActivity extends Activity {
             startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:" + getPackageName())), SOURCE_SETTINGS);
         } catch (ActivityNotFoundException e) {
-            permissionPending = false; ready("请在系统设置中允许知墨更新器安装应用");
+            permissionPending = false; ready("请在系统设置中允许知墨安装应用");
         }
     }
     private void next() {

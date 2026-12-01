@@ -11,6 +11,10 @@ final class Prefs {
     boolean t9() { return data.getBoolean("t9", false); }
     boolean haptic() { return data.getBoolean("haptic", true); }
     boolean sound() { return data.getBoolean("keySound", false); }
+    int feedbackStyle() { return Math.max(0, Math.min(2, data.getInt("feedbackStyle", 1))); }
+    int soundVolume() { return Math.max(0, Math.min(100, data.getInt("soundVolume", 35))); }
+    boolean autoClip() { return data.getBoolean("autoClip", false); }
+    boolean clearSystemClip() { return data.getBoolean("clearSystemClip", false); }
     boolean preview() { return data.getBoolean("pressPreview", true); }
     boolean flick() { return data.getBoolean("flickAlternate", true); }
     int holdMillis() { return data.getInt("holdMillis", android.view.ViewConfiguration.getLongPressTimeout()); }

@@ -2,13 +2,10 @@ package dev.zhimo.ime;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.PendingIntent;
-import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.InputType;
@@ -16,7 +13,6 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 
 public final class MainActivity extends Activity {
-    private static final String UPDATER = "dev.zhimo.hotwords";
     private Button software, enable, select;
     private final SharedPreferences.OnSharedPreferenceChangeListener releaseChanged = (prefs, key) -> showSoftwareVersion();
     private TextView connection, memoryCount;
@@ -70,27 +66,11 @@ public final class MainActivity extends Activity {
         TextView about = Ui.text(this, "知墨 " + version + " · Android\n开源许可与隐私说明  ↗", 13, Ui.MUTED, false);
         body.addView(about); about.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
         about.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("关于知墨")
-                .setMessage("知墨采用 Apache-2.0 开源许可。中文解码与 GRU 模型来自 Ismantic/Sime；CPU 推理由 Tencent/ncnn 提供（BSD-3-Clause）。\n\n键盘无联网权限。可选的独立更新器下载公开热榜和 GitHub 软件更新，来源可见下载 IP 和时间。键盘不采集逐键日志，不监听剪贴板，不读取联系人。记忆使用 Android Keystore 与 AES-256-GCM 加密，禁用系统备份。\n\n密码、数字、电话、邮箱、网址及声明禁止学习的输入框不会读写记忆。应用未正确标记的敏感文字无法可靠自动识别，可随时开启隐身。\n\n接收已上屏文字的应用仍能处理这些文字。当前版本尚不含语音、手写、大模型续写或跨设备同步。")
+                .setMessage("知墨采用 Apache-2.0 开源许可。中文解码与 GRU 模型来自 Ismantic/Sime；CPU 推理由 Tencent/ncnn 提供（BSD-3-Clause）。\n\n知墨内置公开热榜与 GitHub 软件更新，自动下载与定时检查可分别开启。服务器可见下载 IP 和时间。键入、个人词库和私人剪贴内容只在本机使用。系统复制可按需开启自动收存。记忆使用 Android Keystore 与 AES-256-GCM 加密，禁用系统备份。\n\n密码、数字、电话、邮箱、网址及声明禁止学习的输入框不会读写记忆。应用未正确标记的敏感文字无法可靠自动识别，可随时开启隐身。\n\n接收已上屏文字的应用仍能处理这些文字。当前版本尚不含语音、手写、大模型续写或跨设备同步。")
                 .setPositiveButton("知道了", null).setNeutralButton("查看许可证", (d, w) -> showNotices()).show());
     }
     private void openSoftwareUpdate() {
-        PackageManager pm = getPackageManager();
-        Intent open = new Intent().setClassName(UPDATER, UPDATER + ".SoftwareUpdateActivity");
-        if (pm.checkSignatures(getPackageName(), UPDATER) == PackageManager.SIGNATURE_MATCH) {
-            // Android removes the keyboard's task when its APK is replaced. Keep the
-            // installer in its own task so it can finish updating the second package.
-            PendingIntent origin = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
-                    PendingIntent.FLAG_IMMUTABLE);
-            open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            open.putExtra("origin", origin);
-            try { startActivity(open); return; } catch (ActivityNotFoundException ignored) { }
-        }
-        new AlertDialog.Builder(this).setTitle("安装知墨更新器")
-                .setMessage("请从知墨的 GitHub 发布页安装最新版 ZhimoHotwords。安装后可在这里一键更新输入法。")
-                .setNegativeButton("取消", null).setPositiveButton("打开发布页", (d, w) -> {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/rickcen01/ZhimoIME/releases"))); }
-                    catch (ActivityNotFoundException e) { Toast.makeText(this, "请在浏览器打开 github.com/rickcen01/ZhimoIME/releases", Toast.LENGTH_LONG).show(); }
-                }).show();
+        startActivity(new Intent(this, dev.zhimo.hotwords.SoftwareUpdateActivity.class));
     }
     private void showSoftwareVersion() {
         SharedPreferences prefs = getSharedPreferences(SoftwareVersionReceiver.PREFS, 0);
@@ -98,8 +78,7 @@ public final class MainActivity extends Activity {
         boolean newer = false;
         try {
             PackageInfo ime = getPackageManager().getPackageInfo(getPackageName(), 0);
-            PackageInfo helper = getPackageManager().getPackageInfo(UPDATER, 0);
-            newer = latest > Math.min(SoftwareVersionReceiver.code(ime), SoftwareVersionReceiver.code(helper));
+            newer = latest > SoftwareVersionReceiver.code(ime);
         } catch (PackageManager.NameNotFoundException ignored) { }
         software.setText(newer ? "软件更新 · 发现新版 " + prefs.getString("name", "") : "软件更新");
     }

@@ -10,11 +10,12 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from build_config import ROOT
+from build_config import ROOT, VERSION
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--apk', type=Path, required=True)
 parser.add_argument('--output', type=Path, required=True)
+parser.add_argument('--after-pick', action='store_true', help='tap 你好 repeatedly and measure the composing/next-word header')
 args = parser.parse_args()
 adb = [r'C:\Users\11\AppData\Local\SGMBuild\adb\platform-tools\adb.exe', '-s', 'emulator-5580']
 work = Path(r'C:\Users\11\AppData\Local\BuildTestArchive\Work\zhimo-detail')
@@ -42,7 +43,7 @@ field = next(n for n in nodes() if n.get('class') == 'android.widget.EditText')
 l, t, r, b = bounds(field)
 run('shell', 'input', 'tap', (l + r) // 2, (t + b) // 2)
 time.sleep(1)
-run('shell', 'input', 'text', 'ni')
+run('shell', 'input', 'text', 'nihao' if args.after_pick else 'ni')
 time.sleep(1)
 png = subprocess.check_output(adb + ['exec-out', 'screencap', '-p'])
 still = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_COLOR)
@@ -55,13 +56,21 @@ assert height // 2 < top < height * 3 // 4, 'Expected a visible portrait IME'
 # Middle-right portion of the row. Neither the raw code, loading hint nor the
 # right expansion control occupies this region. Both stable inputs fill it.
 roi = [width * 43 // 100, top + round(25 * density), width * 72 // 100, top + round(52 * density)]
+if args.after_pick:
+    # Only the composition / next-word label is here. The idle toolbar icons are lower.
+    roi = [width * 12 // 100, top + round(3 * density), width * 24 // 100, top + round(18 * density)]
 remote = '/data/local/tmp/zhimo-candidate-film.mp4'
-local = work / (args.apk.stem + '-candidate-film.mp4')
+local = work / (args.apk.stem + ('-pick-film.mp4' if args.after_pick else '-candidate-film.mp4'))
 rec = subprocess.Popen(adb + ['shell', 'screenrecord', '--size', '540x1080', '--bit-rate', '6000000',
                               '--time-limit', '14', remote], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 try:
     time.sleep(.9)
-    run('shell', 'for i in 1 2 3 4 5 6 7 8 9 10 11 12; do input keyevent 36; sleep 0.12; input keyevent 67; sleep 0.12; done')
+    if args.after_pick:
+        x, y = width * 17 // 100, top + round(39 * density)
+        run('shell', f'for i in 1 2 3 4 5 6 7 8 9 10 11 12; do input tap {x} {y}; sleep .25; '
+            'if [ "$i" != 12 ]; then input text nihao; sleep .22; fi; done')
+    else:
+        run('shell', 'for i in 1 2 3 4 5 6 7 8 9 10 11 12; do input keyevent 36; sleep 0.12; input keyevent 67; sleep 0.12; done')
     output = rec.communicate(timeout=30)[0]
     assert rec.returncode == 0, output.decode('utf8', 'replace')
 finally:
@@ -85,9 +94,14 @@ while True:
     frames += 1
 movie.release()
 assert frames >= 20 and counts[0] >= 60 and counts[-1] >= 60, 'Unexpected capture or candidate area'
-result = dict(apk=args.apk.name, sha256=sha, edits=24, screenPx=[width, height], regionPx=roi,
+result = dict(apk=args.apk.name, sha256=sha, screenPx=[width, height], regionPx=roi,
               sampledFrames=frames, blankFrames=sum(n < 12 for n in counts),
               longestBlankRun=longest, inkThreshold=12)
+if args.after_pick:
+    assert any(n.get('text') == '你好' * 12 for n in nodes()), 'Twelve real first-candidate taps must reach the editor'
+    result.update(candidateTaps=12, confirmedEditorCommits=12)
+else:
+    result['edits'] = 24
 args.output.write_text(json.dumps(result, indent=2) + '\n', encoding='utf8')
 print(result)
 if args.apk.name == 'ZhimoIME-' + VERSION + '.apk':

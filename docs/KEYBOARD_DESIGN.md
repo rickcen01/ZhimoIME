@@ -1,5 +1,11 @@
 # 安卓键盘交互研究与改进
 
+## 0.8 的按键和选词
+
+普通键在落指时反馈。选词在编辑器成功接收后给一次确认触感，长按菜单使用系统长按效果。可选轻柔、标准或仅选词确认，按键音可以单独关闭或调节音量。静音、振动模式和系统音效开关优先。实际马达和扬声器的表现依机型而定。[Android 触感指南](https://developer.android.com/develop/ui/views/haptics/haptic-feedback) · [系统触感常量](https://developer.android.com/reference/android/view/HapticFeedbackConstants)
+
+六套预设在原键位上更新候选的按下颜色，搜狗的候选更紧凑，微信的首词底色更淡，Gboard 使用圆角胶囊，SwiftKey 使用细分隔线。选词到下一组联想、部分选词到剩余拼音均复用原有候选行。旧词在替换前失去点击资格。换输入框、清空编码和开启隐身会清理旧词。[六套习惯的实际组词界面](screenshots/composing-profiles-alpha11.png) · [点选前后的录屏对照](screenshots/pick-transition-alpha11.png)
+
 ## 0.7.1 的候选栏、回车和符号
 
 ![Android 15 上的讯飞习惯组词与离线符号面板](screenshots/keyboard-composition-symbols.png)

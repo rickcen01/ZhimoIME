@@ -10,7 +10,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.*;
@@ -19,10 +18,10 @@ import dev.zhimo.ime.core.CandidateGridLayout;
 import java.util.List;
 import java.util.Collections;
 
-/** Native, accessible controls; no WebView, remote content or clipboard listener. */
+/** Native keyboard controls for the selected input profile. */
 final class KeyboardView extends LinearLayout {
     interface Actions {
-        void key(String key); void pick(Candidate candidate, long revision); void reject(Candidate candidate, long revision);
+        void key(String key); boolean pick(Candidate candidate, long revision); void reject(Candidate candidate, long revision);
         void clipboardClosed();
     }
     private final Actions actions;
@@ -51,6 +50,7 @@ final class KeyboardView extends LinearLayout {
     private final LinearLayout syllableRow, candidateGrid;
     private final ScrollView candidatePanel;
     private final Prefs prefs;
+    private final KeyFeedback feedback;
     private final KeyboardProfile profile;
     private final String font;
     private final Typeface keyFace;
@@ -70,7 +70,7 @@ final class KeyboardView extends LinearLayout {
     private long shownRevision = -1;
 
     KeyboardView(Context context, Actions actions) {
-        super(context); this.actions = actions; prefs = new Prefs(context); setOrientation(VERTICAL);
+        super(context); this.actions = actions; prefs = new Prefs(context); feedback = new KeyFeedback(this, prefs); setOrientation(VERTICAL);
         profile = prefs.profile(); toolsLeft = prefs.candidateToolsLeft(); font = prefs.font(); letterSize = prefs.keySize(); choiceSize = prefs.candidateSize();
         keyFace = Typeface.create(font.equals("medium") ? "sans-serif-medium" : font.equals("light") ? "sans-serif-light" : "sans-serif", Typeface.NORMAL);
         boolean dark = Ui.dark(context);
@@ -93,7 +93,8 @@ final class KeyboardView extends LinearLayout {
             public void preview(Button key, String label) { showPreview(key, label); }
             public void literal(String text) { actions.key("INSERT:" + text); }
             public boolean composing() { return shownComposing; }
-            public void press(Button key, boolean space) { tapFeedback(key, space ? "SPACE" : ""); }
+            public void press(Button key, boolean space) { feedback.play(space ? "SPACE" : ""); }
+            public void hold() { feedback.play("HOLD"); }
             public void stopRepeat() { KeyboardView.this.stopRepeat(); }
             public void cursor(boolean right) { actions.key(right ? "CURSOR_RIGHT" : "CURSOR_LEFT"); }
         });
@@ -224,16 +225,6 @@ final class KeyboardView extends LinearLayout {
                 && choiceSize == current.candidateSize() && font.equals(current.font());
     }
     int surfaceColor() { return surface; }
-    private void tapFeedback(View key, String action) {
-        if (prefs.haptic()) key.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-        if (!prefs.sound()) return;
-        android.media.AudioManager manager = getContext().getSystemService(android.media.AudioManager.class);
-        if (manager == null) return;
-        int sound = action.equals("BACKSPACE") ? android.media.AudioManager.FX_KEYPRESS_DELETE
-                : action.equals("SPACE") ? android.media.AudioManager.FX_KEYPRESS_SPACEBAR
-                : action.equals("ENTER") ? android.media.AudioManager.FX_KEYPRESS_RETURN : android.media.AudioManager.FX_KEYPRESS_STANDARD;
-        manager.playSoundEffect(sound);
-    }
     private Button icon(Button button, int resource) {
         KeyButton key = (KeyButton) button;
         if (key.iconId != resource) {
@@ -277,7 +268,7 @@ final class KeyboardView extends LinearLayout {
                 styleKey(key, text); key.setTextSize(text.length() > 3 ? 14 : 19);
                 key.setAutoSizeTextTypeUniformWithConfiguration(12, text.length() > 3 ? 16 : 21, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
                 key.setOnClickListener(v -> {
-                    tapFeedback(key, "");
+                    feedback.play("");
                     if (!privateDisplay) {
                         recentSymbols.remove(text); recentSymbols.add(0, text);
                         if (recentSymbols.size() > 24) recentSymbols.remove(24);
@@ -328,7 +319,7 @@ final class KeyboardView extends LinearLayout {
     }
     private Button button(String label, String action, boolean special) {
         Context c = getContext(); KeyButton b = new KeyButton(c); b.command = action;
-        b.setSoundEffectsEnabled(false); b.setText(label); b.setTextSize(18);
+        b.setSoundEffectsEnabled(false); b.setHapticFeedbackEnabled(false); b.setText(label); b.setTextSize(18);
         b.setAllCaps(false); b.setSingleLine(true); b.setIncludeFontPadding(false); b.setTypeface(keyFace);
         b.setStateListAnimator(null); b.setTextColor(ink); b.setMinWidth(0); b.setMinimumWidth(0);
         b.setMinHeight(0); b.setMinimumHeight(0); b.setPadding(0, 0, 0, 0);
@@ -339,7 +330,7 @@ final class KeyboardView extends LinearLayout {
         states.addState(new int[]{}, normal); b.setBackground(states);
         b.setContentDescription(action.equals("BACKSPACE") ? "删除" : action.equals("SPACE") ? "空格或选择首候选" : action.equals("HIDE") ? "收起键盘" : label);
         b.setOnClickListener(v -> {
-            if (!keys.physicalClick()) tapFeedback(v, action);
+            if (!keys.physicalClick()) feedback.play(action);
             if (action.equals("EXPAND")) { expanded = !expanded; updateExpanded(); }
             else if (action.equals("TOOLS")) showPanel("tools");
             else if (action.equals("PROFILES")) showPanel("profiles");
@@ -358,12 +349,12 @@ final class KeyboardView extends LinearLayout {
             }
         });
         if (action.equals("NUMBER") && profile != KeyboardProfile.ZHIMO) {
-            b.setOnLongClickListener(v -> { actions.key("SYMBOL"); return true; });
+            b.setOnLongClickListener(v -> { feedback.play("HOLD"); actions.key("SYMBOL"); return true; });
         }
         if (action.equals("，") || action.equals(",")) {
             String period = action.equals("，") ? "。" : ".";
             b.setContentDescription(label + "，长按输入" + period);
-            b.setOnLongClickListener(v -> { actions.key(period); return true; });
+            b.setOnLongClickListener(v -> { feedback.play("HOLD"); actions.key(period); return true; });
         }
         if (action.equals("BACKSPACE")) b.setOnTouchListener((v, event) -> {
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
@@ -638,15 +629,31 @@ final class KeyboardView extends LinearLayout {
             setTextSize(detailed ? choiceSize - 3 : choiceSize); setIncludeFontPadding(false);
             setTypeface(first ? Typeface.create(keyFace, Typeface.BOLD) : keyFace);
             setMaxLines(detailed ? 2 : 1); setEllipsize(android.text.TextUtils.TruncateAt.END);
-            int pad = Ui.dp(getContext(), detailed ? 5 : 10);
+            int pad = Ui.dp(getContext(), detailed ? 5 : profile == KeyboardProfile.SOGOU ? 8 : profile == KeyboardProfile.GBOARD ? 12 : 10);
             setPadding(pad, 0, pad, 0); setGravity(Gravity.CENTER);
             if (!detailed) setMinimumWidth(Math.min(Ui.dp(getContext(), 48), keyboardWidthPx() / 10));
             android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
-            states.addState(new int[]{android.R.attr.state_pressed}, Ui.shape(function, profile.radius, getContext()));
-            states.addState(new int[]{}, Ui.shape(detailed || first ? keyColor : Color.TRANSPARENT, profile.radius, getContext()));
+            int radius = profile == KeyboardProfile.GBOARD ? 20 : profile.radius;
+            int fill = detailed ? keyColor : first ? mix(surface, accent, profile == KeyboardProfile.WETYPE ? .06f : .11f) : Color.TRANSPARENT;
+            states.addState(new int[]{android.R.attr.state_pressed}, Ui.shape(mix(surface, accent, .26f), radius, getContext()));
+            android.graphics.drawable.Drawable normal = Ui.shape(fill, radius, getContext());
+            if (!detailed && !first && profile == KeyboardProfile.SWIFTKEY) {
+                android.graphics.drawable.LayerDrawable divider = new android.graphics.drawable.LayerDrawable(
+                        new android.graphics.drawable.Drawable[]{normal, Ui.shape(mix(surface, ink, .22f), 0, getContext())});
+                divider.setLayerGravity(1, Gravity.START | Gravity.CENTER_VERTICAL);
+                divider.setLayerSize(1, Ui.dp(getContext(), 1), Ui.dp(getContext(), 16));
+                normal = divider;
+            }
+            states.addState(new int[]{}, normal);
             setBackground(states);
+            setSoundEffectsEnabled(false);
+            setHapticFeedbackEnabled(false);
             setOnClickListener(v -> {
-                if (current()) { expanded = false; updateExpanded(); actions.pick(word, ticket); }
+                if (!current()) return;
+                boolean wasExpanded = expanded;
+                expanded = false;
+                if (actions.pick(word, ticket)) feedback.play("PICK");
+                else { expanded = wasExpanded; updateExpanded(); }
             });
             setOnLongClickListener(v -> showWordMenu(this));
         }
@@ -703,7 +710,7 @@ final class KeyboardView extends LinearLayout {
             return true;
         });
         menu.setOnDismissListener(popup -> { if (wordMenu == popup) wordMenu = null; });
-        menu.show(); return true;
+        menu.show(); feedback.play("HOLD"); return true;
     }
     private void updateExpanded() {
         keys.setVisibility(expanded || !panel.isEmpty() ? GONE : VISIBLE);

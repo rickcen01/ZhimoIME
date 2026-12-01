@@ -2,7 +2,6 @@ package dev.zhimo.ime;
 
 import android.app.*;
 import android.content.*;
-import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.widget.*;
@@ -12,7 +11,6 @@ import java.util.Date;
 import java.util.concurrent.*;
 
 public final class HotActivity extends Activity {
-    private static final String UPDATER = "dev.zhimo.hotwords";
     private static final int PICK = 1, UPDATE = 2;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private TextView status, message;
@@ -28,7 +26,7 @@ public final class HotActivity extends Activity {
         Ui.gap(body, 8); body.addView(Ui.text(this, "全拼、简拼或九宫格可查热词。长标题可先输入前两个完整音节。热词在两天后降低排序，七天后停止推荐。", 14, Ui.MUTED, false));
         Ui.gap(body, 16); Button update = Ui.button(this, "联网更新抖音热词", true); body.addView(update);
         update.setOnClickListener(v -> openUpdater()); Ui.gap(body, 8);
-        body.addView(Ui.text(this, "联网由独立的「知墨热词更新器」完成。词表来源可见下载 IP 和时间。更新请求不含输入、记忆或设备标识。", 13, Ui.MUTED, false));
+        body.addView(Ui.text(this, "知墨按需下载整份公开热榜。词表来源可见下载 IP 和时间。更新请求不含输入、记忆或设备标识。", 13, Ui.MUTED, false));
         Ui.gap(body, 12); Button file = Ui.button(this, "从文件导入", false); body.addView(file);
         file.setOnClickListener(v -> {
             Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
@@ -46,12 +44,7 @@ public final class HotActivity extends Activity {
     }
     @Override public void onResume() { super.onResume(); io.execute(() -> show(null)); }
     private void openUpdater() {
-        PackageManager pm = getPackageManager();
-        if (pm.checkSignatures(getPackageName(), UPDATER) != PackageManager.SIGNATURE_MATCH) {
-            message.setText("请安装交付目录中与键盘同签名的「知墨热词更新器」APK。"); return;
-        }
-        try { startActivityForResult(new Intent().setClassName(UPDATER, UPDATER + ".UpdateActivity"), UPDATE); }
-        catch (ActivityNotFoundException e) { message.setText("请先安装知墨热词更新器"); }
+        startActivityForResult(new Intent(this, dev.zhimo.hotwords.UpdateActivity.class), UPDATE);
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);

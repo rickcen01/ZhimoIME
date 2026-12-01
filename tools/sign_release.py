@@ -1,4 +1,4 @@
-"""Sign prebuilt Zhimo keyboard and updater APKs with the original release identity."""
+"""Sign a Zhimo release APK, with support for the historic two-package releases."""
 
 import argparse
 import hashlib
@@ -71,16 +71,22 @@ def identity(aapt, apk):
     badging = run([aapt, "dump", "badging", apk]).decode("utf-8", errors="replace")
     found = re.search(r"(?m)^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", badging)
     if not found or found[1] not in PACKAGES:
-        raise ValueError("Expected dev.zhimo.ime and dev.zhimo.hotwords")
+        raise ValueError("Unrecognized Zhimo package")
     package, code, version = found.groups()
     if not re.fullmatch(r"[0-9][A-Za-z0-9._-]*", version):
         raise ValueError("Unexpected release version name")
-    if package == "dev.zhimo.ime" and re.search(r"(?m)^uses-permission[^:]*:.*'android\.permission\.INTERNET'", badging):
-        raise ValueError("The offline keyboard requests Internet access")
+    permissions = set(re.findall(r"(?m)^uses-permission[^:]*:\s*name='([^']+)'", badging))
+    if package == "dev.zhimo.ime":
+        expected = set() if int(code) < 11 else {"android.permission." + name for name in
+                ("INTERNET", "ACCESS_NETWORK_STATE", "RECEIVE_BOOT_COMPLETED", "REQUEST_INSTALL_PACKAGES")}
+        if permissions != expected:
+            raise ValueError("The keyboard permissions differ from its release profile")
+    elif int(code) >= 11 and permissions:
+        raise ValueError("The legacy migration APK must have no requested permissions")
     return package, int(code), version
 
 
-def sign_pair(inputs, java, build_tools, signing_dir, output_dir):
+def sign_release(inputs, java, build_tools, signing_dir, output_dir):
     with tempfile.TemporaryDirectory(prefix="zhimo-release-") as folder:
         stage = Path(folder)
         aapt = build_tools / ("aapt2" + EXE)
@@ -90,17 +96,22 @@ def sign_pair(inputs, java, build_tools, signing_dir, output_dir):
             local = stage / f"input-{i}.apk"
             shutil.copyfile(source, local)
             package, code, version = identity(aapt, local)
+            if package in packages:
+                raise ValueError("Duplicate APK package")
             packages[package] = local
             versions.add((code, version))
-        if packages.keys() != PACKAGES.keys() or len(versions) != 1:
-            raise ValueError("Select one keyboard and one updater of the same versionCode and versionName")
+        if "dev.zhimo.ime" not in packages or len(versions) != 1:
+            raise ValueError("Select a keyboard and, for a legacy release, its matching updater")
         code, version = versions.pop()
+        if len(packages) == 2 and code > 11:
+            raise ValueError("This release uses the single keyboard APK")
         archive = stage / "signed.zip"
         hashes = {}
         with zipfile.ZipFile(archive, "x") as bundle:
-            for package, name in PACKAGES.items():
+            for package, apk in packages.items():
+                name = PACKAGES[package]
                 aligned = stage / f"{name}-aligned.apk"
-                run([build_tools / ("zipalign" + EXE), "-f", "-P", "16", "4", packages[package], aligned])
+                run([build_tools / ("zipalign" + EXE), "-f", "-P", "16", "4", apk, aligned])
                 signed = stage / f"{name}-{version}.apk"
                 sign_aligned(java, build_tools, signing_dir, aligned, signed)
                 if identity(aapt, signed) != (package, code, version):
@@ -117,7 +128,7 @@ def sign_pair(inputs, java, build_tools, signing_dir, output_dir):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("apks", nargs=2, type=Path)
+    parser.add_argument("apks", nargs="+", type=Path)
     parser.add_argument("--signing-dir", type=Path, default=Path(__file__).resolve().parent)
     parser.add_argument("--sdk", type=Path, default=os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT"))
     parser.add_argument("--jdk", type=Path, default=os.environ.get("JAVA_HOME"))
@@ -126,7 +137,7 @@ def main():
     java = args.jdk / "bin" / ("java" + EXE) if args.jdk else shutil.which("java")
     if not args.sdk or not java:
         parser.error("Set ANDROID_HOME and JAVA_HOME or pass --sdk and --jdk")
-    sign_pair(args.apks, Path(java), args.sdk / "build-tools/35.0.0", args.signing_dir, args.out_dir)
+    sign_release(args.apks, Path(java), args.sdk / "build-tools/35.0.0", args.signing_dir, args.out_dir)
 
 
 if __name__ == "__main__":

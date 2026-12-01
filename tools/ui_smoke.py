@@ -22,11 +22,15 @@ screenshots.mkdir(exist_ok=True)
 
 def adb(*command):
     output = subprocess.check_output([ADB, '-s', args.serial, *map(str, command)], timeout=180)
-    return output.decode('utf-8', errors='replace').replace('\r\n', '\n')
+    return output.decode('utf-8', errors='replace').replace('\r', '').rstrip() + '\n'
 
 tested = hashlib.sha256((ROOT/'dist'/APK_NAME).read_bytes()).hexdigest()
 for package in [APK_NAME, 'zhimo-instrumentation.apk']:
     print(adb('install', '-r', ROOT / 'dist' / package), flush=True)
+if not args.engine_only:
+    reset = adb('shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', 'auto-reset',
+                'dev.zhimo.ime.test/dev.zhimo.ime.SmokeInstrumentation')
+    assert 'PASS clipboard fixture ready' in reset
 engine = adb('shell', 'am', 'instrument', '-w', '-r', 'dev.zhimo.ime.test/dev.zhimo.ime.SmokeInstrumentation')
 (REPORT / 'engine-vault.txt').write_text(engine, encoding='utf-8')
 print(engine, flush=True)
@@ -79,6 +83,18 @@ for mode, runner, field, label in [
     assert count and 'INSTRUMENTATION_CODE: -1' in log and 'FAIL ' not in log, log
     result[field] = int(count[1])
     print(count[0], flush=True)
+for setup, mode in [('auto-setup', 'auto-clip'), ('auto-setup-clear', 'auto-clear')]:
+    prepared = adb('shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', setup,
+                   'dev.zhimo.ime.test/dev.zhimo.ime.SmokeInstrumentation')
+    assert 'PASS clipboard fixture ready' in prepared
+    log = adb('shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', mode,
+              'dev.zhimo.ime.test/dev.zhimo.ime.UiSmokeInstrumentation')
+    (REPORT / (mode + '.txt')).write_text(log, encoding='utf-8')
+    count = re.search(r'PASS (\d+) automatic clipboard scenarios', log)
+    assert count and 'INSTRUMENTATION_CODE: -1' in log and 'FAIL ' not in log, log
+    result[mode] = int(count[1]); print(mode, count[0], flush=True)
+adb('shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', 'auto-reset',
+    'dev.zhimo.ime.test/dev.zhimo.ime.SmokeInstrumentation')
 if args.serial == 'emulator-5580':
     names = ['editor', 'tools', 'settings', 'resize', 'emoji', 'symbols', 'iflytek-composing', 'symbol-library'] + [
         'profile-' + profile for profile in ['zhimo', 'iflytek', 'sogou', 'wetype', 'gboard', 'swiftkey']]

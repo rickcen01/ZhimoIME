@@ -1,0 +1,21 @@
+INSTRUMENTATION_STATUS: stream=PASS 知墨默认 commits a tap and displays next words
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS 讯飞习惯 commits a tap and displays next words
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS 搜狗习惯 commits a tap and displays next words
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS 微信习惯 commits a tap and displays next words
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS Gboard 习惯 commits a tap and displays next words
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS SwiftKey 习惯 commits a tap and displays next words
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=PASS 6 composing profiles
+
+INSTRUMENTATION_CODE: -1

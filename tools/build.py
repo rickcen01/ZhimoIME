@@ -48,7 +48,7 @@ def main():
     parser.add_argument('--skip-native', action='store_true')
     parser.add_argument('--native-only', action='store_true')
     parser.add_argument('--test-apk', action='store_true')
-    parser.add_argument('--updater', action='store_true', help='Build the independent public-feed downloader')
+    parser.add_argument('--updater', action='store_true', help='Build the final migration APK for the old two-package client')
     parser.add_argument('--release-signing-dir', type=Path, help='Directory containing the authorized Harness signing bundle')
     args = parser.parse_args()
     if args.updater and (args.test_apk or args.native_only): parser.error('Select a single APK')

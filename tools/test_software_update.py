@@ -1,7 +1,7 @@
 """Exercise the real manual update UI and Android installer on a disposable AVD.
 
 Default: use an older client build and a loopback release server to test a corrupt
-download, cancellation and both upgrades before publishing. --live uses GitHub
+download, cancellation and the single-package upgrade before publishing. --live uses GitHub
 with the original HTTPS client. Fixture APKs are never placed in dist/.
 """
 import argparse
@@ -23,16 +23,18 @@ from build_config import ROOT, VERSION, VERSION_CODE, APK_NAME, UPDATER_NAME
 parser = argparse.ArgumentParser()
 parser.add_argument('--serial', choices=['emulator-5580', 'emulator-5582'], default='emulator-5580')
 parser.add_argument('--live', action='store_true')
-parser.add_argument('--from-feed-rev', help='for --live, install both authentic previous APKs from dist after checking a historical feed commit')
+parser.add_argument('--from-feed-rev', help='for --live, migrate the authentic alpha10 pair, or use an actual later single release')
 parser.add_argument('--reuse-fixtures', action='store_true', help='use fixtures already built from this exact source')
+parser.add_argument('--build-fixture-only', action='store_true', help='prepare the single-client fixture without changing any AVD')
 args = parser.parse_args()
 adb_bin = Path(r'C:\Users\11\AppData\Local\SGMBuild\adb\platform-tools\adb.exe')
 mode = 'github' if args.live else 'loopback'
-project = build.WORK.parent / 'zhimo-software-qa' / mode
+project = build.WORK.parent / 'zhimo-software-qa' / VERSION / mode
 fixture_dist = project / 'dist'
-pkgs = ['dev.zhimo.ime', 'dev.zhimo.hotwords']
+legacy = bool(args.from_feed_rev) and int(VERSION_CODE) == 11
+pkgs = ['dev.zhimo.ime', 'dev.zhimo.hotwords'] if legacy else ['dev.zhimo.ime']
 component = pkgs[0] + '/.MainActivity'
-index = (ROOT / 'updates/android.json').read_bytes()
+index = (ROOT / 'updates' / ('android.json' if legacy else 'android-single.json')).read_bytes()
 published = json.loads(index)
 assert published['versionName'] == VERSION
 port = 18741
@@ -42,12 +44,12 @@ def adb(*command, check=True, timeout=90):
     return res.stdout.decode('utf-8', 'replace')
 
 def fixtures():
-    for name in ['app/src/main', 'updater/src/main', 'third_party/sime/save']:
+    for name in ['app/src/main', 'third_party/sime/save']:
         shutil.copytree(ROOT / name, project / name, dirs_exist_ok=True)
     if not args.live:
         # Only this unpublished fixture gets a loopback transport. The downloaded
         # APKs are the actual production binaries, checked and installed by Android.
-        java = project / 'updater/src/main/java/dev/zhimo/hotwords/SoftwareRelease.java'
+        java = project / 'app/src/main/java/dev/zhimo/hotwords/SoftwareRelease.java'
         code = java.read_text(encoding='utf-8')
         code = code.replace('javax.net.ssl.HttpsURLConnection', 'java.net.HttpURLConnection').replace('HttpsURLConnection', 'HttpURLConnection')
         code = re.sub(r'(String INDEX = )"[^"]+"', rf'\1"http://127.0.0.1:{port}/index.json"', code)
@@ -55,14 +57,17 @@ def fixtures():
         start = code.index('            if (!"https".equals(url.getProtocol())')
         end = code.index('                throw new IOException("发布地址无效")', start)
         java.write_text(code[:start] + '            if (!host.equals("127.0.0.1"))\n' + code[end:], encoding='utf-8')
-        manifest = project / 'updater/src/main/AndroidManifest.xml'
+        manifest = project / 'app/src/main/AndroidManifest.xml'
         manifest.write_text(manifest.read_text(encoding='utf-8').replace('usesCleartextTraffic="false"', 'usesCleartextTraffic="true"'), encoding='utf-8')
     build.ROOT = project
     build.VERSION, build.VERSION_CODE = '0.0.0-fixture', str(int(VERSION_CODE) - 1)
     build.APK_NAME, build.UPDATER_NAME = 'qa-keyboard.apk', 'qa-updater.apk'
-    for flags in [['--skip-native'], ['--updater']]:
-        sys.argv = ['build.py', *flags]
-        build.main()
+    sys.argv = ['build.py', '--skip-native']
+    build.main()
+
+if args.build_fixture_only:
+    fixtures()
+    raise SystemExit(0)
 
 class Feed(BaseHTTPRequestHandler):
     corrupt = True
@@ -141,28 +146,28 @@ def latest():
     while time.monotonic()<end:
         if all(version(pkg)==int(VERSION_CODE) for pkg in pkgs): return
         time.sleep(.5)
-    raise AssertionError('The two production APKs were not both installed.')
+    raise AssertionError('Expected production package version was not installed.')
 
 if args.from_feed_rev:
     assert args.live and re.fullmatch(r'[a-fA-F0-9]{7,40}', args.from_feed_rev)
-    old = json.loads(subprocess.check_output(['git', 'show', args.from_feed_rev + ':updates/android.json'], cwd=ROOT))
+    old = json.loads(subprocess.check_output(['git', 'show', args.from_feed_rev + (':updates/android.json' if legacy else ':updates/android-single.json')], cwd=ROOT))
     assert old['versionCode'] == int(VERSION_CODE) - 1
     previous_packages = []
-    for component_key, prefix in [('keyboard','ZhimoIME'), ('updater','ZhimoHotwords')]:
+    for component_key, prefix in ([('keyboard','ZhimoIME'), ('updater','ZhimoHotwords')] if legacy else [('keyboard','ZhimoIME')]):
         apk = ROOT / 'dist' / (prefix + '-' + old['versionName'] + '.apk')
         assert apk.stat().st_size == old[component_key]['size']
         assert hashlib.sha256(apk.read_bytes()).hexdigest() == old[component_key]['sha256']
         previous_packages.append(apk)
 else:
     if not args.reuse_fixtures: fixtures()
-    previous_packages = [fixture_dist / name for name in ['qa-keyboard.apk','qa-updater.apk']]
+    previous_packages = [fixture_dist / 'qa-keyboard.apk']
 server = None
 try:
     if not args.live:
         server = ThreadingHTTPServer(('127.0.0.1', 0), Feed)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         adb('reverse', f'tcp:{port}', f'tcp:{server.server_port}')
-    for pkg in pkgs:
+    for pkg in ['dev.zhimo.ime', 'dev.zhimo.hotwords']:
         adb('uninstall', pkg, check=False)
     for apk in previous_packages:
         assert 'Success' in adb('install', apk)
@@ -174,7 +179,7 @@ try:
     assert auto.get('checked') == 'false'
     tap(auto)
     assert auto_switch().get('checked') == 'true'
-    assert 'Running job' in adb('shell', 'cmd', 'jobscheduler', 'run', '-f', pkgs[1], '32')
+    assert 'Running job' in adb('shell', 'cmd', 'jobscheduler', 'run', '-f', pkgs[-1], '32')
     adb('shell', 'input', 'keyevent', '4')
     adb('shell', 'am', 'start', '-W', '-n', component)
     open_home_update('软件更新 · 发现新版')
@@ -200,12 +205,15 @@ try:
     end = time.monotonic()+50
     while time.monotonic()<end and version(pkgs[0]) != int(VERSION_CODE): time.sleep(.3)
     assert version(pkgs[0]) == int(VERSION_CODE)
-    tap(installer_button(True))
+    if legacy: tap(installer_button(True))
     latest()
-    print('PASS keyboard and updater installed through system confirmation', flush=True)
+    if not legacy:
+        paths = adb('shell', 'pm', 'path', 'dev.zhimo.hotwords', check=False).splitlines()
+        assert not any(path.startswith('package:') for path in paths), 'Unexpected companion package'
+    print('PASS Android install confirmations', len(pkgs), flush=True)
     report = {'version':VERSION,'serial':args.serial,'transport':mode,'sourceConsent':True,'scheduledCheckAndBadge':True,
-              'cancelAndRetry':True,'keyboardUpdated':True,'updaterUpdated':True,
-              'sha256':{name:hashlib.sha256((ROOT/'dist'/name).read_bytes()).hexdigest() for name in [APK_NAME,UPDATER_NAME]}}
+              'cancelAndRetry':True,'keyboardUpdated':True,'singlePackage':not legacy,'installConfirmations':len(pkgs),
+              'sha256':{name:hashlib.sha256((ROOT/'dist'/name).read_bytes()).hexdigest() for name in ([APK_NAME,UPDATER_NAME] if legacy else [APK_NAME])}}
     if args.live:
         adb('shell', 'am', 'start', '-W', '-f', '0x10008000', '-n', component)
         open_home_update('软件更新')
