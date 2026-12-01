@@ -18,6 +18,10 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (mode.equals("layouts")) {
+                layoutFiles(context);
+                report.putString("stream", "PASS " + passed + " layout file assertions\n"); finish(-1, report); return;
+            }
             if (mode.equals("benchmark")) {
                 report.putString("stream", "EVALUATION_JSON\n" + Evaluation.run(context) + "\nEND_EVALUATION\n"); finish(-1, report); return;
             }
@@ -49,7 +53,8 @@ public final class SmokeInstrumentation extends Instrumentation {
                 for (MemoryEntry e : items) audit.append(e.code).append('\t').append(e.text).append('\t').append(e.scope).append('\t').append(e.aliases).append('\t').append(e.uses).append('/').append(e.selectedUses).append('\n');
                 report.putString("stream", audit.toString()); finish(-1, report); return;
             }
-            Prefs prefs = new Prefs(context); prefs.put("t9", false); prefs.put("incognito", false); prefs.put("learning", true);
+            Prefs prefs = new Prefs(context); prefs.applyProfile(KeyboardProfile.ZHIMO);
+            prefs.put("numberRow", false); prefs.hand("full"); prefs.put("t9", false); prefs.put("incognito", false); prefs.put("learning", true);
             prefs.put("english", false); prefs.put("correction", true); prefs.put("predictions", true);
             long start = System.nanoTime();
             try (NativeEngine engine = new NativeEngine()) {
@@ -101,6 +106,48 @@ public final class SmokeInstrumentation extends Instrumentation {
             report.putInt("assertions", passed); finish(-1, report);
         } catch (Throwable error) {
             report.putString("stream", "FAIL " + error.getClass().getSimpleName() + ": " + error.getMessage() + "\n"); finish(1, report);
+        }
+    }
+    private void layoutFiles(Context context) throws Exception {
+        Prefs prefs = new Prefs(new android.content.ContextWrapper(context) {
+            @Override public android.content.SharedPreferences getSharedPreferences(String name, int flags) {
+                return context.getSharedPreferences("qa-isolated-layouts", flags);
+            }
+        });
+        prefs.data.edit().clear().putInt("height", 59).putBoolean("incognito", true).apply();
+        check(prefs.profile() == KeyboardProfile.ZHIMO && prefs.height() == 59, "upgrade keeps previous keyboard height");
+        prefs.hand("left"); prefs.put("numberRow", true); prefs.bottomSpace(10);
+        for (KeyboardProfile profile : KeyboardProfile.values()) {
+            prefs.applyProfile(profile);
+            check(prefs.hand().equals("left") && prefs.numberRow() && prefs.bottomSpace() == 10, "shared ergonomics survive switching");
+            check(prefs.keySize() == profile.keySize && prefs.candidateSize() == profile.candidateSize, "initial preset typography");
+        }
+        prefs.applyProfile(KeyboardProfile.WETYPE); prefs.textSize(false, 26); prefs.textSize(true, 24);
+        prefs.height(62); prefs.font("medium"); prefs.put("t9", true);
+        org.json.JSONObject original = LayoutConfig.export(prefs);
+        check(original.length() == 10 && !original.has("incognito") && !original.has("learning"), "appearance-only export");
+        org.json.JSONObject parsed = LayoutConfig.read(new ByteArrayInputStream(original.toString().getBytes("UTF-8")));
+        prefs.applyProfile(KeyboardProfile.IFLYTEK); prefs.height(43); prefs.font("light");
+        LayoutConfig.apply(prefs, parsed);
+        check(prefs.profile() == KeyboardProfile.WETYPE && prefs.font().equals("medium") && prefs.height() == 62
+                && prefs.keySize() == 26 && prefs.candidateSize() == 24 && prefs.incognito(), "layout roundtrip");
+        prefs.applyProfile(KeyboardProfile.IFLYTEK);
+        check(prefs.height() == 43 && prefs.font().equals("light"), "individual typography and dimensions retained");
+        for (String content : new String[]{original.toString() + "oops", "[]",
+                new org.json.JSONObject(original.toString()).put("learning", true).toString(),
+                new org.json.JSONObject(original.toString()).put("profile", "unknown").toString(),
+                new org.json.JSONObject(original.toString()).put("height", 140).toString(),
+                new org.json.JSONObject(original.toString()).put("numberRow", "false").toString(),
+                new org.json.JSONObject(original.toString()).put("font", "invalid").toString()}) {
+            boolean rejected = false;
+            try { LayoutConfig.apply(prefs, LayoutConfig.validate(content)); } catch (org.json.JSONException e) { rejected = true; }
+            check(rejected && prefs.height() == 43 && prefs.incognito(), "invalid layout rejected without partial writes");
+        }
+        for (byte[] bad : new byte[][]{new byte[LayoutConfig.MAX_BYTES + 1], {(byte) 0xff}}) {
+            boolean rejected = false;
+            try { LayoutConfig.read(new ByteArrayInputStream(bad)); }
+            catch (org.json.JSONException | IOException e) { rejected = true; }
+            check(rejected, "oversize or malformed UTF-8 input rejected");
         }
     }
     private static void reloadVault() throws Exception {

@@ -60,11 +60,33 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 click("撤销选词"); waitText(101, "nihoa"); check(true, "focused undo regression");
                 report.putString("stream", "PASS focused undo regression\n"); finish(-1, report); return;
             }
+            if (mode.equals("ergonomics")) { ergonomics(); report.putString("stream", "PASS " + passed.size() + " keyboard ergonomics scenarios\n"); finish(-1, report); return; }
+            if (mode.equals("profiles")) { profiles(); report.putString("stream", "PASS " + passed.size() + " live profile scenarios\n"); finish(-1, report); return; }
+            if (mode.equals("viewport")) {
+                focus(101); chooseProfile("微信习惯"); SystemClock.sleep(500);
+                android.graphics.Point display = new android.graphics.Point();
+                java.util.concurrent.atomic.AtomicInteger nav = new java.util.concurrent.atomic.AtomicInteger();
+                runOnMainSync(() -> {
+                    editor.getWindowManager().getDefaultDisplay().getRealSize(display);
+                    android.view.WindowInsets insets = editor.getWindow().getDecorView().getRootWindowInsets();
+                    if (insets != null) nav.set(insets.getStableInsetBottom());
+                });
+                android.graphics.Rect n = bounds("N"), space = bounds("空格或选择首候选");
+                check(n.left >= 0 && space.bottom <= display.y - nav.get() + 1 && space.width() > n.width(),
+                        "bottom row clears system navigation at " + display.x + "x" + display.y);
+                click("N"); click("I"); type("hao"); click("空格或选择首候选"); waitText(101,"你好");
+                reset(101); switchLayout("26 → 9"); click("mno"); click("ghi"); click("ghi"); click("abc"); click("mno");
+                capture("keyboard-viewport"); click("空格或选择首候选"); waitText(101,"你好");
+                reset(101); switchLayout("9 → 26"); chooseProfile("知墨默认");
+                report.putString("stream", "PASS viewport input and navigation clearance"); finish(-1,report); return;
+            }
             focus(101);
+            SystemClock.sleep(350); // Let the system finish its initial IME inset animation.
             int idleKeyTop = bounds("q").top;
-            int idleToolbarCenter = bounds("知墨").centerY();
+            int idleToolbarCenter = bounds("工具").centerY();
+            capture("keyboard-idle");
             type("nihao"); waitNode("你好，候选"); capture("keyboard-pinyin");
-            check(bounds("q").top == idleKeyTop, "composition does not move the QWERTY key row");
+            check(bounds("q").top == idleKeyTop, "composition does not move the QWERTY key row (" + idleKeyTop + " to " + bounds("q").top + ")");
             check(Math.abs(bounds("键盘工具").centerY() - idleToolbarCenter) <= 1,
                     "candidate toolbar keeps its vertical position when composition starts");
             key(KeyEvent.KEYCODE_SPACE); waitText(101, "你好"); check(text(101).equals("你好"), "full pinyin commits Chinese");
@@ -161,7 +183,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             reset(101); type("xi'an"); waitNode("西安，候选"); click("西安，候选"); waitText(101, "西安");
             reset(101); type("xi'an"); waitNode("西安，个人记忆"); longClick("西安，个人记忆"); click("删除个人记忆"); waitNode("西安，候选");
             check(find("西安，个人记忆") == null, "long-press personal candidate forgets preference"); click("清空拼音");
-            click("知墨"); waitNode("开始使用"); capture("home");
+            click("工具"); click("知墨主页"); waitNode("开始使用"); capture("home");
             // MainActivity's public entry is exercised; no test-only API is added to production.
             swipe(540, 1730, 540, 630); click("打开我的记忆库  →"); waitNode("我的记忆库");
             waitNode("你好"); check(find("你好") != null, "learned words visible in memory manager");
@@ -194,7 +216,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 ((InputMethodManager) editor.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(field, InputMethodManager.SHOW_IMPLICIT);
             });
             SystemClock.sleep(160);
-            if (find("知墨") != null || find("键盘工具") != null) return;
+            if (find("工具") != null || find("键盘工具") != null) return;
         }
         throw new AssertionError("Keyboard did not open for field " + id);
     }
@@ -237,8 +259,81 @@ public final class UiSmokeInstrumentation extends Instrumentation {
     private void click(String label) {
         AccessibilityNodeInfo node = waitNode(label);
         node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId());
+        // Platform popup menus expose their label as a non-clickable child on some API levels.
+        while (!node.isClickable() && node.getParent() != null) node = node.getParent();
         if (!node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) throw new AssertionError("Not clickable: " + label);
         SystemClock.sleep(140);
+    }
+    private void chooseProfile(String name) {
+        click(find("工具") != null ? "工具" : "键盘工具"); click("输入习惯"); click(name);
+    }
+    private void profiles() {
+        String[] names = {"知墨默认","讯飞习惯","搜狗习惯","微信习惯","Gboard 习惯","SwiftKey 习惯"};
+        String[] ids = {"zhimo","iflytek","sogou","wetype","gboard","swiftkey"};
+        focus(101);
+        for (int i = 0; i < names.length; i++) {
+            reset(101); chooseProfile(names[i]); String n = i >= 1 && i <= 3 ? "N" : "n";
+            waitNode(n); capture("keyboard-profile-" + ids[i]);
+            int space = bounds("空格或选择首候选").centerX(), lang = bounds("中/En").centerX();
+            check((space < lang) == (i == 1 || i == 2 || i == 3 || i == 5), names[i] + " language and space positions");
+            click(n); click(n.equals("N") ? "I" : "i"); type("hao"); waitText(101, "nihao");
+            click("空格或选择首候选"); waitText(101, "你好");
+            check(true, names[i] + " touch pinyin and selection");
+            reset(101); switchLayout("26 → 9"); click("mno"); click("ghi"); click("ghi"); click("abc"); click("mno");
+            waitText(101, "64426");
+            if (i >= 1 && i <= 3) { click("分词"); click("撤销音节"); waitText(101, "64426"); }
+            if (i == 2) { click("重输"); waitText(101, ""); type("64426"); }
+            click("空格或选择首候选"); waitText(101, "你好");
+            check(true, names[i] + " nine-key re-entry and selection");
+            reset(101); switchLayout("9 → 26");
+        }
+        reset(101); type("niha"); chooseProfile("微信习惯"); waitText(101, "niha"); click("O");
+        click("空格或选择首候选"); waitText(101, "你好");
+        check(true, "profile switch preserves live composition and editor");
+        reset(101); longClick("123"); click("！"); waitText(101, "！"); click("返回");
+        check(find("N") != null, "compact bottom row retains long-press symbols and Chinese return mode");
+        click("123"); click("符"); click("？"); waitText(101, "！？"); click("返回");
+        check(find("N") != null, "numbers and symbols share a visible route back to Chinese");
+        chooseProfile("知墨默认");
+    }
+    private void ergonomics() {
+        focus(101); SystemClock.sleep(350);
+        click("中/En"); reset(101);
+        android.graphics.Rect q = bounds("q");
+        tap(q.left + 1, q.top + 1); waitText(101, "q");
+        check(text(101).equals("q"), "key visual gutters accept touch input");
+        reset(101); click("↑"); click("A"); click("b"); waitText(101, "Ab");
+        check(text(101).equals("Ab"), "shift returns to lowercase after one character");
+        android.graphics.Rect shift = bounds("↑");
+        tap(shift.centerX(), shift.centerY()); tap(shift.centerX(), shift.centerY());
+        waitNode("⇪"); click("C"); click("D"); waitText(101, "AbCD"); click("⇪");
+        check(find("a") != null, "double shift locks uppercase until switched off");
+        reset(101); type("abc"); waitText(101, "abc"); click("编辑"); capture("keyboard-editor");
+        click("全选"); click("复制"); click("移到行尾"); click("粘贴"); waitText(101, "abcabc");
+        check(text(101).equals("abcabc"), "editor panel selects copies and pastes on explicit action");
+        click("全选"); click("剪切"); waitText(101, ""); click("粘贴"); waitText(101, "abcabc");
+        check(text(101).equals("abcabc"), "editor panel cut and paste preserve the selected text");
+        click("返回"); click("表情"); capture("keyboard-emoji"); click("😀"); waitText(101, "abcabc😀");
+        click("手势"); click("👍"); waitText(101, "abcabc😀👍"); click("返回");
+        click("删除"); waitText(101, "abcabc😀");
+        check(text(101).equals("abcabc😀"), "emoji categories insert symbols and backspace deletes a complete emoji");
+        click("工具"); capture("keyboard-tools"); click("键盘调整"); capture("keyboard-resize"); click("恢复默认尺寸"); click("返回");
+        check(find("q") != null, "keyboard resizing controls return to the live layout");
+        click("工具"); click("设置"); waitNode("键盘设置"); capture("keyboard-settings"); click("独立数字行"); click("返回");
+        focus(101); reset(101); click("1"); click("2"); waitText(101, "12");
+        check(text(101).equals("12") && find("q") != null, "optional number row is reachable above the alphabet keyboard");
+        click("工具"); click("设置"); click("独立数字行"); click("返回"); focus(101);
+        focus(103); click("编辑");
+        check(!waitNode("复制").isEnabled() && !waitNode("剪切").isEnabled(), "sensitive fields disable copy and cut controls");
+        focus(101); click("En/中");
+    }
+    private void tap(int x, int y) {
+        long now = SystemClock.uptimeMillis();
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent event = MotionEvent.obtain(now, SystemClock.uptimeMillis(), action, x, y, 0);
+            event.setSource(InputDevice.SOURCE_TOUCHSCREEN); getUiAutomation().injectInputEvent(event, true); event.recycle();
+        }
+        SystemClock.sleep(45);
     }
     private void longClick(String label) {
         if (!waitNode(label).performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)) throw new AssertionError("Not long-clickable: " + label);

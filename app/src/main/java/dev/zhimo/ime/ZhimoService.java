@@ -28,6 +28,8 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     private KeyboardView keyboard;
     private Future<?> pending;
     private boolean ready, gru, failed, active, sensitive, forceAscii, numericField, shift, destroyed;
+    private boolean capsLock;
+    private long shiftPressedAt;
     private String buffer = "", mode = "zh", previousMode = "zh", scope = "", enterLabel = "换行";
     private String pendingSuffix;
     private boolean pendingEnter;
@@ -98,7 +100,8 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     @Override public void onStartInput(EditorInfo info, boolean restarting) {
         super.onStartInput(info, restarting);
         editorRead = null;
-        invalidate(); focusSerial++; deferredKeys.clear(); active = true; buffer = ""; shift = false;
+        invalidate(); focusSerial++; deferredKeys.clear(); active = true; buffer = ""; shift = false; capsLock = false;
+        if (keyboard != null) keyboard.closePanel();
         resetContext(); resetPhrase(); t9.clear();
         int type = info == null ? 0 : info.inputType, options = info == null ? 0 : info.imeOptions;
         selection.reset(info == null ? -1 : info.initialSelStart, info == null ? -1 : info.initialSelEnd);
@@ -114,7 +117,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
         if (getWindow() != null) {
-            getWindow().getWindow().setNavigationBarColor(Ui.dark(this) ? 0xff18231f : 0xffe7ede4);
+            updateNavigationColor();
             updateSecureWindow();
         }
         if (!buffer.isEmpty()) requestCandidates(); else render();
@@ -126,6 +129,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         render(); super.onFinishInput();
     }
     @Override public void onFinishInputView(boolean finishingInput) {
+        if (keyboard != null) keyboard.closePanel();
         editorRead = null;
         // Hide invalidates pending commits even if the editor connection remains alive.
         invalidate(); focusSerial++; deferredKeys.clear(); pendingSuffix = null; pendingEnter = false;
@@ -144,6 +148,10 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (!destroyed && level >= TRIM_MEMORY_RUNNING_LOW) worker.execute(() -> { if (engine != null) engine.trimCaches(); });
     }
     private boolean privateMode() { return sensitive || prefs.incognito(); }
+    private void updateNavigationColor() {
+        if (keyboard != null && getWindow() != null && getWindow().getWindow() != null)
+            getWindow().getWindow().setNavigationBarColor(keyboard.surfaceColor());
+    }
     private void updateSecureWindow() {
         if (getWindow() == null || getWindow().getWindow() == null) return;
         if (privateMode()) getWindow().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -166,11 +174,14 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         render();
     }
     @Override public void onSharedPreferenceChanged(SharedPreferences shared, String key) {
-        if (key.equals("incognito") || key.equals("learning")) {
+        if (keyboard != null && !keyboard.matchesStyle(prefs)) {
+            keyboard = new KeyboardView(this, this); setInputView(keyboard); updateNavigationColor();
+        }
+        if ("incognito".equals(key) || "learning".equals(key)) {
             vault.invalidatePending();
             if (active) { cancelComposition(); updateSecureWindow(); }
-        } else if (key.equals("t9") && active) cancelComposition();
-        else if ((key.equals("predictions") || key.equals("correction") || key.equals("hotwords") || key.equals("hotRevision")) && active) {
+        } else if ("t9".equals(key) && active) cancelComposition();
+        else if (("predictions".equals(key) || "correction".equals(key) || "hotwords".equals(key) || "hotRevision".equals(key)) && active) {
             if (!prefs.predictions()) resetContext();
             requestCandidates();
         }
@@ -233,27 +244,63 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (pendingSuffix != null && !Arrays.asList("PRIVATE", "HIDE", "SETTINGS", "MEMORY", "BACKSPACE").contains(key)) {
             deferredKeys.addLast(key); return;
         }
+        if (key.equals("'") && mode.equals("zh") && prefs.t9()) {
+            List<String> choices = t9.options(buffer, candidates);
+            if (!choices.isEmpty() && t9.choose(choices.get(0), buffer)) requestCandidates();
+            return;
+        }
         switch (key) {
             case "UNDO": undoSelection(); return;
             case "LITERAL": flushRaw(); return;
             case "CLEAR": cancelComposition(); return;
             case "UNLOCK": if (t9.undo()) requestCandidates(); return;
-            case "CURSOR_LEFT": case "CURSOR_RIGHT":
-                if (buffer.isEmpty()) {
-                    resetContext(); invalidate();
-                    sendDownUpKeyEvents(key.equals("CURSOR_LEFT") ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT); render();
+            case "CURSOR_LEFT": case "CURSOR_RIGHT": case "CURSOR_UP": case "CURSOR_DOWN":
+            case "CURSOR_HOME": case "CURSOR_END":
+                if (!buffer.isEmpty()) { deferredKeys.addLast(key); commitTop("", false); return; }
+                resetContext(); invalidate();
+                int code;
+                switch (key) {
+                    case "CURSOR_LEFT": code = KeyEvent.KEYCODE_DPAD_LEFT; break;
+                    case "CURSOR_RIGHT": code = KeyEvent.KEYCODE_DPAD_RIGHT; break;
+                    case "CURSOR_UP": code = KeyEvent.KEYCODE_DPAD_UP; break;
+                    case "CURSOR_DOWN": code = KeyEvent.KEYCODE_DPAD_DOWN; break;
+                    case "CURSOR_HOME": code = KeyEvent.KEYCODE_MOVE_HOME; break;
+                    default: code = KeyEvent.KEYCODE_MOVE_END;
                 }
+                sendDownUpKeyEvents(code); render();
                 return;
-            case "SETTINGS": open(MainActivity.class); return;
+            case "EDIT_SELECT_ALL": case "EDIT_COPY": case "EDIT_CUT": case "EDIT_PASTE":
+                if (sensitive && !key.equals("EDIT_PASTE")) return;
+                if (!buffer.isEmpty()) { deferredKeys.addLast(key); commitTop("", false); return; }
+                resetContext(); resetPhrase(); invalidate();
+                InputConnection connection = getCurrentInputConnection();
+                if (connection != null) {
+                    int action = key.equals("EDIT_SELECT_ALL") ? android.R.id.selectAll
+                            : key.equals("EDIT_COPY") ? android.R.id.copy
+                            : key.equals("EDIT_CUT") ? android.R.id.cut : android.R.id.paste;
+                    if (!connection.performContextMenuAction(action))
+                        android.widget.Toast.makeText(this, "当前输入框暂不支持此操作", android.widget.Toast.LENGTH_SHORT).show();
+                }
+                render(); return;
+            case "HOME": open(MainActivity.class); return;
+            case "STYLE_SETTINGS": open(ProfilesActivity.class); return;
+            case "SETTINGS": open(SettingsActivity.class); return;
             case "MEMORY": if (!privateMode()) open(MemoryActivity.class); return;
             case "PRIVATE": prefs.put("incognito", !prefs.incognito()); return;
             case "HIDE": requestHideSelf(0); return;
             case "LAYOUT": if (!forceAscii && !numericField) { cancelComposition(); prefs.put("t9", !prefs.t9()); mode = "zh"; render(); } return;
             case "LANG": if (!forceAscii && !numericField) { flushRaw(); mode = mode.equals("en") ? "zh" : "en"; previousMode = mode; prefs.put("english", mode.equals("en")); render(); } return;
-            case "NUMBER": flushRaw(); previousMode = mode.equals("zh") ? "zh" : "en"; mode = "number"; render(); return;
-            case "SYMBOL": flushRaw(); previousMode = mode.equals("zh") ? "zh" : "en"; mode = "symbol"; render(); return;
+            case "NUMBER": case "SYMBOL":
+                if (numericField) return;
+                flushRaw(); if (mode.equals("zh") || mode.equals("en")) previousMode = mode;
+                mode = key.equals("NUMBER") ? "number" : "symbol"; render(); return;
             case "BACK_MODE": if (!numericField) { mode = forceAscii ? "en" : previousMode; render(); } return;
-            case "SHIFT": shift = !shift; render(); return;
+            case "SHIFT":
+                long now = android.os.SystemClock.uptimeMillis();
+                if (capsLock) { shift = false; capsLock = false; }
+                else if (shift && now - shiftPressedAt < 400) capsLock = true;
+                else shift = !shift;
+                shiftPressedAt = now; render(); return;
             case "BACKSPACE": backspace(); return;
             case "SPACE": if (!buffer.isEmpty()) commitTop("", false); else { commitDirect(" "); resetContext(); invalidate(); render(); } return;
             case "ENTER": if (!buffer.isEmpty()) commitTop("", true); else { sendEnter(); resetContext(); invalidate(); render(); } return;
@@ -267,6 +314,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         } else {
             String text = letter && shift && mode.equals("en") ? key.toUpperCase(Locale.ROOT) : key;
             if (!buffer.isEmpty()) commitTop(text, false); else { commitDirect(text); resetContext(); invalidate(); render(); }
+            if (letter && mode.equals("en") && shift && !capsLock) { shift = false; render(); }
         }
     }
     private void composing() {
@@ -457,17 +505,15 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     }
     private void render() {
         if (keyboard == null) return;
-        String status = failed ? "词库暂不可用 · 可直接输入英文和数字"
-                : !ready ? "首次使用，正在校验并准备离线词库…"
-                : privateMode() ? "隐身输入 · 不读取、不保存个人记忆"
-                : prefs.learning() ? "本地学习 · 词语按应用隔离" : "学习已关闭 · 仅使用公共词库";
-        if (!buffer.isEmpty()) status = buffer + "   ·   " + (privateMode() ? "隐身" : ready ? "本地候选" : "词库准备中");
-        else if (ready && !privateMode()) status += gru ? " · 智能排序" : " · 基础排序";
-        if (!t9.prefix().isEmpty() && !buffer.isEmpty()) status = t9.prefix() + buffer.substring(Math.min(buffer.length(), t9.consumed())) + "   ·   已选音节";
-        if (buffer.isEmpty() && !candidates.isEmpty() && candidates.get(0).prediction) status = "接着说 · 本次输入的离线上下文";
-        keyboard.renderLayout(mode, prefs.t9(), shift, enterLabel, forceAscii || previousMode.equals("en"));
+        String status = failed ? "词库暂不可用，请重启输入法"
+                : !ready ? "正在准备离线词库…"
+                : privateMode() ? "隐身输入" : "";
+        if (!buffer.isEmpty()) status = buffer;
+        if (!t9.prefix().isEmpty() && !buffer.isEmpty()) status = t9.prefix() + buffer.substring(Math.min(buffer.length(), t9.consumed()));
+        if (buffer.isEmpty() && !candidates.isEmpty() && candidates.get(0).prediction) status = "联想";
+        keyboard.renderLayout(mode, prefs.t9(), shift, enterLabel, forceAscii || previousMode.equals("en"), capsLock, numericField);
         keyboard.state(status, privateMode(), candidates, candidatesRevision, !buffer.isEmpty() && candidatesRevision < 0,
-                !buffer.isEmpty(), lastCommit != null && buffer.isEmpty(), t9.options(buffer, candidates), t9.prefix());
+                !buffer.isEmpty(), lastCommit != null && buffer.isEmpty(), t9.options(buffer, candidates), t9.prefix(), sensitive);
     }
     private static String actionLabel(EditorInfo info) {
         if (info == null || (info.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0) return "换行";

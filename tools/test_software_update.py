@@ -23,6 +23,7 @@ from build_config import ROOT, VERSION, VERSION_CODE, APK_NAME, UPDATER_NAME
 parser = argparse.ArgumentParser()
 parser.add_argument('--serial', choices=['emulator-5580', 'emulator-5582'], default='emulator-5580')
 parser.add_argument('--live', action='store_true')
+parser.add_argument('--from-feed-rev', help='for --live, install both authentic previous APKs from dist after checking a historical feed commit')
 parser.add_argument('--reuse-fixtures', action='store_true', help='use fixtures already built from this exact source')
 args = parser.parse_args()
 adb_bin = Path(r'C:\Users\11\AppData\Local\SGMBuild\adb\platform-tools\adb.exe')
@@ -95,7 +96,7 @@ def view():
         return []
     return list(ET.fromstring(adb('shell', 'cat', tmp)).iter('node'))
 
-def find_node(predicate, timeout=75):
+def find_node(predicate, timeout=75, scroll=None):
     end = time.monotonic() + timeout
     visible = []
     while time.monotonic() < end:
@@ -103,18 +104,31 @@ def find_node(predicate, timeout=75):
         for n in nodes:
             if predicate(n): return n
         visible = [n.get('text') for n in nodes if n.get('text')]
+        if scroll:
+            page = next((n for n in nodes if n.get('scrollable') == 'true'
+                         and n.get('package') in pkgs), None)
+            if page is not None:
+                left, top, right, bottom = map(int, re.findall(r'\d+', page.get('bounds')))
+                x, height = (left + right) // 2, bottom - top
+                hi, lo = top + height * 4 // 5, top + height // 3
+                start, end_y = (hi, lo) if scroll == 'down' else (lo, hi)
+                adb('shell', 'input', 'swipe', x, start, x, end_y, 330)
         time.sleep(.3)
     raise AssertionError('Expected control missing. Visible: ' + repr(visible)[:600])
 
 def label(text):
-    return find_node(lambda n: text in n.get('text', ''))
+    direction = 'down' if text == '一键更新' else 'up'
+    return find_node(lambda n: text in n.get('text', ''), scroll=direction)
 
 def auto_switch():
-    return find_node(lambda n: n.get('class') == 'android.widget.Switch' and n.get('text', '').startswith('每天自动检查新版本'))
+    return find_node(lambda n: n.get('class') == 'android.widget.Switch' and n.get('text', '').startswith('每天自动检查新版本'), scroll='down')
 
 def tap(node):
     x1, y1, x2, y2 = map(int, re.findall(r'\d+', node.get('bounds')))
     adb('shell', 'input', 'tap', str((x1+x2)//2), str((y1+y2)//2))
+
+def open_home_update(text):
+    tap(find_node(lambda n: n.get('class') == 'android.widget.Button' and n.get('text', '').startswith(text), scroll='down'))
 
 def installer_button(positive):
     rid = 'button1' if positive else 'button2'
@@ -129,7 +143,19 @@ def latest():
         time.sleep(.5)
     raise AssertionError('The two production APKs were not both installed.')
 
-if not args.reuse_fixtures: fixtures()
+if args.from_feed_rev:
+    assert args.live and re.fullmatch(r'[a-fA-F0-9]{7,40}', args.from_feed_rev)
+    old = json.loads(subprocess.check_output(['git', 'show', args.from_feed_rev + ':updates/android.json'], cwd=ROOT))
+    assert old['versionCode'] == int(VERSION_CODE) - 1
+    previous_packages = []
+    for component_key, prefix in [('keyboard','ZhimoIME'), ('updater','ZhimoHotwords')]:
+        apk = ROOT / 'dist' / (prefix + '-' + old['versionName'] + '.apk')
+        assert apk.stat().st_size == old[component_key]['size']
+        assert hashlib.sha256(apk.read_bytes()).hexdigest() == old[component_key]['sha256']
+        previous_packages.append(apk)
+else:
+    if not args.reuse_fixtures: fixtures()
+    previous_packages = [fixture_dist / name for name in ['qa-keyboard.apk','qa-updater.apk']]
 server = None
 try:
     if not args.live:
@@ -138,11 +164,11 @@ try:
         adb('reverse', f'tcp:{port}', f'tcp:{server.server_port}')
     for pkg in pkgs:
         adb('uninstall', pkg, check=False)
-    for name in ['qa-keyboard.apk','qa-updater.apk']:
-        assert 'Success' in adb('install', fixture_dist / name)
+    for apk in previous_packages:
+        assert 'Success' in adb('install', apk)
     assert all(version(p) == int(VERSION_CODE)-1 for p in pkgs)
     adb('shell', 'am', 'start', '-W', '-n', component)
-    tap(label('软件更新'))
+    open_home_update('软件更新')
     label('发现新版')
     auto = auto_switch()
     assert auto.get('checked') == 'false'
@@ -151,7 +177,7 @@ try:
     assert 'Running job' in adb('shell', 'cmd', 'jobscheduler', 'run', '-f', pkgs[1], '32')
     adb('shell', 'input', 'keyevent', '4')
     adb('shell', 'am', 'start', '-W', '-n', component)
-    tap(label('软件更新 · 发现新版'))
+    open_home_update('软件更新 · 发现新版')
     label('发现新版')
     tap(auto_switch())
     assert auto_switch().get('checked') == 'false'
@@ -181,6 +207,7 @@ try:
               'cancelAndRetry':True,'keyboardUpdated':True,'updaterUpdated':True,
               'sha256':{name:hashlib.sha256((ROOT/'dist'/name).read_bytes()).hexdigest() for name in [APK_NAME,UPDATER_NAME]}}
     if not args.live: report['corruptDownloadRejected'] = True
+    if args.from_feed_rev: report['previousPublicRelease'] = old['versionName']
     (ROOT/'docs'/f'software-update-{VERSION}-{args.serial}-{mode}.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 finally:
     if server:

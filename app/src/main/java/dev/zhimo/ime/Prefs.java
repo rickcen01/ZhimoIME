@@ -14,9 +14,21 @@ final class Prefs {
     boolean predictions() { return data.getBoolean("predictions", true); }
     boolean hotwords() { return data.getBoolean("hotwords", true); }
     boolean english() { return data.getBoolean("english", false); }
+    boolean numberRow() { return data.getBoolean("numberRow", false); }
+    int bottomSpace() { return Math.max(0, Math.min(24, data.getInt("bottomSpace", 6))); }
+    void bottomSpace(int value) { data.edit().putInt("bottomSpace", Math.max(0, Math.min(24, value))).apply(); }
     String hand() { return data.getString("hand", "full"); }
     void hand(String value) { data.edit().putString("hand", value).apply(); }
-    int height() { return Math.max(40, Math.min(64, data.getInt("height", 51))); }
-    void height(int value) { data.edit().putInt("height", Math.max(40, Math.min(64, value))).apply(); }
+    int height() { return Math.max(40, Math.min(64, data.getInt(profile().setting("height"), profile().height))); }
+    void height(int value) { data.edit().putInt(profile().setting("height"), Math.max(40, Math.min(64, value))).apply(); }
     void put(String key, boolean value) { data.edit().putBoolean(key, value).apply(); }
+    KeyboardProfile profile() { return KeyboardProfile.from(data.getString("profile", "zhimo")); }
+    int keySize() { return Math.max(18, Math.min(26, data.getInt(profile().setting("keySize"), profile().keySize))); }
+    int candidateSize() { return Math.max(16, Math.min(24, data.getInt(profile().setting("candidateSize"), profile().candidateSize))); }
+    String font() { return data.getString(profile().setting("font"), profile().font); }
+    void font(String value) { data.edit().putString(profile().setting("font"), value).apply(); }
+    void textSize(boolean candidate, int value) {
+        data.edit().putInt(profile().setting(candidate ? "candidateSize" : "keySize"), value).apply();
+    }
+    void applyProfile(KeyboardProfile profile) { data.edit().putString("profile", profile.id).apply(); }
 }

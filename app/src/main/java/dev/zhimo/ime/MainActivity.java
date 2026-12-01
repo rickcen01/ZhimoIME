@@ -17,67 +17,53 @@ import android.widget.*;
 
 public final class MainActivity extends Activity {
     private static final String UPDATER = "dev.zhimo.hotwords";
-    private Button software;
+    private Button software, enable, select;
     private final SharedPreferences.OnSharedPreferenceChangeListener releaseChanged = (prefs, key) -> showSoftwareVersion();
     private TextView connection, memoryCount;
     private Prefs prefs;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state); prefs = new Prefs(this);
         LinearLayout body = Ui.page(this);
-        body.addView(Ui.text(this, "ZHIMO  /  知墨", 13, Ui.GREEN, true)); Ui.gap(body, 18);
-        body.addView(Ui.text(this, "让表达，\n回到自己手中。", 32, Ui.INK, true)); Ui.gap(body, 12);
-        body.addView(Ui.text(this, "离线中文输入 · 本地智能 · 由你掌控的记忆", 14, Ui.MUTED, false)); Ui.gap(body, 24);
-        software = Ui.button(this, "软件更新", false); body.addView(software);
-        software.setOnClickListener(v -> openSoftwareUpdate()); Ui.gap(body, 14);
-        LinearLayout privacy = Ui.card(body); privacy.setBackground(Ui.shape(Ui.PALE, 22, this));
-        privacy.addView(Ui.text(this, "每一次输入，都在本机处理", 18, Ui.GREEN, true)); Ui.gap(privacy, 9);
-        privacy.addView(Ui.text(this, "零联网权限   /   无广告与统计   /   记忆加密保存", 13, Ui.GREEN, false));
-        Ui.gap(body, 16);
+        body.addView(Ui.text(this, "知墨输入法", 30, Ui.INK, true)); Ui.gap(body, 8);
+        body.addView(Ui.text(this, "离线输入 · 本地记忆", 14, Ui.MUTED, false)); Ui.gap(body, 22);
         LinearLayout setup = Ui.card(body);
-        setup.addView(Ui.text(this, "开始使用", 20, Ui.INK, true)); Ui.gap(setup, 6);
-        connection = Ui.text(this, "正在检查键盘状态…", 13, Ui.MUTED, false); setup.addView(connection);
-        Ui.gap(setup, 16);
-        Button enable = Ui.button(this, "01   在系统中启用知墨", true); setup.addView(enable);
+        setup.addView(Ui.text(this, "开始使用", 18, Ui.INK, true)); Ui.gap(setup, 8);
+        connection = Ui.text(this, "正在检查键盘状态…", 14, Ui.MUTED, false); setup.addView(connection);
+        Ui.gap(setup, 12);
+        enable = Ui.button(this, "在系统中启用知墨", true); setup.addView(enable);
         enable.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
-        Ui.gap(setup, 10);
-        Button select = Ui.button(this, "02   切换到知墨输入法", false); setup.addView(select);
+        Ui.gap(setup, 8);
+        select = Ui.button(this, "切换到知墨输入法", false); setup.addView(select);
         select.setOnClickListener(v -> ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
         Ui.gap(body, 16);
-        LinearLayout practice = Ui.card(body); practice.addView(Ui.text(this, "试着说一句", 19, Ui.INK, true));
+        LinearLayout practice = Ui.card(body); practice.addView(Ui.text(this, "试用键盘", 18, Ui.INK, true));
         Ui.gap(practice, 8);
-        EditText trial = new EditText(this); trial.setHint("输入 nihao，开始你的第一句…");
-        trial.setTextSize(16); trial.setMinLines(2); trial.setTextColor(Ui.INK);
+        EditText trial = new EditText(this); trial.setHint("在这里试试打字");
+        trial.setTextSize(17); trial.setMinLines(2); trial.setTextColor(Ui.color(this, Ui.INK));
         trial.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         trial.setSaveEnabled(false); trial.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
         practice.addView(trial, new LinearLayout.LayoutParams(-1, -2));
         Ui.gap(body, 16);
-        LinearLayout memory = Ui.card(body); memory.addView(Ui.text(this, "只记住，你愿意留下的", 19, Ui.INK, true));
-        Ui.gap(memory, 8);
-        memoryCount = Ui.text(this, "短词偏好按应用隔离；常用语由你手动添加。", 13, Ui.MUTED, false); memory.addView(memoryCount);
-        Ui.gap(memory, 14);
+        LinearLayout customize = new LinearLayout(this); body.addView(customize);
+        Button profiles = Ui.button(this, "输入习惯", true);
+        customize.addView(profiles, new LinearLayout.LayoutParams(0, -2, 1));
+        profiles.setOnClickListener(v -> startActivity(new Intent(this, ProfilesActivity.class)));
+        customize.addView(new android.view.View(this), new LinearLayout.LayoutParams(Ui.dp(this, 8), 1));
+        Button preferences = Ui.button(this, "键盘设置", false);
+        customize.addView(preferences, new LinearLayout.LayoutParams(0, -2, 1));
+        preferences.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        Ui.gap(body, 12);
+        LinearLayout memory = Ui.card(body);
+        memoryCount = Ui.text(this, "在本机保存你的常用词和用词偏好。", 13, Ui.MUTED, false); memory.addView(memoryCount);
+        Ui.gap(memory, 10);
         Button manage = Ui.button(this, "打开我的记忆库  →", false); memory.addView(manage);
         manage.setOnClickListener(v -> startActivity(new Intent(this, MemoryActivity.class)));
-        Ui.gap(body, 16);
+        Ui.gap(body, 12);
         Button hot = Ui.button(this, "热词词库与更新", false); body.addView(hot);
         hot.setOnClickListener(v -> startActivity(new Intent(this, HotActivity.class)));
-        Ui.gap(body, 16);
-        LinearLayout settings = Ui.card(body); settings.addView(Ui.text(this, "输入偏好", 19, Ui.INK, true));
-        Ui.gap(settings, 12);
-        toggle(settings, "本地选词学习", "只学习已上屏的短中文词句，可逐条删除。", "learning", prefs.learning());
-        toggle(settings, "全局隐身模式", "暂停记忆读写，适合临时输入和共享设备。", "incognito", prefs.incognito());
-        toggle(settings, "中文九宫格", "关闭时使用 26 键全拼；键盘上也可切换。", "t9", prefs.t9());
-        toggle(settings, "按键轻触反馈", "跟随系统触感设置。", "haptic", prefs.haptic());
-        toggle(settings, "离线拼音纠错", "为错键、漏键、多键和换位提供候选。长按带 ˇ 的纠错词可在当前应用隐藏这组纠错。", "correction", prefs.correction());
-        toggle(settings, "上下文候选与联想", "仅使用本次输入法已上屏的词；换输入框即清空，不读取聊天记录。", "predictions", prefs.predictions());
-        TextView height = Ui.text(this, "键盘高度：" + prefs.height(), 15, Ui.INK, false); settings.addView(height);
-        SeekBar size = new SeekBar(this); size.setMax(24); size.setProgress(prefs.height() - 40); settings.addView(size);
-        size.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar bar, int progress, boolean user) { height.setText("键盘高度：" + (40 + progress)); }
-            public void onStartTrackingTouch(SeekBar bar) {}
-            public void onStopTrackingTouch(SeekBar bar) { prefs.height(40 + bar.getProgress()); }
-        });
-        settings.addView(Ui.text(this, "无待选拼音时，横滑空格可移动光标。长按第一排字母可输入数字。长按个人候选可删除对应记忆。", 12, Ui.MUTED, false));
-        Ui.gap(body, 20);
+        Ui.gap(body, 12);
+        software = Ui.button(this, "软件更新", false); body.addView(software);
+        software.setOnClickListener(v -> openSoftwareUpdate()); Ui.gap(body, 20);
         String version = "";
         try { version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
         catch (PackageManager.NameNotFoundException ignored) { }
@@ -135,19 +121,16 @@ public final class MainActivity extends Activity {
             new AlertDialog.Builder(this).setTitle("开源许可证").setView(scroll).setPositiveButton("关闭", null).show();
         } catch (Exception error) { Toast.makeText(this, "许可证文件暂时无法打开", Toast.LENGTH_SHORT).show(); }
     }
-    private void toggle(LinearLayout parent, String title, String detail, String key, boolean checked) {
-        Switch toggle = new Switch(this); toggle.setText(title); toggle.setTextColor(Ui.INK); toggle.setTextSize(16);
-        toggle.setMinHeight(Ui.dp(this, 48)); toggle.setChecked(checked); parent.addView(toggle);
-        parent.addView(Ui.text(this, detail, 12, Ui.MUTED, false)); Ui.gap(parent, 12);
-        toggle.setOnCheckedChangeListener((v, value) -> { prefs.put(key, value); if (key.equals("learning") || key.equals("incognito")) MemoryVault.get(this).invalidatePending(); });
-    }
     @Override public void onResume() {
         super.onResume();
         showSoftwareVersion();
         InputMethodManager manager = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         boolean enabled = manager.getEnabledInputMethodList().stream().anyMatch(i -> i.getPackageName().equals(getPackageName()));
         String current = Settings.Secure.getString(getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
-        connection.setText(current != null && current.startsWith(getPackageName() + "/")
+        boolean selected = current != null && current.startsWith(getPackageName() + "/");
+        enable.setVisibility(enabled ? android.view.View.GONE : android.view.View.VISIBLE);
+        select.setVisibility(selected ? android.view.View.GONE : android.view.View.VISIBLE);
+        connection.setText(selected
                 ? "知墨已就绪 · 可以在下方试用" : enabled ? "已启用 · 还需切换到知墨" : "完成下面两步，即可在任何输入框使用");
         new Thread(() -> {
             MemoryVault vault = MemoryVault.get(this); int count = vault.snapshot().size(); boolean healthy = vault.healthy();

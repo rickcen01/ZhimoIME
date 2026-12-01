@@ -1,0 +1,167 @@
+INSTRUMENTATION_STATUS: stream=PASS composition does not move the QWERTY key row (1430 to 1430)
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS candidate toolbar keeps its vertical position when composition starts
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS full pinyin commits Chinese
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS rapid space uses current candidate
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS typing ahead preserves punctuation and commit boundaries (8 bursts)
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS external cursor move cancels old composition
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS focus change rejects stale commit
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS password uses direct ASCII and deletion
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS password hides personal candidates
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS no-learning flag retains public Chinese input
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS enter dispatches search action
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS numeric keypad commits numbers
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS T9 centre column is vertically aligned
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS T9 right letter column is vertically aligned
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS T9 touchscreen sequence commits Chinese
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS manual incognito keeps typing usable
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS emoji deleted without broken surrogate
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS expanded correction candidate consumes transposed input
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS undo restores original mistyped composition
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS long press opens actions without committing the candidate
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS long press rejects one correction without committing it
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS literal key commits original letters
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS partial candidate selection preserves remaining pinyin
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS assembled phrase is recalled as local memory
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS T9 syllable choice and unlock resolve xian ambiguity
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS undo restores T9 digits and locked syllable
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS T9 with all syllables confirmed commits without leftover digits
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS session next-word prediction commits without raw input
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS focus change clears previous session predictions
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS right-hand layout shifts keys toward the right
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS full-width layout restores the original key position
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS comma tap and period long press remain reachable
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS long-press top-row letter enters digit
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS space drag moves cursor without inserting a space
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS asynchronous deletion preserves following key order
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS password symbol panel enters ASCII punctuation
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS long-press personal candidate forgets preference
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS learned words visible in memory manager
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS manual phrase can be added in UI
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS memory pin can be changed in UI
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS manual phrase can be deleted in UI
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=PASS 41 IME/UI scenarios
+composition does not move the QWERTY key row (1430 to 1430)
+candidate toolbar keeps its vertical position when composition starts
+full pinyin commits Chinese
+rapid space uses current candidate
+typing ahead preserves punctuation and commit boundaries (8 bursts)
+external cursor move cancels old composition
+focus change rejects stale commit
+password uses direct ASCII and deletion
+password hides personal candidates
+no-learning flag retains public Chinese input
+enter dispatches search action
+numeric keypad commits numbers
+T9 centre column is vertically aligned
+T9 right letter column is vertically aligned
+T9 touchscreen sequence commits Chinese
+manual incognito keeps typing usable
+emoji deleted without broken surrogate
+expanded correction candidate consumes transposed input
+undo restores original mistyped composition
+long press opens actions without committing the candidate
+long press rejects one correction without committing it
+literal key commits original letters
+partial candidate selection preserves remaining pinyin
+assembled phrase is recalled as local memory
+T9 syllable choice and unlock resolve xian ambiguity
+undo restores T9 digits and locked syllable
+T9 with all syllables confirmed commits without leftover digits
+session next-word prediction commits without raw input
+focus change clears previous session predictions
+right-hand layout shifts keys toward the right
+full-width layout restores the original key position
+comma tap and period long press remain reachable
+long-press top-row letter enters digit
+space drag moves cursor without inserting a space
+asynchronous deletion preserves following key order
+password symbol panel enters ASCII punctuation
+long-press personal candidate forgets preference
+learned words visible in memory manager
+manual phrase can be added in UI
+memory pin can be changed in UI
+manual phrase can be deleted in UI
+
+INSTRUMENTATION_CODE: -1

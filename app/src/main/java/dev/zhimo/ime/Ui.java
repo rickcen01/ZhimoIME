@@ -14,22 +14,32 @@ final class Ui {
     static final int BG = Color.rgb(244, 246, 242), INK = Color.rgb(27, 47, 42);
     static final int MUTED = Color.rgb(104, 122, 112), GREEN = Color.rgb(22, 107, 90);
     static final int PALE = Color.rgb(228, 239, 221), LINE = Color.rgb(221, 228, 219);
+    static int color(Context context, int value) {
+        if (!dark(context)) return value;
+        if (value == BG) return 0xff141d19;
+        if (value == INK) return 0xffe6eee9;
+        if (value == MUTED) return 0xffafbeb6;
+        if (value == GREEN) return 0xffa3d3ab;
+        if (value == PALE) return 0xff2a4035;
+        if (value == LINE) return 0xff3c4d43;
+        return value;
+    }
     static int dp(Context c, float n) { return Math.round(c.getResources().getDisplayMetrics().density * n); }
     static GradientDrawable shape(int color, float radius, Context context) {
         GradientDrawable drawable = new GradientDrawable(); drawable.setColor(color);
         drawable.setCornerRadius(dp(context, radius)); return drawable;
     }
     static TextView text(Context c, String label, int size, int color, boolean bold) {
-        TextView view = new TextView(c); view.setText(label); view.setTextSize(size); view.setTextColor(color);
+        TextView view = new TextView(c); view.setText(label); view.setTextSize(size); view.setTextColor(color(c, color));
         view.setFontFeatureSettings("kern"); view.setLineSpacing(dp(c, 3), 1f);
         if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         return view;
     }
     static Button button(Context c, String label, boolean primary) {
         Button view = new Button(c); view.setText(label); view.setAllCaps(false); view.setTextSize(15);
-        view.setTextColor(primary ? Color.WHITE : GREEN); view.setMinHeight(dp(c, 48));
+        view.setTextColor(primary ? Color.WHITE : color(c, GREEN)); view.setMinHeight(dp(c, 48));
         view.setPadding(dp(c, 12), dp(c, 5), dp(c, 12), dp(c, 5));
-        view.setBackground(shape(primary ? GREEN : PALE, 14, c)); return view;
+        view.setBackground(shape(primary ? GREEN : color(c, PALE), 14, c)); return view;
     }
     static LinearLayout column(Context c) {
         LinearLayout layout = new LinearLayout(c); layout.setOrientation(LinearLayout.VERTICAL); return layout;
@@ -40,15 +50,15 @@ final class Ui {
     static LinearLayout card(LinearLayout parent) {
         Context c = parent.getContext(); LinearLayout card = column(c);
         card.setPadding(dp(c, 20), dp(c, 20), dp(c, 20), dp(c, 20));
-        card.setBackground(shape(Color.WHITE, 22, c));
+        card.setBackground(shape(dark(c) ? 0xff202c25 : Color.WHITE, 18, c));
         parent.addView(card, new LinearLayout.LayoutParams(-1, -2)); return card;
     }
     static LinearLayout page(Activity activity) {
         if (android.os.Build.VERSION.SDK_INT >= 30) activity.getWindow().setDecorFitsSystemWindows(false);
-        ScrollView scroll = new ScrollView(activity); scroll.setFillViewport(true); scroll.setBackgroundColor(BG);
+        ScrollView scroll = new ScrollView(activity); scroll.setFillViewport(true); scroll.setBackgroundColor(color(activity, BG));
         LinearLayout body = column(activity);
         body.setPadding(dp(activity, 22), dp(activity, 24), dp(activity, 22), dp(activity, 28));
-        FrameLayout viewport = new FrameLayout(activity); viewport.setBackgroundColor(BG);
+        FrameLayout viewport = new FrameLayout(activity); viewport.setBackgroundColor(color(activity, BG));
         scroll.addView(body); viewport.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         activity.setContentView(viewport);
         viewport.setOnApplyWindowInsetsListener((view, insets) -> {

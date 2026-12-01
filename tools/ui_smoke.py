@@ -21,7 +21,8 @@ screenshots = ROOT / ('docs/screenshots' if args.serial == 'emulator-5580' else 
 screenshots.mkdir(exist_ok=True)
 
 def adb(*command):
-    return subprocess.check_output([ADB, '-s', args.serial, *map(str, command)], timeout=180).decode('utf-8', errors='replace')
+    output = subprocess.check_output([ADB, '-s', args.serial, *map(str, command)], timeout=180)
+    return output.decode('utf-8', errors='replace').replace('\r\n', '\n')
 
 tested = hashlib.sha256((ROOT/'dist'/APK_NAME).read_bytes()).hexdigest()
 for package in [APK_NAME, 'zhimo-instrumentation.apk']:
@@ -60,5 +61,24 @@ result = {'cursorTransitions': 15, 'serial': args.serial, 'engineAssertions': in
           'privacyStorageAudit': True, 'apk': APK_NAME,
           'apkSha256': hashlib.sha256((ROOT / 'dist' / APK_NAME).read_bytes()).hexdigest(),
           'androidApi': int(adb('shell', 'getprop', 'ro.build.version.sdk').strip())}
+for mode, runner, field, label in [
+        ('ergonomics', 'UiSmokeInstrumentation', 'ergonomicsScenarios', 'keyboard ergonomics scenarios'),
+        ('profiles', 'UiSmokeInstrumentation', 'profileScenarios', 'live profile scenarios'),
+        ('layouts', 'SmokeInstrumentation', 'layoutFileAssertions', 'layout file assertions')]:
+    log = adb('shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', mode, 'dev.zhimo.ime.test/dev.zhimo.ime.' + runner)
+    (REPORT / (mode + '.txt')).write_text(log, encoding='utf-8')
+    count = re.search(r'PASS (\d+) ' + label, log)
+    assert count and 'INSTRUMENTATION_CODE: -1' in log and 'FAIL ' not in log, log
+    result[field] = int(count[1])
+    print(count[0], flush=True)
+if args.serial == 'emulator-5580':
+    names = ['editor', 'tools', 'settings', 'resize', 'emoji'] + [
+        'profile-' + profile for profile in ['zhimo', 'iflytek', 'sogou', 'wetype', 'gboard', 'swiftkey']]
+    for name in names:
+        filename = 'keyboard-' + name + '.png'
+        data = subprocess.check_output([ADB, '-s', args.serial, 'exec-out', 'cat',
+                    '/sdcard/Android/data/dev.zhimo.ime.test/files/' + filename], timeout=15)
+        assert data.startswith(b'\x89PNG'), filename
+        (screenshots / filename).write_bytes(data)
 assert result['apkSha256'] == tested, 'Package changed during verification'
 (REPORT / 'results.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')

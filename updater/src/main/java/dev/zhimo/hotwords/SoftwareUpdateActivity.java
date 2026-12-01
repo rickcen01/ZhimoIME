@@ -26,9 +26,12 @@ public final class SoftwareUpdateActivity extends Activity {
     private boolean busy, available, permissionPending;
     private int sessionId = -1;
     private String target;
+    private boolean dark;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        dark = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
         Parcelable origin = getIntent().getParcelableExtra("origin");
         if (!(origin instanceof PendingIntent) || !PublicFeed.IME.equals(((PendingIntent) origin).getCreatorPackage()) || getPackageManager().checkSignatures(
                 getPackageName(), PublicFeed.IME) != PackageManager.SIGNATURE_MATCH) { finish(); return; }
@@ -36,12 +39,12 @@ public final class SoftwareUpdateActivity extends Activity {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(22), dp(20), dp(22), dp(32));
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(0xfff4f6f2);
+        scroll.setBackgroundColor(dark ? 0xff141d19 : 0xfff4f6f2);
         scroll.setFitsSystemWindows(true);
         scroll.addView(body);
         setContentView(scroll);
         Button back = new Button(this, null, android.R.attr.borderlessButtonStyle);
-        back.setText("←  返回知墨"); back.setTextColor(GREEN); back.setOnClickListener(v -> finish());
+        back.setText("←  返回知墨"); back.setTextColor(dark ? 0xffa3d3ab : GREEN); back.setOnClickListener(v -> finish());
         body.addView(back, new LinearLayout.LayoutParams(-2, dp(48)));
         label(body, "软件更新", 28, INK, true);
         try {
@@ -50,7 +53,7 @@ public final class SoftwareUpdateActivity extends Activity {
             label(body, "当前版本  " + ime + (ime.equals(companion) ? "" : "\n更新器  " + companion), 15, MUTED, false);
         } catch (PackageManager.NameNotFoundException absent) { finish(); return; }
         LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(18), dp(12), dp(18), dp(16)); card.setBackground(shape(Color.WHITE, 18));
+        card.setPadding(dp(18), dp(12), dp(18), dp(16)); card.setBackground(shape(dark ? 0xff202c25 : Color.WHITE, 18));
         LinearLayout.LayoutParams section = new LinearLayout.LayoutParams(-1, -2); section.topMargin = dp(20);
         body.addView(card, section);
         status = label(card, "", 19, INK, true); status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -84,6 +87,7 @@ public final class SoftwareUpdateActivity extends Activity {
         GradientDrawable d = new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); return d;
     }
     private TextView label(LinearLayout parent, String text, int size, int color, boolean bold) {
+        if (dark) color = color == INK ? 0xffe6eee9 : 0xffafbeb6;
         TextView t = new TextView(this); t.setText(text); t.setTextSize(size); t.setTextColor(color);
         if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         t.setPadding(0, dp(5), 0, dp(6)); parent.addView(t); return t;

@@ -19,6 +19,8 @@
             </intent-filter>
         </activity>
         <activity android:name=".HotActivity" android:exported="false" />
+        <activity android:name=".SettingsActivity" android:exported="false" />
+        <activity android:name=".ProfilesActivity" android:exported="false" />
         <receiver android:name=".HotReceiver" android:exported="true" android:permission="dev.zhimo.ime.permission.PUBLISH_HOTWORDS" />
         <receiver android:name=".SoftwareVersionReceiver" android:exported="true" android:permission="dev.zhimo.ime.permission.PUBLISH_HOTWORDS" />
         <activity android:name=".MemoryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />

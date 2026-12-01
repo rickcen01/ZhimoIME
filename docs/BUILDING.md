@@ -1,6 +1,6 @@
 # 从源码构建知墨安卓版
 
-以下是生成 `0.4.0-alpha05` 发布包所用的 Windows 构建路径。源码包含词典、GRU 权重、热词读音表和原生依赖。准备好开发工具后，编译时可以断网。[构建脚本](../tools/build.py) · [固定依赖](../third_party/README.md)
+以下是生成 `0.5.0-alpha07` 发布包所用的 Windows 构建路径。源码包含词典、GRU 权重、热词读音表和原生依赖。准备好开发工具后，编译时可以断网。[构建脚本](../tools/build.py) · [固定依赖](../third_party/README.md)
 
 ## 取得对应版本
 
@@ -9,7 +9,7 @@
 ```powershell
 git clone https://github.com/rickcen01/ZhimoIME.git
 cd ZhimoIME
-git switch --detach v0.4.0-alpha05
+git switch --detach v0.5.0-alpha07
 ```
 
 ## 准备工具
@@ -47,11 +47,11 @@ python tools/audit_apk.py
 
 | 产物 | 如何确认 |
 |---|---|
-| `dist/ZhimoIME-0.4.0-alpha05.apk` | 输入法主包，含两种架构的 `libzhimo.so`、词典和模型。审计应报告 `requestedPermissions: []`。 |
-| `dist/ZhimoHotwords-0.4.0-alpha05.apk` | 独立联网更新器。审计会核对两个 APK 的签名一致，并单列更新器的权限。 |
+| `dist/ZhimoIME-0.5.0-alpha07.apk` | 输入法主包，含两种架构的 `libzhimo.so`、词典和模型。审计应报告 `requestedPermissions: []`。 |
+| `dist/ZhimoHotwords-0.5.0-alpha07.apk` | 独立联网更新器。审计会核对两个 APK 的签名一致，并单列更新器的权限。 |
 | `dist/*.apk.sha256`、`docs/apk-audit.json` | 记录这次构建的摘要与权限。`tools/test_core.py` 另会写入该版本的核心测试记录。 |
 
-验证这份指南时，从 `v0.4.0-alpha05` 的干净源码和空构建目录开始，使用预先装好的上述工具，重新编译了 ARM64 和 x86_64 原生库。78 项核心断言、主包与更新器的构建、两包审计均通过。
+最初验证这份指南时，从 `v0.4.0-alpha05` 的干净源码和空构建目录开始，使用预先装好的上述工具，重新编译了 ARM64 和 x86_64 原生库。本次 0.5.0-alpha07 复用同一版原生引擎，重新构建安卓界面，通过 89 项核心断言及两包审计。
 
 第一次在新的 `ZHIMO_WORK` 目录运行时，脚本会生成自己的开发签名，两个模块共用它。公开发行包使用维护者的密钥，Android 要求覆盖升级的签名匹配。验证自编译包可使用一台空白模拟器，以保留手机上公开版的本地词库。[公开版审计](apk-audit.json) · [Android 应用签名](https://developer.android.com/studio/publish/app-signing)
 
