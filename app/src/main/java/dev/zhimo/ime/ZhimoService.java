@@ -32,7 +32,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     private volatile Object clipboardJob, clipboardListJob;
     private final BroadcastReceiver screenOff = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            cancelClipboardJob(); if (keyboard != null && keyboard.clipboardPanel() != null) keyboard.closePanel();
+            cancelClipboardJob(); if (keyboard != null) { keyboard.cancelTouches(); if (keyboard.clipboardPanel() != null) keyboard.closePanel(); }
         }
     };
     private Prefs prefs;
@@ -40,6 +40,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     private Future<?> pending;
     private boolean ready, gru, failed, active, sensitive, forceAscii, numericField, shift, destroyed;
     private boolean capsLock;
+    private int fieldType;
     private long shiftPressedAt;
     private String buffer = "", mode = "zh", previousMode = "zh", scope = "", enterLabel = "换行";
     private String pendingSuffix;
@@ -123,6 +124,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         int type = info == null ? 0 : info.inputType, options = info == null ? 0 : info.imeOptions;
         selection.reset(info == null ? -1 : info.initialSelStart, info == null ? -1 : info.initialSelEnd);
         sensitive = PrivacyPolicy.sensitive(type, options); forceAscii = PrivacyPolicy.ascii(type, options);
+        fieldType = type;
         numericField = (type & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_NUMBER
                 || (type & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_PHONE
                 || (type & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_DATETIME;
@@ -272,6 +274,12 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             return;
         }
         if (key.startsWith("CLIP_")) { clipboardAction(key); return; }
+        if (key.startsWith("INSERT:")) {
+            String literal = key.substring(7);
+            if (!buffer.isEmpty()) commitTop(literal, false);
+            else { commitDirect(literal); resetContext(); invalidate(); render(); }
+            return;
+        }
         switch (key) {
             case "UNDO": undoSelection(); return;
             case "LITERAL": flushRaw(); return;
@@ -635,7 +643,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (!buffer.isEmpty()) status = buffer;
         if (!t9.prefix().isEmpty() && !buffer.isEmpty()) status = t9.prefix() + buffer.substring(Math.min(buffer.length(), t9.consumed()));
         if (buffer.isEmpty() && !candidates.isEmpty() && candidates.get(0).prediction) status = "联想";
-        keyboard.renderLayout(mode, prefs.t9(), shift, enterLabel, forceAscii || previousMode.equals("en"), capsLock, numericField);
+        keyboard.renderLayout(mode, prefs.t9(), shift, enterLabel, forceAscii || previousMode.equals("en"), capsLock, numericField, fieldType);
         keyboard.state(status, privateMode(), candidates, candidatesRevision, !buffer.isEmpty() && candidatesRevision < 0,
                 !buffer.isEmpty(), lastCommit != null && buffer.isEmpty(), t9.options(buffer, candidates), t9.prefix(), sensitive);
     }

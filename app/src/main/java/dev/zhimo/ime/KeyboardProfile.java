@@ -26,4 +26,22 @@ enum KeyboardProfile {
     }
     // The default profile keeps the original preference keys, including pre-profile installations.
     String setting(String name) { return this == ZHIMO ? name : id + "." + name; }
+    float railFraction() {
+        switch (this) {
+            case SOGOU: return .165f;
+            case IFLYTEK: return .155f;
+            case WETYPE: return .14f;
+            default: return .15f;
+        }
+    }
+    float horizontalInset() { return this == SOGOU ? 1.25f : this == WETYPE ? 2.5f : 2f; }
+    float verticalInset() { return this == SOGOU ? 2f : this == GBOARD || this == WETYPE ? 3.5f : 2.75f; }
+    float spaceWeight() {
+        switch (this) {
+            case WETYPE: case SOGOU: return 3.6f;
+            case IFLYTEK: return 4f;
+            case GBOARD: return 4.8f;
+            default: return 4.3f;
+        }
+    }
 }

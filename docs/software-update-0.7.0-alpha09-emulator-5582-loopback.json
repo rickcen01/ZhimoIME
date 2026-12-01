@@ -1,0 +1,15 @@
+{
+  "version": "0.7.0-alpha09",
+  "serial": "emulator-5582",
+  "transport": "loopback",
+  "sourceConsent": true,
+  "scheduledCheckAndBadge": true,
+  "cancelAndRetry": true,
+  "keyboardUpdated": true,
+  "updaterUpdated": true,
+  "sha256": {
+    "ZhimoIME-0.7.0-alpha09.apk": "811eddc3cc8f7ed3abf85ef9e8604f9cffb4b8b8e1d9100fa1871011077d90ca",
+    "ZhimoHotwords-0.7.0-alpha09.apk": "7f13512b21f7adb288159f6f9c340ca1d7118ac1b1aaedc2f45e67a2e93c17f1"
+  },
+  "corruptDownloadRejected": true
+}

@@ -33,6 +33,23 @@ public final class SettingsActivity extends Activity {
         toggle(layout, "独立数字行", "在全键盘上方显示数字，也可长按顶排字母输入。", "numberRow", prefs.numberRow());
         slider(layout, true); slider(layout, false);
         toggle(layout, "按键轻触反馈", "跟随系统触感设置。", "haptic", prefs.haptic());
+        toggle(layout, "按键音", "使用 Android 的按键、空格、退格和确认音，跟随系统音效设置。", "keySound", prefs.sound());
+        toggle(layout, "按键预览", "触摸字母时显示放大的键帽。隐身和敏感输入框自动隐藏。", "pressPreview", prefs.preview());
+        toggle(layout, "上滑输入副字符", "从字母或九宫格按键向上滑动，松手输入角标。长按也可输入。", "flickAlternate", prefs.flick());
+        String[] timing = {"跟随系统", "灵敏 · 280 毫秒", "标准 · 400 毫秒", "舒缓 · 600 毫秒"};
+        int[] delays = {0, 280, 400, 600};
+        Button hold = Ui.button(this, "", false); layout.addView(hold);
+        Runnable showDelay = () -> {
+            int selected = java.util.Arrays.binarySearch(delays, prefs.data.getInt("holdMillis", 0));
+            hold.setText("长按时长  ·  " + timing[Math.max(0, selected)]);
+        };
+        showDelay.run();
+        hold.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("长按时长")
+                .setSingleChoiceItems(timing, Math.max(0, java.util.Arrays.binarySearch(delays, prefs.data.getInt("holdMillis", 0))), (dialog, choice) -> {
+                    if (choice == 0) prefs.data.edit().remove("holdMillis").apply();
+                    else prefs.data.edit().putInt("holdMillis", delays[choice]).apply();
+                    showDelay.run(); dialog.dismiss();
+                }).setNegativeButton("取消", null).show());
         Ui.gap(body, 16);
         LinearLayout input = section(body, "输入与候选");
         toggle(input, "离线拼音纠错", "支持错键、漏键、多键和换位。长按纠错候选可隐藏。", "correction", prefs.correction());

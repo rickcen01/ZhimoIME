@@ -1,0 +1,16 @@
+{
+  "narrowDark": {
+    "widthPx": 840,
+    "heightPx": 1800,
+    "densityDpi": "420",
+    "navigationCleared": true,
+    "qwertyAndT9Committed": true
+  },
+  "landscapeDark": {
+    "widthPx": 1800,
+    "heightPx": 840,
+    "densityDpi": "420",
+    "navigationCleared": true,
+    "qwertyAndT9Committed": true
+  }
+}

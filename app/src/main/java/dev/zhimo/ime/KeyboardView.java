@@ -26,7 +26,8 @@ final class KeyboardView extends LinearLayout {
         void clipboardClosed();
     }
     private final Actions actions;
-    private final LinearLayout keys, candidateRow, toolbar, candidateBar, statusBar, utilityPanel;
+    private final TypingGrid keys;
+    private final LinearLayout candidateRow, toolbar, candidateBar, statusBar, utilityPanel;
     private String panel = "";
     private PrivateClipboardPanel clipboard;
     private boolean lastNumbers, lastCaps, numericField, sensitiveField;
@@ -38,7 +39,10 @@ final class KeyboardView extends LinearLayout {
     private PopupMenu wordMenu;
     private int navigationBottom, gridWidthPx = -1;
     private final HorizontalScrollView candidateScroll;
-    private final TextView status;
+    private final TextView status, idleStatus, preview;
+    private final Button idleUndo, toolbarClip;
+    private boolean previewVisible;
+    private final android.graphics.Rect previewBounds = new android.graphics.Rect();
     private final Button privacy, layout, expand, clear, literal, undo;
     private final LinearLayout syllableRow, candidateGrid;
     private final ScrollView candidatePanel;
@@ -52,7 +56,8 @@ final class KeyboardView extends LinearLayout {
     private String mode = "";
     private boolean lastShift, lastT9, chineseLayout, t9Layout, shownBusy, shownComposing;
     private int keyHeight;
-    private boolean expanded, symbolPage, lastAscii, privateDisplay;
+    private boolean expanded, lastAscii, privateDisplay;
+    private int symbolGroup, fieldType;
     private String lastEnter = "换行", syllableKey = "";
     private List<Candidate> shown = Collections.emptyList();
     private long shownRevision = -1;
@@ -72,6 +77,19 @@ final class KeyboardView extends LinearLayout {
         keyHeight = landscape ? 38 : 51;
         setPadding(Ui.dp(context, 4), Ui.dp(context, 3), Ui.dp(context, 4), Ui.dp(context, 6));
         setBackgroundColor(surface);
+        preview = Ui.text(context, "", 30, ink, true);
+        preview.setGravity(Gravity.CENTER); preview.setIncludeFontPadding(false);
+        preview.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        preview.setImportantForAutofill(IMPORTANT_FOR_AUTOFILL_NO); preview.setSaveEnabled(false);
+        preview.setBackground(Ui.shape(keyColor, 10, context)); preview.setElevation(Ui.dp(context, 4));
+        keys = new TypingGrid(context, prefs, new TypingGrid.Feedback() {
+            public void preview(Button key, String label) { showPreview(key, label); }
+            public void literal(String text) { actions.key("INSERT:" + text); }
+            public boolean composing() { return shownComposing; }
+            public void press(Button key, boolean space) { tapFeedback(key, space ? "SPACE" : ""); }
+            public void stopRepeat() { KeyboardView.this.stopRepeat(); }
+            public void cursor(boolean right) { actions.key(right ? "CURSOR_RIGHT" : "CURSOR_LEFT"); }
+        });
         FrameLayout top = new FrameLayout(context);
         toolbar = new LinearLayout(context); toolbar.setGravity(Gravity.CENTER_VERTICAL);
         Button tools = small("工具", "TOOLS"), emoji = small("表情", "EMOJI"), edit = small("编辑", "EDIT");
@@ -85,17 +103,27 @@ final class KeyboardView extends LinearLayout {
             case SWIFTKEY: shortcuts = new Button[]{tools, edit, emoji, layout, privacy}; break;
             default: shortcuts = new Button[]{tools, emoji, edit, layout, privacy};
         }
-        for (Button shortcut : shortcuts) toolbar.addView(shortcut, new LayoutParams(0, -1, 1));
-        toolbar.addView(small("⌄", "HIDE"), new LayoutParams(Ui.dp(context, 40), Ui.dp(context, 38)));
+        icon(tools, R.drawable.key_tools); icon(emoji, R.drawable.key_smile); icon(edit, R.drawable.key_edit);
+        icon(privacy, R.drawable.key_privacy); icon(layout, R.drawable.key_keyboard);
+        toolbar.addView(shortcuts[0], new LayoutParams(Ui.dp(context, 44), -1));
+        for (int i = 1; i < shortcuts.length; i++) toolbar.addView(shortcuts[i], new LayoutParams(0, -1, 1));
+        toolbarClip = icon(small("剪贴板", "CLIP_OPEN"), R.drawable.key_clip);
+        toolbarClip.setContentDescription("打开私人剪贴板"); toolbar.addView(toolbarClip, new LayoutParams(0, -1, 1));
+        idleStatus = Ui.text(context, "", 12, accent, false); idleStatus.setSingleLine(true);
+        idleStatus.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        toolbar.addView(idleStatus, new LayoutParams(0, -1, 1)); idleStatus.setVisibility(GONE);
+        idleUndo = small("撤销选词", "UNDO"); toolbar.addView(idleUndo, new LayoutParams(Ui.dp(context, 62), -1));
+        idleUndo.setVisibility(GONE);
+        toolbar.addView(icon(small("⌄", "HIDE"), R.drawable.key_down), new LayoutParams(Ui.dp(context, 40), -1));
         top.addView(toolbar, new FrameLayout.LayoutParams(-1, -1));
         status = Ui.text(context, "正在准备离线词库…", 12, accent, false);
         status.setSingleLine(true); status.setEllipsize(android.text.TextUtils.TruncateAt.END);
         status.setPadding(Ui.dp(context, 8), 0, Ui.dp(context, 8), 0);
         status.setGravity(Gravity.CENTER_VERTICAL);
-        statusBar = new LinearLayout(context); statusBar.addView(status, new LayoutParams(0, Ui.dp(context, 28), 1));
-        literal = small("原样", "LITERAL"); literal.setContentDescription("原样上屏"); statusBar.addView(literal, new LayoutParams(Ui.dp(context, 48), Ui.dp(context, 28)));
-        clear = small("清空", "CLEAR"); clear.setContentDescription("清空拼音"); statusBar.addView(clear, new LayoutParams(Ui.dp(context, 48), Ui.dp(context, 28)));
-        undo = small("撤销选词", "UNDO"); statusBar.addView(undo, new LayoutParams(Ui.dp(context, 78), Ui.dp(context, 28)));
+        statusBar = new LinearLayout(context); statusBar.addView(status, new LayoutParams(0, -1, 1));
+        literal = small("原样", "LITERAL"); literal.setContentDescription("原样上屏"); statusBar.addView(literal, new LayoutParams(Ui.dp(context, 42), -1));
+        clear = small("清空", "CLEAR"); clear.setContentDescription("清空拼音"); statusBar.addView(clear, new LayoutParams(Ui.dp(context, 42), -1));
+        undo = small("撤销选词", "UNDO"); statusBar.addView(undo, new LayoutParams(Ui.dp(context, 60), -1));
         clear.setVisibility(GONE); literal.setVisibility(GONE); undo.setVisibility(GONE);
         syllableDock = Ui.column(context);
         lockedSyllable = small("", "UNLOCK");
@@ -113,25 +141,30 @@ final class KeyboardView extends LinearLayout {
         candidateBar = new LinearLayout(context);
         Button activeTools = small("⋯", "TOOLS");
         activeTools.setContentDescription("键盘工具");
-        candidateBar.addView(activeTools, new LayoutParams(Ui.dp(context, 38), -1));
-        candidateBar.addView(candidateScroll, new LayoutParams(0, -1, 1));
+        candidateBar.addView(icon(activeTools, R.drawable.key_tools), new LayoutParams(Ui.dp(context, 44), -1));
+        LinearLayout choices = Ui.column(context);
+        float fontScale = Math.max(1, getResources().getConfiguration().fontScale);
+        int phoneticHeight = Math.round(21 * fontScale);
+        choices.addView(statusBar, new LayoutParams(-1, Ui.dp(context, phoneticHeight)));
+        choices.addView(candidateScroll, new LayoutParams(-1, 0, 1));
+        candidateBar.addView(choices, new LayoutParams(0, -1, 1));
         expandedTitle = Ui.text(context, "更多候选", 15, ink, true);
         expandedTitle.setGravity(Gravity.CENTER_VERTICAL);
         expandedTitle.setPadding(Ui.dp(context, 8), 0, 0, 0);
-        candidateBar.addView(expandedTitle, new LayoutParams(0, -1, 1));
+        choices.addView(expandedTitle, new LayoutParams(-1, 0, 1));
         expandedTitle.setVisibility(GONE);
         privateBadge = small("隐身 ✓", "PRIVATE");
         privateBadge.setTextColor(accent);
-        candidateBar.addView(privateBadge, new LayoutParams(Ui.dp(context, 54), -1));
+        candidateBar.addView(icon(privateBadge, R.drawable.key_privacy), new LayoutParams(Ui.dp(context, 36), -1));
         privateBadge.setVisibility(GONE);
         expand = small("⌄", "EXPAND"); expand.setContentDescription("展开候选");
-        candidateBar.addView(expand, new LayoutParams(Ui.dp(context, 48), -1));
+        candidateBar.addView(icon(expand, R.drawable.key_down), new LayoutParams(Ui.dp(context, 42), -1));
         candidateBar.setVisibility(GONE);
         top.addView(candidateBar, new FrameLayout.LayoutParams(-1, -1));
         statusBar.setBaselineAligned(false);
-        addView(statusBar, new LayoutParams(-1, Ui.dp(context, 28)));
-        addView(top, new LayoutParams(-1, Ui.dp(context, 48)));
-        keys = Ui.column(context); addView(keys, new LayoutParams(-1, -2));
+        int stripHeight = Math.max(landscape ? 48 : 54, phoneticHeight + Math.round((choiceSize + 9) * fontScale));
+        addView(top, new LayoutParams(-1, Ui.dp(context, stripHeight)));
+        addView(keys, new LayoutParams(-1, -2));
         candidatePanel = new ScrollView(context); candidateGrid = Ui.column(context); candidatePanel.addView(candidateGrid);
         addView(candidatePanel, new LayoutParams(-1, Ui.dp(context, 224))); candidatePanel.setVisibility(GONE);
         utilityPanel = Ui.column(context);
@@ -174,6 +207,94 @@ final class KeyboardView extends LinearLayout {
                 && choiceSize == current.candidateSize() && font.equals(current.font());
     }
     int surfaceColor() { return surface; }
+    private void tapFeedback(View key, String action) {
+        if (prefs.haptic()) key.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+        if (!prefs.sound()) return;
+        android.media.AudioManager manager = getContext().getSystemService(android.media.AudioManager.class);
+        if (manager == null) return;
+        int sound = action.equals("BACKSPACE") ? android.media.AudioManager.FX_KEYPRESS_DELETE
+                : action.equals("SPACE") ? android.media.AudioManager.FX_KEYPRESS_SPACEBAR
+                : action.equals("ENTER") ? android.media.AudioManager.FX_KEYPRESS_RETURN : android.media.AudioManager.FX_KEYPRESS_STANDARD;
+        manager.playSoundEffect(sound);
+    }
+    private Button icon(Button button, int resource) {
+        KeyButton key = (KeyButton) button;
+        if (key.iconId != resource) {
+            key.iconId = resource; key.glyph = getContext().getDrawable(resource).mutate(); key.glyphTint = 0; key.invalidate();
+        }
+        return key;
+    }
+    private void showPreview(Button key, String label) {
+        if (key == null || privateDisplay || !prefs.preview() || !isShown()) {
+            if (previewVisible) { getOverlay().remove(preview); previewVisible = false; preview.setText(""); }
+            return;
+        }
+        key.getDrawingRect(previewBounds); offsetDescendantRectToMyCoords(key, previewBounds);
+        int width = Math.max(Ui.dp(getContext(), 47), Math.min(previewBounds.width(), Ui.dp(getContext(), 70)));
+        int height = Ui.dp(getContext(), 45);
+        int left = Math.max(0, Math.min(getWidth() - width, previewBounds.centerX() - width / 2));
+        int top = Math.max(0, previewBounds.top - height + Ui.dp(getContext(), 2));
+        if (!previewVisible) { getOverlay().add(preview); previewVisible = true; }
+        preview.setText(label);
+        preview.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
+        preview.layout(left, top, left + width, top + height);
+    }
+    private String alternate(String action) {
+        if (action.length() != 1) return "";
+        int index = "qwertyuiop".indexOf(action);
+        if (index >= 0) return String.valueOf((index + 1) % 10);
+        index = "asdfghjklzxcvbnm".indexOf(action);
+        if (index < 0) return "";
+        String symbols = chineseLayout ? "@#￥%&-+（）！？、：；“”" : "@#$%&-+()!?/:;'\"";
+        return symbols.substring(index, index + 1);
+    }
+    private void symbolKeys(boolean ascii, String enterLabel) {
+        String[] groups = {"常用","中文","英文","数学","单位","编程"};
+        String[][] symbols = {
+            ascii ? new String[]{"!","?","/",":",";","@","#","$","%","&","😊","👍","(",")","[","]","\"","'"}
+                  : new String[]{"！","？","、","：","；","@","#","￥","%","&","😊","👍","（","）","「","」","《","》"},
+            {"，","。","！","？","、","；","：","“","”","‘","’","（","）","《","》","【","】","……"},
+            {",",".","!","?",":",";","/","\\","@","#","$","_","\"","'","(",")","[","]"},
+            {"+","−","×","÷","=","≠","±","≈","<",">","≤","≥","√","∞","π","%","^","*"},
+            {"℃","℉","°","㎡","㎥","km","cm","mm","kg","mg","mL","kWh","¥","€","£","‰","μm","Ω"},
+            {"{","}","[","]","<",">","|","~","`","^","_","\\","/","*","=",";",":","#"}
+        };
+        LinearLayout tabs = new LinearLayout(getContext());
+        int tabHeight = Math.min(38, keyHeight);
+        for (int i = 0; i < groups.length; i++) {
+            Button tab = small(groups[i], "SYMBOL_GROUP:" + i);
+            tab.setSelected(i == symbolGroup); tab.setContentDescription(groups[i] + "符号");
+            if (i == symbolGroup) { tab.setTextColor(accent); tab.setBackground(Ui.shape(function, profile.radius, getContext())); }
+            tabs.addView(tab, new LayoutParams(0, -1, 1));
+        }
+        keys.addView(tabs, new LayoutParams(-1, Ui.dp(getContext(), tabHeight)));
+        int total = Ui.dp(getContext(), keyHeight + 5) * 3 - Ui.dp(getContext(), tabHeight);
+        for (int i = 0; i < 3; i++) {
+            LinearLayout line = new LinearLayout(getContext());
+            for (int j = 0; j < 6; j++) {
+                String text = symbols[symbolGroup][i * 6 + j];
+                Button key = button(text, "INSERT:" + text, false); styleKey(key, text);
+                line.addView(key, new LayoutParams(0, -1, 1));
+            }
+            keys.addView(line, new LayoutParams(-1, total * (i + 1) / 3 - total * i / 3));
+        }
+        row(new String[]{"返回","空格","⌫",enterLabel}, new String[]{"BACK_MODE","SPACE","BACKSPACE","ENTER"}, new float[]{1.4f,3.2f,1,1.4f});
+    }
+    private void numericKeys(String enterLabel) {
+        int type = fieldType & android.text.InputType.TYPE_MASK_CLASS;
+        boolean phone = type == android.text.InputType.TYPE_CLASS_PHONE, date = type == android.text.InputType.TYPE_CLASS_DATETIME;
+        boolean signed = (fieldType & android.text.InputType.TYPE_NUMBER_FLAG_SIGNED) != 0;
+        boolean decimal = (fieldType & android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL) != 0;
+        String left = phone ? "+" : date ? "/" : signed ? "-" : "←";
+        String right = phone ? "#" : date ? ":" : decimal ? "." : "→";
+        row(new String[]{"1","2","3","⌫"}, new String[]{"1","2","3","BACKSPACE"}, null);
+        row(new String[]{"4","5","6",left}, new String[]{"4","5","6",left.equals("←") ? "CURSOR_LEFT" : left}, null);
+        row(new String[]{"7","8","9",right}, new String[]{"7","8","9",right.equals("→") ? "CURSOR_RIGHT" : right}, null);
+        if (phone || date) {
+            String extra = phone ? "*" : "-";
+            row(new String[]{"⌄","0",extra,enterLabel}, new String[]{"HIDE","0",extra,"ENTER"}, null);
+        } else row(new String[]{"⌄","0",enterLabel}, new String[]{"HIDE","0","ENTER"}, new float[]{1,2,1});
+    }
     private static int mix(int a, int b, float amount) {
         return Color.rgb(Math.round(Color.red(a) * (1 - amount) + Color.red(b) * amount),
                 Math.round(Color.green(a) * (1 - amount) + Color.green(b) * amount),
@@ -181,10 +302,12 @@ final class KeyboardView extends LinearLayout {
     }
     private Button small(String label, String key) {
         Button b = button(label, key, false); b.setTextSize(13); b.setBackgroundColor(Color.TRANSPARENT);
+        b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(mix(surface, accent, .25f)), null, Ui.shape(Color.WHITE, 12, getContext())));
         return b;
     }
     private Button button(String label, String action, boolean special) {
-        Context c = getContext(); KeyButton b = new KeyButton(c); b.setText(label); b.setTextSize(18);
+        Context c = getContext(); KeyButton b = new KeyButton(c); b.command = action;
+        b.setSoundEffectsEnabled(false); b.setText(label); b.setTextSize(18);
         b.setAllCaps(false); b.setSingleLine(true); b.setIncludeFontPadding(false); b.setTypeface(keyFace);
         b.setStateListAnimator(null); b.setTextColor(ink); b.setMinWidth(0); b.setMinimumWidth(0);
         b.setMinHeight(0); b.setMinimumHeight(0); b.setPadding(0, 0, 0, 0);
@@ -195,7 +318,7 @@ final class KeyboardView extends LinearLayout {
         states.addState(new int[]{}, normal); b.setBackground(states);
         b.setContentDescription(action.equals("BACKSPACE") ? "删除" : action.equals("SPACE") ? "空格或选择首候选" : action.equals("HIDE") ? "收起键盘" : label);
         b.setOnClickListener(v -> {
-            if (prefs.haptic()) v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            if (!keys.physicalClick()) tapFeedback(v, action);
             if (action.equals("EXPAND")) { expanded = !expanded; updateExpanded(); }
             else if (action.equals("TOOLS")) showPanel("tools");
             else if (action.equals("PROFILES")) showPanel("profiles");
@@ -207,7 +330,9 @@ final class KeyboardView extends LinearLayout {
             else if (action.equals("RESIZE")) showPanel("resize");
             else if (action.startsWith("HAND:")) { prefs.hand(action.substring(5)); closePanel(); applyKeyboardPadding(); }
             else if (action.startsWith("EMOJI_PAGE:")) { emojiPage = Integer.parseInt(action.substring(11)); showPanel("emoji"); }
-            else if (action.equals("SYMBOL_PAGE")) { symbolPage = !symbolPage; mode = ""; renderLayout("symbol", lastT9, lastShift, lastEnter, lastAscii, lastCaps, numericField); }
+            else if (action.startsWith("SYMBOL_GROUP:")) {
+                symbolGroup = Integer.parseInt(action.substring(13)); mode = ""; renderLayout("symbol", lastT9, lastShift, lastEnter, lastAscii, lastCaps, numericField, fieldType);
+            }
             else {
                 if (action.equals("LAYOUT") || action.equals("PRIVATE") || action.equals("HOME")
                         || action.equals("SETTINGS") || action.equals("MEMORY")) closePanel();
@@ -217,36 +342,10 @@ final class KeyboardView extends LinearLayout {
         if (action.equals("NUMBER") && profile != KeyboardProfile.ZHIMO) {
             b.setOnLongClickListener(v -> { actions.key("SYMBOL"); return true; });
         }
-        int number = "qwertyuiop".indexOf(action);
-        if (action.length() == 1 && number >= 0) { b.hint = Integer.toString((number + 1) % 10); b.setOnLongClickListener(v -> {
-            if (prefs.haptic()) v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            actions.key(Integer.toString((number + 1) % 10)); return true;
-        }); }
         if (action.equals("，") || action.equals(",")) {
             String period = action.equals("，") ? "。" : ".";
             b.setContentDescription(label + "，长按输入" + period);
             b.setOnLongClickListener(v -> { actions.key(period); return true; });
-        }
-        if (action.equals("SPACE")) {
-            final float[] start = {0}; final int[] steps = {0}; final boolean[] moved = {false};
-            b.setOnTouchListener((v, e) -> {
-                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { start[0] = e.getX(); steps[0] = 0; moved[0] = false; v.setPressed(true); return true; }
-                if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
-                    float dx = e.getX() - start[0];
-                    if (!shownComposing && Math.abs(dx) >= Ui.dp(c, 22)) moved[0] = true;
-                    if (moved[0]) {
-                        int target = (int) (dx / Ui.dp(c, 18)), count = Math.min(8, Math.abs(target - steps[0]));
-                        String direction = target > steps[0] ? "CURSOR_RIGHT" : "CURSOR_LEFT";
-                        for (int i = 0; i < count; i++) actions.key(direction);
-                        steps[0] = target;
-                    }
-                    return true;
-                }
-                if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) {
-                    v.setPressed(false); if (!moved[0] && e.getActionMasked() == MotionEvent.ACTION_UP) v.performClick(); return true;
-                }
-                return true;
-            });
         }
         if (action.equals("BACKSPACE")) b.setOnTouchListener((v, event) -> {
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
@@ -271,34 +370,43 @@ final class KeyboardView extends LinearLayout {
             boolean special = actions[i].length() > 1;
             View b = spacer ? new Space(getContext()) : button(labels[i], actions[i], special);
             LayoutParams params = new LayoutParams(0, Ui.dp(getContext(), keyHeight + 5), weights == null ? 1 : weights[i]);
-            if (!spacer) styleKey((Button) b, actions[i]);
+            if (!spacer) {
+                Button key = (Button)b;
+                styleKey(key, actions[i]); String alt = alternate(actions[i]);
+                if (!alt.isEmpty() || actions[i].equals("SPACE")) {
+                    ((KeyButton)key).hint = alt; keys.bind(key, alt, actions[i].equals("SPACE"));
+                }
+            }
             row.addView(b, params);
         }
         keys.addView(row, new LayoutParams(-1, -2));
     }
     private void letters(String letters, boolean shift, boolean inset) {
-        int offset = inset ? 1 : 0;
-        String[] labels = new String[letters.length() + offset * 2], actions = labels.clone();
-        float[] weights = new float[labels.length];
-        java.util.Arrays.fill(weights, 1);
-        if (inset) {
-            actions[0] = actions[actions.length - 1] = "";
-            weights[0] = weights[weights.length - 1] = .5f;
-        }
+        String[] labels = new String[letters.length()], actions = new String[letters.length()];
+        float[] widths = new float[letters.length()]; java.util.Arrays.fill(widths, 1);
         for (int i = 0; i < letters.length(); i++) {
-            String key = String.valueOf(letters.charAt(i));
-            actions[i + offset] = key; labels[i + offset] = shift ? key.toUpperCase(java.util.Locale.ROOT) : key;
+            actions[i] = String.valueOf(letters.charAt(i));
+            labels[i] = shift ? actions[i].toUpperCase(java.util.Locale.ROOT) : actions[i];
         }
-        row(labels, actions, weights);
+        if (inset) widths[0] = widths[widths.length - 1] = 1.5f;
+        row(labels, actions, widths);
+        if (inset) {
+            LinearLayout line = (LinearLayout) keys.getChildAt(keys.getChildCount() - 1);
+            ((KeyButton)line.getChildAt(0)).extendEdge(true);
+            ((KeyButton)line.getChildAt(line.getChildCount() - 1)).extendEdge(false);
+        }
     }
     private void t9Keys() {
         syllableKey = null;
         LinearLayout block = new LinearLayout(getContext());
-        block.addView(syllableDock, new LayoutParams(Ui.dp(getContext(), 49), Ui.dp(getContext(), (keyHeight + 5) * 3)));
+        block.setWeightSum(1f);
+        float rail = profile.railFraction();
+        syllableDock.setBackground(Ui.shape(function, profile.radius, getContext()));
+        block.addView(syllableDock, new LayoutParams(0, Ui.dp(getContext(), (keyHeight + 5) * 3), rail));
         LinearLayout main = Ui.column(getContext());
-        block.addView(main, new LayoutParams(0, -2, 1));
+        block.addView(main, new LayoutParams(0, -2, 1f - rail * 2));
         LinearLayout side = Ui.column(getContext());
-        block.addView(side, new LayoutParams(Ui.dp(getContext(), 48), -2));
+        block.addView(side, new LayoutParams(0, -2, rail));
         String[][] labels = {{"符", "abc", "def"}, {"ghi", "jkl", "mno"}, {"pqrs", "tuv", "wxyz"}};
         String[][] commands = {{"SYMBOL","2","3"}, {"4","5","6"}, {"7","8","9"}};
         String[] right, rightActions;
@@ -319,7 +427,7 @@ final class KeyboardView extends LinearLayout {
     private void gridKey(LinearLayout parent, String label, String action, boolean special, boolean weighted) {
         Button b = button(label, action, special);
         if (weighted && action.matches("[2-9]")) {
-            b.setAllCaps(true); ((KeyButton) b).hint = action;
+            b.setAllCaps(true); ((KeyButton) b).hint = action; keys.bind(b, action, false);
             b.setTextSize(letterSize);
         }
         styleKey(b, action);
@@ -339,6 +447,7 @@ final class KeyboardView extends LinearLayout {
         }
         for (String syllable : syllables) {
             Button b = small(syllable, "SYLLABLE:" + syllable); b.setContentDescription("拼音 " + syllable);
+            b.setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             syllableRow.addView(b, new LayoutParams(-1, height));
         }
         if (prefix.isEmpty() && syllables.isEmpty()) {
@@ -347,23 +456,31 @@ final class KeyboardView extends LinearLayout {
             }
         }
     }
-    void renderLayout(String mode, boolean t9, boolean shift, String enterLabel, boolean ascii, boolean caps, boolean numeric) {
+    void renderLayout(String mode, boolean t9, boolean shift, String enterLabel, boolean ascii, boolean caps, boolean numeric, int variation) {
         boolean landscape = getResources().getConfiguration().orientation == 2;
         int height = landscape ? Math.round(prefs.height() * 0.72f) : prefs.height();
-        if (this.mode.equals(mode + enterLabel) && lastT9 == t9 && lastShift == shift && lastAscii == ascii && keyHeight == height && lastNumbers == prefs.numberRow() && lastCaps == caps && numericField == numeric) { applyKeyboardPadding(); return; }
+        if (this.mode.equals(mode + enterLabel) && lastT9 == t9 && lastAscii == ascii && keyHeight == height && lastNumbers == prefs.numberRow() && numericField == numeric && fieldType == variation) {
+            if (mode.equals("en") && (lastShift != shift || lastCaps != caps)) updateCase(keys, shift, caps);
+            lastShift = shift; lastCaps = caps; applyKeyboardPadding(); return;
+        }
+        if (!mode.equals("symbol")) symbolGroup = 0;
+        fieldType = variation;
         this.mode = mode + enterLabel; lastT9 = t9; lastShift = shift; lastCaps = caps;
         lastNumbers = prefs.numberRow(); numericField = numeric;
         lastAscii = ascii; lastEnter = enterLabel; keyHeight = height;
         int rows = (mode.equals("en") || mode.equals("zh") && !t9) && lastNumbers ? 5 : 4;
         candidatePanel.setLayoutParams(new LayoutParams(-1, Ui.dp(getContext(), (keyHeight + 5) * rows)));
         utilityPanel.setLayoutParams(new LayoutParams(-1, Ui.dp(getContext(), (keyHeight + 5) * rows)));
-        stopRepeat(); keys.removeAllViews();
+        stopRepeat(); keys.clearKeys();
         if (syllableDock.getParent() instanceof LinearLayout) ((LinearLayout) syllableDock.getParent()).removeView(syllableDock);
         boolean chinese = mode.equals("zh");
         chineseLayout = chinese; t9Layout = chinese && t9;
+        icon(layout, t9 ? R.drawable.key_nine : R.drawable.key_keyboard);
         layout.setText(t9 ? "九宫格" : "全键盘");
         layout.setContentDescription(t9 ? "9 → 26" : "26 → 9");
-        if (mode.equals("number")) {
+        if (numeric) {
+            numericKeys(enterLabel);
+        } else if (mode.equals("number")) {
             row(new String[]{"1","2","3","⌫"}, new String[]{"1","2","3","BACKSPACE"}, null);
             row(new String[]{"4","5","6","-"}, new String[]{"4","5","6","-"}, null);
             row(new String[]{"7","8","9","."}, new String[]{"7","8","9","."}, null);
@@ -371,11 +488,7 @@ final class KeyboardView extends LinearLayout {
                 row(new String[]{"返回","符","0","空格",enterLabel}, new String[]{"BACK_MODE","SYMBOL","0","SPACE","ENTER"}, new float[]{1,1,1,1.7f,1.3f});
             else row(new String[]{"返回","0","空格",enterLabel}, new String[]{"BACK_MODE","0","SPACE","ENTER"}, null);
         } else if (mode.equals("symbol")) {
-            String[] first = symbolPage ? new String[]{"+","-","=","*","\\","⌫"} : ascii ? new String[]{"!","?","/",":",";","⌫"} : new String[]{"！","？","、","：","；","⌫"};
-            String[] firstActions = first.clone(); firstActions[5] = "BACKSPACE"; row(first, firstActions, null);
-            String[] second = symbolPage ? new String[]{"{","}","<",">","|","~"} : new String[]{"@","#","$","%","&","_"}; row(second, second, null);
-            String[] third = symbolPage ? new String[]{"`","^","\"","'","[","]"} : ascii ? new String[]{"(",")","[","]","\"","'"} : new String[]{"（","）","「","」","《","》"}; row(third, third, null);
-            row(new String[]{"返回","😊","👍",symbolPage ? "第一页" : "更多符号",enterLabel}, new String[]{"BACK_MODE","😊","👍","SYMBOL_PAGE","ENTER"}, new float[]{1.3f,1,1,2,1.5f});
+            symbolKeys(ascii, enterLabel);
         } else if (chinese && t9) {
             t9Keys();
             bottomRow(true, true, enterLabel);
@@ -404,6 +517,12 @@ final class KeyboardView extends LinearLayout {
             default: commands = nine ? new String[]{"NUMBER","LANG","SPACE","ENTER"}
                     : new String[]{"NUMBER","SYMBOL","LANG","SPACE",comma,"ENTER"};
         }
+        int fieldVariation = fieldType & android.text.InputType.TYPE_MASK_VARIATION;
+        if (fieldVariation == android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                || fieldVariation == android.text.InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS)
+            commands = new String[]{"NUMBER","SYMBOL","@","SPACE",".","ENTER"};
+        else if (fieldVariation == android.text.InputType.TYPE_TEXT_VARIATION_URI)
+            commands = new String[]{"NUMBER","SYMBOL","/","SPACE",".","ENTER"};
         String[] labels = commands.clone(); float[] widths = new float[commands.length];
         for (int i = 0; i < commands.length; i++) {
             widths[i] = 1f;
@@ -411,14 +530,30 @@ final class KeyboardView extends LinearLayout {
                 case "NUMBER": labels[i] = profile == KeyboardProfile.GBOARD ? "?123" : profile == KeyboardProfile.SWIFTKEY ? "123⁺" : "123"; widths[i] = 1.2f; break;
                 case "SYMBOL": labels[i] = "符"; break;
                 case "LANG": labels[i] = chinese ? "中/En" : "En/中"; widths[i] = 1.35f; break;
-                case "SPACE": labels[i] = "空格"; widths[i] = 4.3f; break;
-                case "ENTER": labels[i] = enterLabel; widths[i] = 1.6f; break;
+                case "SPACE": labels[i] = "空格"; widths[i] = profile.spaceWeight(); break;
+                case "ENTER": labels[i] = enterLabel; widths[i] = profile == KeyboardProfile.WETYPE ? 1.9f : 1.6f; break;
             }
         }
         row(labels, commands, widths);
     }
+    private void updateCase(android.view.ViewGroup group, boolean upper, boolean caps) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View view = group.getChildAt(i);
+            if (view instanceof android.view.ViewGroup) { updateCase((android.view.ViewGroup)view, upper, caps); continue; }
+            if (!(view instanceof KeyButton)) continue;
+            KeyButton key = (KeyButton)view; String action = key.command, label;
+            if (action.equals("SHIFT")) {
+                label = caps ? "⇪" : upper ? "⇧" : "↑"; key.setTextColor(upper ? accent : ink);
+                icon(key, caps ? R.drawable.key_caps : R.drawable.key_shift);
+            } else if (action.length() == 1 && action.charAt(0) >= 'a' && action.charAt(0) <= 'z')
+                label = upper ? action.toUpperCase(java.util.Locale.ROOT) : action;
+            else continue;
+            key.setText(label); key.setContentDescription(label);
+        }
+    }
     void state(String label, boolean privateMode, List<Candidate> candidates, long revision, boolean busy,
                boolean composing, boolean canUndo, List<String> syllables, String prefix, boolean sensitiveField) {
+        if (privateDisplay != privateMode) keys.cancelPress();
         privateDisplay = privateMode; this.sensitiveField = sensitiveField;
         status.setText(label);
         privacy.setText(privateMode ? "隐身 ✓" : "隐身");
@@ -429,7 +564,12 @@ final class KeyboardView extends LinearLayout {
         undo.setVisibility(canUndo ? VISIBLE : GONE);
         // Reserve the same height from the idle Chinese layout through composing
         // and undo, so the editor viewport doesn't jump at the first/last key.
-        statusBar.setVisibility(VISIBLE);
+        statusBar.setVisibility(composing || canUndo || !label.isEmpty() ? VISIBLE : GONE);
+        idleUndo.setVisibility(canUndo ? VISIBLE : GONE);
+        boolean reportStatus = !composing && !privateMode && candidates.isEmpty() && !label.isEmpty();
+        idleStatus.setText(reportStatus ? label : ""); idleStatus.setVisibility(reportStatus ? VISIBLE : GONE);
+        privacy.setSelected(privateMode);
+        toolbarClip.setEnabled(!privateMode); toolbarClip.setAlpha(privateMode ? .4f : 1f);
         renderSyllables(syllables, prefix);
         boolean hasChoices = composing || !candidates.isEmpty();
         toolbar.setVisibility(hasChoices ? GONE : VISIBLE);
@@ -460,7 +600,14 @@ final class KeyboardView extends LinearLayout {
         if (detailed && !c.pinyin.isEmpty()) label += "\n" + c.pinyin;
         TextView item = Ui.text(getContext(), label, detailed ? choiceSize - 3 : choiceSize, (first || c.personal) ? accent : ink, first);
         item.setTypeface(first ? Typeface.create(keyFace, Typeface.BOLD) : keyFace);
-        if (detailed) { item.setIncludeFontPadding(false); item.setLineSpacing(0, 1f); }
+        if (detailed && !c.pinyin.isEmpty()) {
+            android.text.SpannableString caption = new android.text.SpannableString(label);
+            int start = label.indexOf('\n') + 1;
+            caption.setSpan(new android.text.style.RelativeSizeSpan(.76f), start, label.length(), 0);
+            caption.setSpan(new android.text.style.ForegroundColorSpan(mix(ink, surface, .3f)), start, label.length(), 0);
+            item.setText(caption);
+        }
+        item.setIncludeFontPadding(false);
         item.setMaxLines(detailed ? 2 : 1); item.setEllipsize(android.text.TextUtils.TruncateAt.END);
         if (!detailed) item.setMaxWidth(Math.min(Ui.dp(getContext(), 220), keyboardWidthPx() / 2));
         item.setPadding(Ui.dp(getContext(), detailed ? 5 : 12), 0, Ui.dp(getContext(), detailed ? 5 : 12), 0);
@@ -499,6 +646,7 @@ final class KeyboardView extends LinearLayout {
         candidatePanel.setVisibility(expanded && panel.isEmpty() ? VISIBLE : GONE);
         candidateScroll.setVisibility(expanded ? GONE : VISIBLE);
         expandedTitle.setVisibility(expanded ? VISIBLE : GONE);
+        icon(expand, expanded ? R.drawable.key_up : R.drawable.key_down);
         expand.setText(expanded ? "⌃" : "⌄"); expand.setContentDescription(expanded ? "收起候选" : "展开候选");
         if (!expanded) return;
         int width = keyboardWidthPx();
@@ -538,23 +686,63 @@ final class KeyboardView extends LinearLayout {
     }
     private void stopRepeat() { if (repeat != null) { handler.removeCallbacks(repeat); repeat = null; } }
     private void styleKey(Button button, String action) {
+        if (action.equals("SPACE")) button.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(function), Ui.shape(keyColor, profile.radius, getContext()), null));
         if (action.equals("ENTER")) {
             android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
             states.addState(new int[]{android.R.attr.state_pressed}, Ui.shape(mix(enterColor, Color.BLACK, .2f), profile.radius, getContext()));
             states.addState(new int[]{}, Ui.shape(enterColor, profile.radius, getContext()));
             button.setBackground(states); button.setTextColor(Color.WHITE);
         }
-        button.setBackground(new InsetDrawable(button.getBackground(), Ui.dp(getContext(), 2),
-                Ui.dp(getContext(), 3), Ui.dp(getContext(), 2), Ui.dp(getContext(), 2)));
+        int gap = Ui.dp(getContext(), profile.horizontalInset()), inset = Ui.dp(getContext(), profile.verticalInset());
+        button.setBackground(new InsetDrawable(button.getBackground(), gap, inset, gap, inset));
+        if (action.equals("BACKSPACE")) icon(button, R.drawable.key_delete);
+        if (action.equals("SHIFT")) icon(button, lastCaps ? R.drawable.key_caps : R.drawable.key_shift);
+        if (action.equals("SPACE")) { icon(button, R.drawable.key_space); button.setTextColor(mix(ink, surface, .45f)); }
+        if (action.equals("ENTER")) {
+            switch (lastEnter) {
+                case "换行": icon(button, R.drawable.key_enter); break;
+                case "下一项": case "前往": icon(button, R.drawable.key_next); break;
+                case "搜索": icon(button, R.drawable.key_search); break;
+                case "发送": icon(button, R.drawable.key_send); break;
+                case "完成": icon(button, R.drawable.key_done); break;
+            }
+        }
         if (action.length() > 1 && !action.matches("[2-9]")) button.setTextSize(14);
         if (action.matches("[a-z]")) button.setTextSize(letterSize);
     }
     /** The entire key cell accepts taps, including the small visual gutter. */
     private final class KeyButton extends Button {
-        String hint = "";
+        String hint = "", command = "";
+        boolean tile;
+        int iconId, edge, glyphTint; android.graphics.drawable.Drawable glyph;
         private final Paint hintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         KeyButton(Context context) { super(context); }
+        void extendEdge(boolean left) {
+            edge = left ? -1 : 1;
+            setBackground(new InsetDrawable(getBackground(), left ? 1f/3 : 0f, 0f, left ? 0f : 1f/3, 0f));
+        }
+        @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+            super.onSizeChanged(w, h, oldW, oldH);
+            if (edge != 0) setPadding(edge < 0 ? w / 3 : 0, 0, edge > 0 ? w / 3 : 0, 0);
+        }
         @Override protected void onDraw(Canvas canvas) {
+            if (glyph != null) {
+                if (tile && getHeight() < Ui.dp(getContext(), 39)) { super.onDraw(canvas); return; }
+                int half = Ui.dp(getContext(), iconId == R.drawable.key_space ? 13 : 10);
+                // A single-line TextView with centered gravity may scroll its very wide text layout.
+                // Its canvas origin includes that scroll offset, including for icon-only buttons.
+                int cx = getScrollX() + getWidth()/2, cy = getScrollY() + getHeight()/2;
+                if (tile) {
+                    half = Ui.dp(getContext(), 8); cy -= Math.round(getTextSize() * .62f);
+                    android.text.TextPaint paint = getPaint(); paint.setColor(getCurrentTextColor());
+                    CharSequence caption = android.text.TextUtils.ellipsize(getText(), paint, Math.max(1,getWidth()-Ui.dp(getContext(), 5)), android.text.TextUtils.TruncateAt.END);
+                    String line = caption.toString();
+                    canvas.drawText(line, cx - paint.measureText(line)/2, getScrollY() + getHeight()/2f + half - (paint.ascent()+paint.descent())/2, paint);
+                }
+                if (glyphTint != getCurrentTextColor()) { glyphTint = getCurrentTextColor(); glyph.setTint(glyphTint); }
+                glyph.setBounds(cx-half,cy-half,cx+half,cy+half);
+                glyph.draw(canvas); return;
+            }
             int state = canvas.save();
             super.onDraw(canvas);
             canvas.restoreToCount(state);
@@ -562,15 +750,16 @@ final class KeyboardView extends LinearLayout {
             hintPaint.setColor(Ui.dark(getContext()) ? 0xffacbbb3 : 0xff728079);
             hintPaint.setTextSize(Ui.dp(getContext(), 10));
             hintPaint.setTypeface(Typeface.DEFAULT); hintPaint.setTextAlign(Paint.Align.RIGHT);
-            canvas.drawText(hint, getScrollX() + getWidth() - Ui.dp(getContext(), 7),
+            canvas.drawText(hint, getScrollX() + getWidth() - getPaddingRight() - Ui.dp(getContext(), 7),
                     getScrollY() + Ui.dp(getContext(), 14), hintPaint);
         }
     }
     void closePanel() {
-        stopRepeat(); panel = "";
+        keys.cancelPress(); stopRepeat(); panel = "";
         if (utilityPanel != null) { utilityPanel.removeAllViews(); updateExpanded(); }
         releaseClipboardPanel();
     }
+    void cancelTouches() { keys.cancelPress(); stopRepeat(); }
     PrivateClipboardPanel clipboardPanel() { return clipboard; }
     void openClipboard() { if (clipboard == null) showPanel("clipboard"); }
     private void releaseClipboardPanel() {
@@ -578,7 +767,7 @@ final class KeyboardView extends LinearLayout {
     }
     private void showPanel(String name) {
         if (name.equals(panel) && !name.equals("emoji")) { closePanel(); return; }
-        stopRepeat(); expanded = false; panel = name; utilityPanel.removeAllViews();
+        keys.cancelPress(); stopRepeat(); expanded = false; panel = name; utilityPanel.removeAllViews();
         releaseClipboardPanel();
         LinearLayout heading = new LinearLayout(getContext()); heading.setGravity(Gravity.CENTER_VERTICAL);
         heading.addView(small("返回", "PANEL_BACK"), new LayoutParams(Ui.dp(getContext(), 56), -1));
@@ -663,6 +852,10 @@ final class KeyboardView extends LinearLayout {
         for (int i = 0; i < labels.length; i++) {
             Button button = button(labels[i], commands[i], false);
             styleKey(button, commands[i]);
+            if (panel.equals("tools")) {
+                int image = toolIcon(commands[i]);
+                if (image != 0) { ((KeyButton)button).tile = true; icon(button, image); button.setTextSize(12); }
+            }
             if (privateDisplay && (commands[i].equals("MEMORY") || commands[i].startsWith("CLIP_"))
                     || sensitiveField && commands[i].equals("EDIT_SELECT_ALL")) { button.setEnabled(false); button.setAlpha(.45f); }
             if (panel.equals("emoji")) button.setTextSize(24);
@@ -675,6 +868,25 @@ final class KeyboardView extends LinearLayout {
             row.addView(button, new LayoutParams(0, -1, 1));
         }
         utilityPanel.addView(row, new LayoutParams(-1, 0, 1));
+    }
+    private int toolIcon(String action) {
+        switch (action) {
+            case "LAYOUT": return R.drawable.key_keyboard;
+            case "PRIVATE": return R.drawable.key_privacy;
+            case "RESIZE": return R.drawable.key_size;
+            case "HAND:full": return R.drawable.key_hand;
+            case "HAND:left": return R.drawable.key_left;
+            case "HAND:right": return R.drawable.key_right;
+            case "PROFILES": return R.drawable.key_profile;
+            case "OPEN_SYMBOLS": return R.drawable.key_symbols;
+            case "EMOJI": return R.drawable.key_smile;
+            case "EDIT": return R.drawable.key_edit;
+            case "CLIP_OPEN": return R.drawable.key_clip;
+            case "MEMORY": return R.drawable.key_bookmark;
+            case "SETTINGS": return R.drawable.key_sliders;
+            case "HOME": return R.drawable.key_home;
+            default: return 0;
+        }
     }
     @Override protected void onDetachedFromWindow() {
         stopRepeat(); if (clipboard != null) closePanel();

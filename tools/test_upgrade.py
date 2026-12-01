@@ -18,18 +18,24 @@ def adb(*command, check=True):
     print(output, flush=True)
     return output
 
-previous = '0.5.0-alpha07'
+previous = '0.6.0-alpha08'
 old = ROOT / 'dist' / f'ZhimoIME-{previous}.apk'
 new = ROOT / 'dist' / APK_NAME
-assert hashlib.sha256(old.read_bytes()).hexdigest() == '301830b7f522cfa05a3f5a16d07837e8bf629db722577d4d9cb33c537529df6f'
+assert hashlib.sha256(old.read_bytes()).hexdigest() == 'f0144a9a7368a7ec17d8b2e4969d3f9baa85413f16f3224804fc0bee57a83f63'
 adb('uninstall', 'dev.zhimo.ime', check=False)
 adb('install', old)
 adb('install', '-r', ROOT / 'dist/zhimo-instrumentation.apk')
 seed = adb('shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', 'seed', 'dev.zhimo.ime.test/dev.zhimo.ime.UpgradeInstrumentation')
 assert 'PASS actual APK upgrade seed' in seed and 'FAIL ' not in seed
+def clipboard(mode):
+    log = adb('shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', mode,
+              'dev.zhimo.ime.test/dev.zhimo.ime.SmokeInstrumentation')
+    assert 'clipboard storage assertions' in log and 'INSTRUMENTATION_CODE: -1' in log
+clipboard('clipboard-store')
 adb('install', '-r', new)
+clipboard('clipboard-reopen')
 verify = adb('shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', 'verify', 'dev.zhimo.ime.test/dev.zhimo.ime.UpgradeInstrumentation')
 assert 'PASS actual APK upgrade verify' in verify and 'FAIL ' not in verify
 report = {'serial': args.serial, 'from': previous, 'to': VERSION,
-          'apkSha256': hashlib.sha256(new.read_bytes()).hexdigest(), 'passed': True, 'seed': seed, 'verify': verify}
+          'apkSha256': hashlib.sha256(new.read_bytes()).hexdigest(), 'passed': True, 'privateClipboardPreserved': True, 'seed': seed, 'verify': verify}
 (ROOT / 'docs' / ('upgrade-' + VERSION + '.json')).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')

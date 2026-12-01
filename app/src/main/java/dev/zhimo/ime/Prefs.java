@@ -10,6 +10,10 @@ final class Prefs {
     boolean incognito() { return data.getBoolean("incognito", false); }
     boolean t9() { return data.getBoolean("t9", false); }
     boolean haptic() { return data.getBoolean("haptic", true); }
+    boolean sound() { return data.getBoolean("keySound", false); }
+    boolean preview() { return data.getBoolean("pressPreview", true); }
+    boolean flick() { return data.getBoolean("flickAlternate", true); }
+    int holdMillis() { return data.getInt("holdMillis", android.view.ViewConfiguration.getLongPressTimeout()); }
     boolean correction() { return data.getBoolean("correction", true); }
     boolean predictions() { return data.getBoolean("predictions", true); }
     boolean hotwords() { return data.getBoolean("hotwords", true); }

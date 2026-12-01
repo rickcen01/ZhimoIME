@@ -63,6 +63,7 @@ result = {'cursorTransitions': 15, 'serial': args.serial, 'engineAssertions': in
           'androidApi': int(adb('shell', 'getprop', 'ro.build.version.sdk').strip())}
 for mode, runner, field, label in [
         ('ergonomics', 'UiSmokeInstrumentation', 'ergonomicsScenarios', 'keyboard ergonomics scenarios'),
+        ('touch', 'UiSmokeInstrumentation', 'touchScenarios', 'touch keyboard scenarios'),
         ('profiles', 'UiSmokeInstrumentation', 'profileScenarios', 'live profile scenarios'),
         ('layouts', 'SmokeInstrumentation', 'layoutFileAssertions', 'layout file assertions'),
         ('clipboard-store', 'SmokeInstrumentation', 'clipboardStoreAssertions', 'clipboard storage assertions'),
@@ -78,7 +79,7 @@ for mode, runner, field, label in [
     result[field] = int(count[1])
     print(count[0], flush=True)
 if args.serial == 'emulator-5580':
-    names = ['editor', 'tools', 'settings', 'resize', 'emoji'] + [
+    names = ['editor', 'tools', 'settings', 'resize', 'emoji', 'symbols'] + [
         'profile-' + profile for profile in ['zhimo', 'iflytek', 'sogou', 'wetype', 'gboard', 'swiftkey']]
     for name in names:
         filename = 'keyboard-' + name + '.png'
@@ -86,5 +87,6 @@ if args.serial == 'emulator-5580':
                     '/sdcard/Android/data/dev.zhimo.ime.test/files/' + filename], timeout=15)
         assert data.startswith(b'\x89PNG'), filename
         (screenshots / filename).write_bytes(data)
-assert result['apkSha256'] == tested, 'Package changed during verification'
+final_digest = hashlib.sha256((ROOT / 'dist' / APK_NAME).read_bytes()).hexdigest()
+assert result['apkSha256'] == tested == final_digest, 'Package changed during verification'
 (REPORT / 'results.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')

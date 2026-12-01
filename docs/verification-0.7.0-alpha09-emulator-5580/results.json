@@ -1,0 +1,18 @@
+{
+  "cursorTransitions": 15,
+  "serial": "emulator-5580",
+  "engineAssertions": 145,
+  "uiScenarios": 41,
+  "privacyStorageAudit": true,
+  "apk": "ZhimoIME-0.7.0-alpha09.apk",
+  "apkSha256": "811eddc3cc8f7ed3abf85ef9e8604f9cffb4b8b8e1d9100fa1871011077d90ca",
+  "androidApi": 35,
+  "ergonomicsScenarios": 9,
+  "touchScenarios": 15,
+  "profileScenarios": 21,
+  "layoutFileAssertions": 25,
+  "clipboardStoreAssertions": 24,
+  "clipboardOverlayInstall": true,
+  "clipboardRestartAssertions": 3,
+  "clipboardScenarios": 14
+}

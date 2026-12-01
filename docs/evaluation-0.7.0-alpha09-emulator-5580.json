@@ -1,0 +1,7748 @@
+{
+  "kind": "original synthetic regression cases; not population accuracy",
+  "baseline": "same input, locked prefix and session context, correction disabled",
+  "cases": 98,
+  "groups": {
+    "full": {
+      "cases": 30,
+      "nativeTop1": 29,
+      "enhancedTop1": 29,
+      "nativeTop5": 30,
+      "enhancedTop5": 30
+    },
+    "abbreviation": {
+      "cases": 6,
+      "nativeTop1": 4,
+      "enhancedTop1": 4,
+      "nativeTop5": 5,
+      "enhancedTop5": 5
+    },
+    "typo": {
+      "cases": 10,
+      "nativeTop1": 0,
+      "enhancedTop1": 8,
+      "nativeTop5": 0,
+      "enhancedTop5": 10
+    },
+    "substitution": {
+      "cases": 7,
+      "nativeTop1": 0,
+      "enhancedTop1": 3,
+      "nativeTop5": 0,
+      "enhancedTop5": 7
+    },
+    "omission": {
+      "cases": 7,
+      "nativeTop1": 1,
+      "enhancedTop1": 2,
+      "nativeTop5": 2,
+      "enhancedTop5": 6
+    },
+    "extra": {
+      "cases": 5,
+      "nativeTop1": 0,
+      "enhancedTop1": 5,
+      "nativeTop5": 0,
+      "enhancedTop5": 5
+    },
+    "sentence-errors": {
+      "cases": 4,
+      "nativeTop1": 0,
+      "enhancedTop1": 4,
+      "nativeTop5": 0,
+      "enhancedTop5": 4
+    },
+    "T9-errors": {
+      "cases": 5,
+      "nativeTop1": 0,
+      "enhancedTop1": 0,
+      "nativeTop5": 0,
+      "enhancedTop5": 4
+    },
+    "T9-error-lock": {
+      "cases": 1,
+      "nativeTop1": 0,
+      "enhancedTop1": 0,
+      "nativeTop5": 0,
+      "enhancedTop5": 1
+    },
+    "boundary": {
+      "cases": 2,
+      "nativeTop1": 2,
+      "enhancedTop1": 2,
+      "nativeTop5": 2,
+      "enhancedTop5": 2
+    },
+    "T9": {
+      "cases": 15,
+      "nativeTop1": 10,
+      "enhancedTop1": 10,
+      "nativeTop5": 15,
+      "enhancedTop5": 15
+    },
+    "T9-lock": {
+      "cases": 3,
+      "nativeTop1": 3,
+      "enhancedTop1": 3,
+      "nativeTop5": 3,
+      "enhancedTop5": 3
+    },
+    "context": {
+      "cases": 3,
+      "nativeTop1": 2,
+      "enhancedTop1": 2,
+      "nativeTop5": 3,
+      "enhancedTop5": 3
+    }
+  },
+  "results": [
+    {
+      "group": "full",
+      "input": "nihao",
+      "prefix": "",
+      "expected": [
+        "你好"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 32.9796,
+      "enhancedMs": 13.9914,
+      "native": [
+        {
+          "text": "你好",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你号",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "泥嚎",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "倪浩",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "倪豪",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "你好",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你号",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你要",
+          "pinyin": "ni'yao",
+          "correction": "niyao",
+          "consumed": 5
+        },
+        {
+          "text": "泥嚎",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你还",
+          "pinyin": "ni'hai",
+          "correction": "nihai",
+          "consumed": 5
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "shijie",
+      "prefix": "",
+      "expected": [
+        "世界"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 27.2476,
+      "enhancedMs": 22.6434,
+      "native": [
+        {
+          "text": "世界",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "时节",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "师姐",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "使节",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "石阶",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "世界",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "时节",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "直接",
+          "pinyin": "zhi'jie",
+          "correction": "zhijie",
+          "consumed": 6
+        },
+        {
+          "text": "师姐",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "世纪",
+          "pinyin": "shi'ji",
+          "correction": "shiji",
+          "consumed": 6
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "zhongguo",
+      "prefix": "",
+      "expected": [
+        "中国"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 24.9498,
+      "enhancedMs": 17.7696,
+      "native": [
+        {
+          "text": "中国",
+          "pinyin": "zhong'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "中过",
+          "pinyin": "zhong'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "种过",
+          "pinyin": "zhong'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "种果",
+          "pinyin": "zhong'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "钟国",
+          "pinyin": "zhong'guo",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "中国",
+          "pinyin": "zhong'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "中过",
+          "pinyin": "zhong'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "众多",
+          "pinyin": "zhong'duo",
+          "correction": "zhongduo",
+          "consumed": 8
+        },
+        {
+          "text": "种过",
+          "pinyin": "zhong'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "中和",
+          "pinyin": "zhong'huo",
+          "correction": "zhonghuo",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "beijing",
+      "prefix": "",
+      "expected": [
+        "北京"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 11.6899,
+      "enhancedMs": 25.1376,
+      "native": [
+        {
+          "text": "北京",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "背景",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北境",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "贝京",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "倍径",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "北京",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "背景",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "毕竟",
+          "pinyin": "bi'jing",
+          "correction": "bijing",
+          "consumed": 7
+        },
+        {
+          "text": "北境",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "未经",
+          "pinyin": "wei'jing",
+          "correction": "weijing",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "shanghai",
+      "prefix": "",
+      "expected": [
+        "上海"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 8.0998,
+      "enhancedMs": 63.6299,
+      "native": [
+        {
+          "text": "上海",
+          "pinyin": "shang'hai",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "伤害",
+          "pinyin": "shang'hai",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "上还",
+          "pinyin": "shang'hai",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "商海",
+          "pinyin": "shang'hai",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "商还",
+          "pinyin": "shang'hai",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "上海",
+          "pinyin": "shang'hai",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "伤害",
+          "pinyin": "shang'hai",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "上百",
+          "pinyin": "shang'bai",
+          "correction": "shangbai",
+          "consumed": 8
+        },
+        {
+          "text": "上还",
+          "pinyin": "shang'hai",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "张海",
+          "pinyin": "zhang'hai",
+          "correction": "zhanghai",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "shenzhen",
+      "prefix": "",
+      "expected": [
+        "深圳"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 27.8648,
+      "enhancedMs": 23.9597,
+      "native": [
+        {
+          "text": "深圳",
+          "pinyin": "shen'zhen",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "神针",
+          "pinyin": "shen'zhen",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "沈振",
+          "pinyin": "shen'zhen",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "沈震",
+          "pinyin": "shen'zhen",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "信真",
+          "pinyin": "shen'zhen",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "深圳",
+          "pinyin": "shen'zhen",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "神针",
+          "pinyin": "shen'zhen",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "深深",
+          "pinyin": "shen'shen",
+          "correction": "shenshen",
+          "consumed": 8
+        },
+        {
+          "text": "沈振",
+          "pinyin": "shen'zhen",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "审慎",
+          "pinyin": "shen'shen",
+          "correction": "shenshen",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "guangzhou",
+      "prefix": "",
+      "expected": [
+        "广州"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 5.6604,
+      "enhancedMs": 17.0533,
+      "native": [
+        {
+          "text": "广州",
+          "pinyin": "guang'zhou",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "光州",
+          "pinyin": "guang'zhou",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "光轴",
+          "pinyin": "guang'zhou",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "广洲",
+          "pinyin": "guang'zhou",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "光周",
+          "pinyin": "guang'zhou",
+          "correction": "",
+          "consumed": 9
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "广州",
+          "pinyin": "guang'zhou",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "光州",
+          "pinyin": "guang'zhou",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "广受",
+          "pinyin": "guang'shou",
+          "correction": "guangshou",
+          "consumed": 9
+        },
+        {
+          "text": "光轴",
+          "pinyin": "guang'zhou",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "黄州",
+          "pinyin": "huang'zhou",
+          "correction": "huangzhou",
+          "consumed": 9
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "shurufa",
+      "prefix": "",
+      "expected": [
+        "输入法"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 28.5938,
+      "enhancedMs": 45.4603,
+      "native": [
+        {
+          "text": "输入法",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入发",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入罚",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入阀",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入伐",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "输入法",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入发",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入他",
+          "pinyin": "shu'ru'ta",
+          "correction": "shuruta",
+          "consumed": 7
+        },
+        {
+          "text": "输入罚",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "收入法",
+          "pinyin": "shou'ru'fa",
+          "correction": "shourufa",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "jisuanji",
+      "prefix": "",
+      "expected": [
+        "计算机"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 27.4148,
+      "enhancedMs": 15.8778,
+      "native": [
+        {
+          "text": "计算机",
+          "pinyin": "ji'suan'ji",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "计算及",
+          "pinyin": "ji'suan'ji",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "己酸及",
+          "pinyin": "ji'suan'ji",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "及酸及",
+          "pinyin": "ji'suan'ji",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "及算及",
+          "pinyin": "ji'suan'ji",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "计算机",
+          "pinyin": "ji'suan'ji",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "计算及",
+          "pinyin": "ji'suan'ji",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "计算的",
+          "pinyin": "ji'suan'di",
+          "correction": "jisuandi",
+          "consumed": 8
+        },
+        {
+          "text": "己酸及",
+          "pinyin": "ji'suan'ji",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "及酸及",
+          "pinyin": "ji'suan'ji",
+          "correction": "",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "rengongzhineng",
+      "prefix": "",
+      "expected": [
+        "人工智能"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 31.1238,
+      "enhancedMs": 42.7631,
+      "native": [
+        {
+          "text": "人工智能",
+          "pinyin": "ren'gong'zhi'neng",
+          "correction": "",
+          "consumed": 14
+        },
+        {
+          "text": "人工只能",
+          "pinyin": "ren'gong'zhi'neng",
+          "correction": "",
+          "consumed": 14
+        },
+        {
+          "text": "人工职能",
+          "pinyin": "ren'gong'zhi'neng",
+          "correction": "",
+          "consumed": 14
+        },
+        {
+          "text": "人工之能",
+          "pinyin": "ren'gong'zhi'neng",
+          "correction": "",
+          "consumed": 14
+        },
+        {
+          "text": "人红只能",
+          "pinyin": "ren'gong'zhi'neng",
+          "correction": "",
+          "consumed": 14
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "人工智能",
+          "pinyin": "ren'gong'zhi'neng",
+          "correction": "",
+          "consumed": 14
+        },
+        {
+          "text": "人工只能",
+          "pinyin": "ren'gong'zhi'neng",
+          "correction": "",
+          "consumed": 14
+        },
+        {
+          "text": "认同只能",
+          "pinyin": "ren'tong'zhi'neng",
+          "correction": "rentongzhineng",
+          "consumed": 14
+        },
+        {
+          "text": "人工职能",
+          "pinyin": "ren'gong'zhi'neng",
+          "correction": "",
+          "consumed": 14
+        },
+        {
+          "text": "认同智能",
+          "pinyin": "ren'tong'zhi'neng",
+          "correction": "rentongzhineng",
+          "consumed": 14
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "kaiyuan",
+      "prefix": "",
+      "expected": [
+        "开源"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 9.1553,
+      "enhancedMs": 12.8972,
+      "native": [
+        {
+          "text": "开源",
+          "pinyin": "kai'yuan",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "开园",
+          "pinyin": "kai'yuan",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "开元",
+          "pinyin": "kai'yuan",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "开远",
+          "pinyin": "kai'yuan",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "开原",
+          "pinyin": "kai'yuan",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "开源",
+          "pinyin": "kai'yuan",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "开园",
+          "pinyin": "kai'yuan",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "来源",
+          "pinyin": "lai'yuan",
+          "correction": "laiyuan",
+          "consumed": 7
+        },
+        {
+          "text": "开元",
+          "pinyin": "kai'yuan",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "开关",
+          "pinyin": "kai'guan",
+          "correction": "kaiguan",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "yinsi",
+      "prefix": "",
+      "expected": [
+        "隐私"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 3.8091,
+      "enhancedMs": 66.6946,
+      "native": [
+        {
+          "text": "隐私",
+          "pinyin": "yin'si",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "因私",
+          "pinyin": "yin'si",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "银丝",
+          "pinyin": "yin'si",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "银四",
+          "pinyin": "yin'si",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "因斯",
+          "pinyin": "yin'si",
+          "correction": "",
+          "consumed": 5
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "隐私",
+          "pinyin": "yin'si",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "因私",
+          "pinyin": "yin'si",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "因素",
+          "pinyin": "yin'su",
+          "correction": "yinsu",
+          "consumed": 5
+        },
+        {
+          "text": "银丝",
+          "pinyin": "yin'si",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "因此",
+          "pinyin": "yin'ci",
+          "correction": "yinci",
+          "consumed": 5
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "jiyi",
+      "prefix": "",
+      "expected": [
+        "记忆"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 18.362,
+      "enhancedMs": 18.229,
+      "native": [
+        {
+          "text": "记忆",
+          "pinyin": "ji'yi",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "技艺",
+          "pinyin": "ji'yi",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "极易",
+          "pinyin": "ji'yi",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "机翼",
+          "pinyin": "ji'yi",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "即以",
+          "pinyin": "ji'yi",
+          "correction": "",
+          "consumed": 4
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "记忆",
+          "pinyin": "ji'yi",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "技艺",
+          "pinyin": "ji'yi",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "集体",
+          "pinyin": "ji'ti",
+          "correction": "jiti",
+          "consumed": 4
+        },
+        {
+          "text": "极易",
+          "pinyin": "ji'yi",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "基于",
+          "pinyin": "ji'yu",
+          "correction": "jiyu",
+          "consumed": 4
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "xiexie",
+      "prefix": "",
+      "expected": [
+        "谢谢"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 32.0931,
+      "enhancedMs": 39.5344,
+      "native": [
+        {
+          "text": "谢谢",
+          "pinyin": "xie'xie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "蟹蟹",
+          "pinyin": "xie'xie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "歇歇",
+          "pinyin": "xie'xie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "写写",
+          "pinyin": "xie'xie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "解解",
+          "pinyin": "xie'xie",
+          "correction": "",
+          "consumed": 6
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "谢谢",
+          "pinyin": "xie'xie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "蟹蟹",
+          "pinyin": "xie'xie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "写下",
+          "pinyin": "xie'xia",
+          "correction": "xiexia",
+          "consumed": 6
+        },
+        {
+          "text": "歇歇",
+          "pinyin": "xie'xie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "谢谢啊",
+          "pinyin": "xie'xie'a",
+          "correction": "xiexiea",
+          "consumed": 6
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "zaijian",
+      "prefix": "",
+      "expected": [
+        "再见"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 8.9488,
+      "enhancedMs": 23.7008,
+      "native": [
+        {
+          "text": "再见",
+          "pinyin": "zai'jian",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "在建",
+          "pinyin": "zai'jian",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "再减",
+          "pinyin": "zai'jian",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "再建",
+          "pinyin": "zai'jian",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "再剪",
+          "pinyin": "zai'jian",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "再见",
+          "pinyin": "zai'jian",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "在建",
+          "pinyin": "zai'jian",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "之间",
+          "pinyin": "zhi'jian",
+          "correction": "zhijian",
+          "consumed": 7
+        },
+        {
+          "text": "再减",
+          "pinyin": "zai'jian",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "在家",
+          "pinyin": "zai'jia",
+          "correction": "zaijia",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "xingqiliu",
+      "prefix": "",
+      "expected": [
+        "星期六"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 17.3195,
+      "enhancedMs": 28.7082,
+      "native": [
+        {
+          "text": "星期六",
+          "pinyin": "xing'qi'liu",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "星期刘",
+          "pinyin": "xing'qi'liu",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "型气流",
+          "pinyin": "xing'qi'liu",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "兴起六",
+          "pinyin": "xing'qi'liu",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "兴起刘",
+          "pinyin": "xing'qi'liu",
+          "correction": "",
+          "consumed": 9
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "星期六",
+          "pinyin": "xing'qi'liu",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "星期刘",
+          "pinyin": "xing'qi'liu",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "型气流",
+          "pinyin": "xing'qi'liu",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "兴起六",
+          "pinyin": "xing'qi'liu",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "兴起刘",
+          "pinyin": "xing'qi'liu",
+          "correction": "",
+          "consumed": 9
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "mingtianjian",
+      "prefix": "",
+      "expected": [
+        "明天见"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 76.9162,
+      "enhancedMs": 43.0689,
+      "native": [
+        {
+          "text": "明天见",
+          "pinyin": "ming'tian'jian",
+          "correction": "",
+          "consumed": 12
+        },
+        {
+          "text": "明天建",
+          "pinyin": "ming'tian'jian",
+          "correction": "",
+          "consumed": 12
+        },
+        {
+          "text": "明田健",
+          "pinyin": "ming'tian'jian",
+          "correction": "",
+          "consumed": 12
+        },
+        {
+          "text": "名田健",
+          "pinyin": "ming'tian'jian",
+          "correction": "",
+          "consumed": 12
+        },
+        {
+          "text": "命田健",
+          "pinyin": "ming'tian'jian",
+          "correction": "",
+          "consumed": 12
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "明天见",
+          "pinyin": "ming'tian'jian",
+          "correction": "",
+          "consumed": 12
+        },
+        {
+          "text": "明天建",
+          "pinyin": "ming'tian'jian",
+          "correction": "",
+          "consumed": 12
+        },
+        {
+          "text": "明天年",
+          "pinyin": "ming'tian'nian",
+          "correction": "mingtiannian",
+          "consumed": 12
+        },
+        {
+          "text": "明田健",
+          "pinyin": "ming'tian'jian",
+          "correction": "",
+          "consumed": 12
+        },
+        {
+          "text": "名田健",
+          "pinyin": "ming'tian'jian",
+          "correction": "",
+          "consumed": 12
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "zaoshanghao",
+      "prefix": "",
+      "expected": [
+        "早上好"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 13.4723,
+      "enhancedMs": 28.9009,
+      "native": [
+        {
+          "text": "早上好",
+          "pinyin": "zao'shang'hao",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "早上号",
+          "pinyin": "zao'shang'hao",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "早上浩",
+          "pinyin": "zao'shang'hao",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "早上豪",
+          "pinyin": "zao'shang'hao",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "早上郝",
+          "pinyin": "zao'shang'hao",
+          "correction": "",
+          "consumed": 11
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "早上好",
+          "pinyin": "zao'shang'hao",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "早上号",
+          "pinyin": "zao'shang'hao",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "在上海",
+          "pinyin": "zai'shang'hai",
+          "correction": "zaishanghai",
+          "consumed": 11
+        },
+        {
+          "text": "早上浩",
+          "pinyin": "zao'shang'hao",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "早上好哦",
+          "pinyin": "zao'shang'hao'o",
+          "correction": "zaoshanghaoo",
+          "consumed": 11
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "wozhidaole",
+      "prefix": "",
+      "expected": [
+        "我知道了"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 10.1548,
+      "enhancedMs": 7.3868,
+      "native": [
+        {
+          "text": "我知道了",
+          "pinyin": "wo'zhi'dao'le",
+          "correction": "",
+          "consumed": 10
+        },
+        {
+          "text": "我知道乐",
+          "pinyin": "wo'zhi'dao'le",
+          "correction": "",
+          "consumed": 10
+        },
+        {
+          "text": "我指导了",
+          "pinyin": "wo'zhi'dao'le",
+          "correction": "",
+          "consumed": 10
+        },
+        {
+          "text": "我直到了",
+          "pinyin": "wo'zhi'dao'le",
+          "correction": "",
+          "consumed": 10
+        },
+        {
+          "text": "我指导勒",
+          "pinyin": "wo'zhi'dao'le",
+          "correction": "",
+          "consumed": 10
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "我知道了",
+          "pinyin": "wo'zhi'dao'le",
+          "correction": "",
+          "consumed": 10
+        },
+        {
+          "text": "我知道乐",
+          "pinyin": "wo'zhi'dao'le",
+          "correction": "",
+          "consumed": 10
+        },
+        {
+          "text": "我只带了",
+          "pinyin": "wo'zhi'dai'le",
+          "correction": "wozhidaile",
+          "consumed": 10
+        },
+        {
+          "text": "我指导了",
+          "pinyin": "wo'zhi'dao'le",
+          "correction": "",
+          "consumed": 10
+        },
+        {
+          "text": "我知道的",
+          "pinyin": "wo'zhi'dao'de",
+          "correction": "wozhidaode",
+          "consumed": 10
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "meiwenti",
+      "prefix": "",
+      "expected": [
+        "没问题"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 4.8457,
+      "enhancedMs": 4.5485,
+      "native": [
+        {
+          "text": "没问题",
+          "pinyin": "mei'wen'ti",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "美问题",
+          "pinyin": "mei'wen'ti",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "煤问题",
+          "pinyin": "mei'wen'ti",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "每问题",
+          "pinyin": "mei'wen'ti",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "枚问题",
+          "pinyin": "mei'wen'ti",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "没问题",
+          "pinyin": "mei'wen'ti",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "美问题",
+          "pinyin": "mei'wen'ti",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "为问题",
+          "pinyin": "wei'wen'ti",
+          "correction": "weiwenti",
+          "consumed": 8
+        },
+        {
+          "text": "煤问题",
+          "pinyin": "mei'wen'ti",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "每问题",
+          "pinyin": "mei'wen'ti",
+          "correction": "",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "wozaibeijinggongzuo",
+      "prefix": "",
+      "expected": [
+        "我在北京工作"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 10.5331,
+      "enhancedMs": 8.4373,
+      "native": [
+        {
+          "text": "我在北京工作",
+          "pinyin": "wo'zai'bei'jing'gong'zuo",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "我在背景工作",
+          "pinyin": "wo'zai'bei'jing'gong'zuo",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "我在北京红做",
+          "pinyin": "wo'zai'bei'jing'gong'zuo",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "我在北京共做",
+          "pinyin": "wo'zai'bei'jing'gong'zuo",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "我在北京公撮",
+          "pinyin": "wo'zai'bei'jing'gong'zuo",
+          "correction": "",
+          "consumed": 19
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "我在北京工作",
+          "pinyin": "wo'zai'bei'jing'gong'zuo",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "我在背景工作",
+          "pinyin": "wo'zai'bei'jing'gong'zuo",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "我在北京红做",
+          "pinyin": "wo'zai'bei'jing'gong'zuo",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "我在北京共做",
+          "pinyin": "wo'zai'bei'jing'gong'zuo",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "我在北京公撮",
+          "pinyin": "wo'zai'bei'jing'gong'zuo",
+          "correction": "",
+          "consumed": 19
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "xianzaiyoukongma",
+      "prefix": "",
+      "expected": [
+        "现在有空吗"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 8.6273,
+      "enhancedMs": 6.831,
+      "native": [
+        {
+          "text": "现在有空吗",
+          "pinyin": "xian'zai'you'kong'ma",
+          "correction": "",
+          "consumed": 16
+        },
+        {
+          "text": "现在有空嘛",
+          "pinyin": "xian'zai'you'kong'ma",
+          "correction": "",
+          "consumed": 16
+        },
+        {
+          "text": "现在有空么",
+          "pinyin": "xian'zai'you'kong'ma",
+          "correction": "",
+          "consumed": 16
+        },
+        {
+          "text": "现在有空马",
+          "pinyin": "xian'zai'you'kong'ma",
+          "correction": "",
+          "consumed": 16
+        },
+        {
+          "text": "现在有空码",
+          "pinyin": "xian'zai'you'kong'ma",
+          "correction": "",
+          "consumed": 16
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "现在有空吗",
+          "pinyin": "xian'zai'you'kong'ma",
+          "correction": "",
+          "consumed": 16
+        },
+        {
+          "text": "现在有空嘛",
+          "pinyin": "xian'zai'you'kong'ma",
+          "correction": "",
+          "consumed": 16
+        },
+        {
+          "text": "现在有用吗",
+          "pinyin": "xian'zai'you'yong'ma",
+          "correction": "xianzaiyouyongma",
+          "consumed": 16
+        },
+        {
+          "text": "现在有空么",
+          "pinyin": "xian'zai'you'kong'ma",
+          "correction": "",
+          "consumed": 16
+        },
+        {
+          "text": "现在有空啊",
+          "pinyin": "xian'zai'you'kong'a",
+          "correction": "xianzaiyoukonga",
+          "consumed": 16
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "woxiangheshui",
+      "prefix": "",
+      "expected": [
+        "我想喝水"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 12.5358,
+      "enhancedMs": 11.7066,
+      "native": [
+        {
+          "text": "我想喝水",
+          "pinyin": "wo'xiang'he'shui",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "我想河水",
+          "pinyin": "wo'xiang'he'shui",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "我想和水",
+          "pinyin": "wo'xiang'he'shui",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "我像河水",
+          "pinyin": "wo'xiang'he'shui",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "我向河水",
+          "pinyin": "wo'xiang'he'shui",
+          "correction": "",
+          "consumed": 13
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "我想喝水",
+          "pinyin": "wo'xiang'he'shui",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "我想河水",
+          "pinyin": "wo'xiang'he'shui",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "我想核实",
+          "pinyin": "wo'xiang'he'shi",
+          "correction": "woxiangheshi",
+          "consumed": 13
+        },
+        {
+          "text": "我想和水",
+          "pinyin": "wo'xiang'he'shui",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "我想何时",
+          "pinyin": "wo'xiang'he'shi",
+          "correction": "woxiangheshi",
+          "consumed": 13
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "qingdengyixia",
+      "prefix": "",
+      "expected": [
+        "请等一下"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 8.1497,
+      "enhancedMs": 6.8173,
+      "native": [
+        {
+          "text": "请等一下",
+          "pinyin": "qing'deng'yi'xia",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "清等一下",
+          "pinyin": "qing'deng'yi'xia",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "亲等一下",
+          "pinyin": "qing'deng'yi'xia",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "轻等一下",
+          "pinyin": "qing'deng'yi'xia",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "青灯一下",
+          "pinyin": "qing'deng'yi'xia",
+          "correction": "",
+          "consumed": 13
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "请等一下",
+          "pinyin": "qing'deng'yi'xia",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "清等一下",
+          "pinyin": "qing'deng'yi'xia",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "请问一下",
+          "pinyin": "qing'wen'yi'xia",
+          "correction": "qingwenyixia",
+          "consumed": 13
+        },
+        {
+          "text": "亲等一下",
+          "pinyin": "qing'deng'yi'xia",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "清风一下",
+          "pinyin": "qing'feng'yi'xia",
+          "correction": "qingfengyixia",
+          "consumed": 13
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "jintiantianqihenhao",
+      "prefix": "",
+      "expected": [
+        "今天天气很好"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 7.9994,
+      "enhancedMs": 9.0487,
+      "native": [
+        {
+          "text": "今天天气很好",
+          "pinyin": "jin'tian'tian'qi'hen'hao",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "金田天气很好",
+          "pinyin": "jin'tian'tian'qi'hen'hao",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "锦添天气很好",
+          "pinyin": "jin'tian'tian'qi'hen'hao",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "津田天气很好",
+          "pinyin": "jin'tian'tian'qi'hen'hao",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "锦田天气很好",
+          "pinyin": "jin'tian'tian'qi'hen'hao",
+          "correction": "",
+          "consumed": 19
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "今天天气很好",
+          "pinyin": "jin'tian'tian'qi'hen'hao",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "金田天气很好",
+          "pinyin": "jin'tian'tian'qi'hen'hao",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "今天天气真好",
+          "pinyin": "jin'tian'tian'qi'zhen'hao",
+          "correction": "jintiantianqizhenhao",
+          "consumed": 19
+        },
+        {
+          "text": "锦添天气很好",
+          "pinyin": "jin'tian'tian'qi'hen'hao",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "今天天气很好啊",
+          "pinyin": "jin'tian'tian'qi'hen'hao'a",
+          "correction": "jintiantianqihenhaoa",
+          "consumed": 19
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "woyijingdaole",
+      "prefix": "",
+      "expected": [
+        "我已经到了"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 8.0103,
+      "enhancedMs": 9.9733,
+      "native": [
+        {
+          "text": "我已经到了",
+          "pinyin": "wo'yi'jing'dao'le",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "我已经倒了",
+          "pinyin": "wo'yi'jing'dao'le",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "喔已经到了",
+          "pinyin": "wo'yi'jing'dao'le",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "窝已经到了",
+          "pinyin": "wo'yi'jing'dao'le",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "卧已经到了",
+          "pinyin": "wo'yi'jing'dao'le",
+          "correction": "",
+          "consumed": 13
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "我已经到了",
+          "pinyin": "wo'yi'jing'dao'le",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "我已经倒了",
+          "pinyin": "wo'yi'jing'dao'le",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "我已经老了",
+          "pinyin": "wo'yi'jing'lao'le",
+          "correction": "woyijinglaole",
+          "consumed": 13
+        },
+        {
+          "text": "喔已经到了",
+          "pinyin": "wo'yi'jing'dao'le",
+          "correction": "",
+          "consumed": 13
+        },
+        {
+          "text": "窝已经到了",
+          "pinyin": "wo'yi'jing'dao'le",
+          "correction": "",
+          "consumed": 13
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "qingfageiwo",
+      "prefix": "",
+      "expected": [
+        "请发给我"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 3.9474,
+      "enhancedMs": 6.6815,
+      "native": [
+        {
+          "text": "请发给我",
+          "pinyin": "qing'fa'gei'wo",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "清发给我",
+          "pinyin": "qing'fa'gei'wo",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "亲发给我",
+          "pinyin": "qing'fa'gei'wo",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "轻发给我",
+          "pinyin": "qing'fa'gei'wo",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "青发给我",
+          "pinyin": "qing'fa'gei'wo",
+          "correction": "",
+          "consumed": 11
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "请发给我",
+          "pinyin": "qing'fa'gei'wo",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "清发给我",
+          "pinyin": "qing'fa'gei'wo",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "亲发给我",
+          "pinyin": "qing'fa'gei'wo",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "轻发给我",
+          "pinyin": "qing'fa'gei'wo",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "青发给我",
+          "pinyin": "qing'fa'gei'wo",
+          "correction": "",
+          "consumed": 11
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "xiawujian",
+      "prefix": "",
+      "expected": [
+        "下午见"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 6.5543,
+      "enhancedMs": 6.7166,
+      "native": [
+        {
+          "text": "下午见",
+          "pinyin": "xia'wu'jian",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "下午间",
+          "pinyin": "xia'wu'jian",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "下午减",
+          "pinyin": "xia'wu'jian",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "下午建",
+          "pinyin": "xia'wu'jian",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "下午检",
+          "pinyin": "xia'wu'jian",
+          "correction": "",
+          "consumed": 9
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "下午见",
+          "pinyin": "xia'wu'jian",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "下午间",
+          "pinyin": "xia'wu'jian",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "小物件",
+          "pinyin": "xiao'wu'jian",
+          "correction": "xiaowujian",
+          "consumed": 9
+        },
+        {
+          "text": "下午减",
+          "pinyin": "xia'wu'jian",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "下午年",
+          "pinyin": "xia'wu'nian",
+          "correction": "xiawunian",
+          "consumed": 9
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "yihuilianxi",
+      "prefix": "",
+      "expected": [
+        "一会联系"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": true,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 9.6237,
+      "enhancedMs": 13.0861,
+      "native": [
+        {
+          "text": "一会练习",
+          "pinyin": "yi'hui'lian'xi",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "一回练习",
+          "pinyin": "yi'hui'lian'xi",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "一会联系",
+          "pinyin": "yi'hui'lian'xi",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "议会联系",
+          "pinyin": "yi'hui'lian'xi",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "议会练习",
+          "pinyin": "yi'hui'lian'xi",
+          "correction": "",
+          "consumed": 11
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "一会练习",
+          "pinyin": "yi'hui'lian'xi",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "一回练习",
+          "pinyin": "yi'hui'lian'xi",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "议会连续",
+          "pinyin": "yi'hui'lian'xu",
+          "correction": "yihuilianxu",
+          "consumed": 11
+        },
+        {
+          "text": "一会联系",
+          "pinyin": "yi'hui'lian'xi",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "议会联系",
+          "pinyin": "yi'hui'lian'xi",
+          "correction": "",
+          "consumed": 11
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "input": "zhuyianquan",
+      "prefix": "",
+      "expected": [
+        "注意安全"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 6.5288,
+      "enhancedMs": 5.7836,
+      "native": [
+        {
+          "text": "注意安全",
+          "pinyin": "zhu'yi'an'quan",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "主义安全",
+          "pinyin": "zhu'yi'an'quan",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "逐一安全",
+          "pinyin": "zhu'yi'an'quan",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "主意安全",
+          "pinyin": "zhu'yi'an'quan",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "助益安全",
+          "pinyin": "zhu'yi'an'quan",
+          "correction": "",
+          "consumed": 11
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "注意安全",
+          "pinyin": "zhu'yi'an'quan",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "主义安全",
+          "pinyin": "zhu'yi'an'quan",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "主题安全",
+          "pinyin": "zhu'ti'an'quan",
+          "correction": "zhutianquan",
+          "consumed": 11
+        },
+        {
+          "text": "逐一安全",
+          "pinyin": "zhu'yi'an'quan",
+          "correction": "",
+          "consumed": 11
+        },
+        {
+          "text": "主体安全",
+          "pinyin": "zhu'ti'an'quan",
+          "correction": "zhutianquan",
+          "consumed": 11
+        }
+      ]
+    },
+    {
+      "group": "abbreviation",
+      "input": "nh",
+      "prefix": "",
+      "expected": [
+        "你好"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": true,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 2.4803,
+      "enhancedMs": 4.2474,
+      "native": [
+        {
+          "text": "女孩",
+          "pinyin": "n'h",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "男孩",
+          "pinyin": "n'h",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "你好",
+          "pinyin": "n'h",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "南海",
+          "pinyin": "n'h",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "农户",
+          "pinyin": "n'h",
+          "correction": "",
+          "consumed": 2
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "女孩",
+          "pinyin": "n'h",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "男孩",
+          "pinyin": "n'h",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "你好",
+          "pinyin": "n'h",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "南海",
+          "pinyin": "n'h",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "农户",
+          "pinyin": "n'h",
+          "correction": "",
+          "consumed": 2
+        }
+      ]
+    },
+    {
+      "group": "abbreviation",
+      "input": "bj",
+      "prefix": "",
+      "expected": [
+        "北京",
+        "背景"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 3.064,
+      "enhancedMs": 4.3736,
+      "native": [
+        {
+          "text": "北京",
+          "pinyin": "b'j",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "编辑",
+          "pinyin": "b'j",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "布局",
+          "pinyin": "b'j",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "比较",
+          "pinyin": "b'j",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "不仅",
+          "pinyin": "b'j",
+          "correction": "",
+          "consumed": 2
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "北京",
+          "pinyin": "b'j",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "编辑",
+          "pinyin": "b'j",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "布局",
+          "pinyin": "b'j",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "比较",
+          "pinyin": "b'j",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "不仅",
+          "pinyin": "b'j",
+          "correction": "",
+          "consumed": 2
+        }
+      ]
+    },
+    {
+      "group": "abbreviation",
+      "input": "rgzn",
+      "prefix": "",
+      "expected": [
+        "人工智能"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 7.1385,
+      "enhancedMs": 8.7018,
+      "native": [
+        {
+          "text": "人工智能",
+          "pinyin": "r'g'z'n",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "如果真能",
+          "pinyin": "r'g'z'n",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "如果只能",
+          "pinyin": "r'g'z'n",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "如果智能",
+          "pinyin": "r'g'z'n",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "若干智能",
+          "pinyin": "r'g'z'n",
+          "correction": "",
+          "consumed": 4
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "人工智能",
+          "pinyin": "r'g'z'n",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "如果真能",
+          "pinyin": "r'g'z'n",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "如果只能",
+          "pinyin": "r'g'z'n",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "如果智能",
+          "pinyin": "r'g'z'n",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "若干智能",
+          "pinyin": "r'g'z'n",
+          "correction": "",
+          "consumed": 4
+        }
+      ]
+    },
+    {
+      "group": "abbreviation",
+      "input": "sr",
+      "prefix": "",
+      "expected": [
+        "输入"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": false,
+      "enhancedTop5": false,
+      "nativeMs": 2.7817,
+      "enhancedMs": 2.5943,
+      "native": [
+        {
+          "text": "虽然",
+          "pinyin": "s'r",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "收入",
+          "pinyin": "s'r",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "深入",
+          "pinyin": "s'r",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "生日",
+          "pinyin": "s'r",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "三人",
+          "pinyin": "s'r",
+          "correction": "",
+          "consumed": 2
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "虽然",
+          "pinyin": "s'r",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "收入",
+          "pinyin": "s'r",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "深入",
+          "pinyin": "s'r",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "生日",
+          "pinyin": "s'r",
+          "correction": "",
+          "consumed": 2
+        },
+        {
+          "text": "三人",
+          "pinyin": "s'r",
+          "correction": "",
+          "consumed": 2
+        }
+      ]
+    },
+    {
+      "group": "abbreviation",
+      "input": "zgr",
+      "prefix": "",
+      "expected": [
+        "中国人"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 4.8221,
+      "enhancedMs": 4.4605,
+      "native": [
+        {
+          "text": "中国人",
+          "pinyin": "z'g'r",
+          "correction": "",
+          "consumed": 3
+        },
+        {
+          "text": "这个人",
+          "pinyin": "z'g'r",
+          "correction": "",
+          "consumed": 3
+        },
+        {
+          "text": "整个人",
+          "pinyin": "z'g'r",
+          "correction": "",
+          "consumed": 3
+        },
+        {
+          "text": "张国荣",
+          "pinyin": "z'g'r",
+          "correction": "",
+          "consumed": 3
+        },
+        {
+          "text": "撰稿人",
+          "pinyin": "z'g'r",
+          "correction": "",
+          "consumed": 3
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "中国人",
+          "pinyin": "z'g'r",
+          "correction": "",
+          "consumed": 3
+        },
+        {
+          "text": "这个人",
+          "pinyin": "z'g'r",
+          "correction": "",
+          "consumed": 3
+        },
+        {
+          "text": "整个人",
+          "pinyin": "z'g'r",
+          "correction": "",
+          "consumed": 3
+        },
+        {
+          "text": "张国荣",
+          "pinyin": "z'g'r",
+          "correction": "",
+          "consumed": 3
+        },
+        {
+          "text": "撰稿人",
+          "pinyin": "z'g'r",
+          "correction": "",
+          "consumed": 3
+        }
+      ]
+    },
+    {
+      "group": "abbreviation",
+      "input": "mwt",
+      "prefix": "",
+      "expected": [
+        "没问题"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 4.3772,
+      "enhancedMs": 4.0619,
+      "native": [
+        {
+          "text": "没问题",
+          "pinyin": "m'w't",
+          "correction": "",
+          "consumed": 3
+        },
+        {
+          "text": "茅威涛",
+          "pinyin": "m'w't",
+          "correction": "",
+          "consumed": 3
+        },
+        {
+          "text": "马文婷",
+          "pinyin": "m'w't",
+          "correction": "",
+          "consumed": 3
+        },
+        {
+          "text": "名为婷",
+          "pinyin": "m'w't",
+          "correction": "",
+          "consumed": 3
+        },
+        {
+          "text": "无文韬",
+          "pinyin": "m'w't",
+          "correction": "",
+          "consumed": 3
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "没问题",
+          "pinyin": "m'w't",
+          "correction": "",
+          "consumed": 3
+        },
+        {
+          "text": "茅威涛",
+          "pinyin": "m'w't",
+          "correction": "",
+          "consumed": 3
+        },
+        {
+          "text": "马文婷",
+          "pinyin": "m'w't",
+          "correction": "",
+          "consumed": 3
+        },
+        {
+          "text": "名为婷",
+          "pinyin": "m'w't",
+          "correction": "",
+          "consumed": 3
+        },
+        {
+          "text": "无文韬",
+          "pinyin": "m'w't",
+          "correction": "",
+          "consumed": 3
+        }
+      ]
+    },
+    {
+      "group": "typo",
+      "input": "nihoa",
+      "prefix": "",
+      "expected": [
+        "你好"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 4.1916,
+      "enhancedMs": 4.4451,
+      "native": [
+        {
+          "text": "年后啊",
+          "pinyin": "ni'ho'a",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "年后阿",
+          "pinyin": "ni'ho'a",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "霓虹啊",
+          "pinyin": "ni'ho'a",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你后啊",
+          "pinyin": "ni'ho'a",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你厚爱",
+          "pinyin": "ni'ho'a",
+          "correction": "",
+          "consumed": 5
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "你好",
+          "pinyin": "ni'hao",
+          "correction": "nihao",
+          "consumed": 5
+        },
+        {
+          "text": "你号",
+          "pinyin": "ni'hao",
+          "correction": "nihao",
+          "consumed": 5
+        },
+        {
+          "text": "你好啊",
+          "pinyin": "ni'hao'a",
+          "correction": "nihaoa",
+          "consumed": 5
+        },
+        {
+          "text": "倪浩",
+          "pinyin": "ni'hao",
+          "correction": "nihao",
+          "consumed": 5
+        },
+        {
+          "text": "年后啊",
+          "pinyin": "ni'ho'a",
+          "correction": "",
+          "consumed": 5
+        }
+      ]
+    },
+    {
+      "group": "typo",
+      "input": "shenem",
+      "prefix": "",
+      "expected": [
+        "什么"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 4.5029,
+      "enhancedMs": 4.2398,
+      "native": [
+        {
+          "text": "舍那末",
+          "pinyin": "she'ne'm",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "神恶魔",
+          "pinyin": "shen'e'm",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "舍那摩",
+          "pinyin": "she'ne'm",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "信恶魔",
+          "pinyin": "shen'e'm",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "舍那木",
+          "pinyin": "she'ne'm",
+          "correction": "",
+          "consumed": 6
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "什么",
+          "pinyin": "shen'me",
+          "correction": "shenme",
+          "consumed": 6
+        },
+        {
+          "text": "甚么",
+          "pinyin": "shen'me",
+          "correction": "shenme",
+          "consumed": 6
+        },
+        {
+          "text": "舍那",
+          "pinyin": "she'ne",
+          "correction": "shene",
+          "consumed": 6
+        },
+        {
+          "text": "社内",
+          "pinyin": "she'nei",
+          "correction": "shenei",
+          "consumed": 6
+        },
+        {
+          "text": "舍那末",
+          "pinyin": "she'ne'm",
+          "correction": "",
+          "consumed": 6
+        }
+      ]
+    },
+    {
+      "group": "typo",
+      "input": "zohngguo",
+      "prefix": "",
+      "expected": [
+        "中国"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 3.8031,
+      "enhancedMs": 3.9144,
+      "native": [
+        {
+          "text": "从好难过过",
+          "pinyin": "zo'h'n'g'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "从很难过过",
+          "pinyin": "zo'h'n'g'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "从还能够过",
+          "pinyin": "zo'h'n'g'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "总还能够过",
+          "pinyin": "zo'h'n'g'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "从还能够国",
+          "pinyin": "zo'h'n'g'guo",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "中国",
+          "pinyin": "zhong'guo",
+          "correction": "zhongguo",
+          "consumed": 8
+        },
+        {
+          "text": "中过",
+          "pinyin": "zhong'guo",
+          "correction": "zhongguo",
+          "consumed": 8
+        },
+        {
+          "text": "种过",
+          "pinyin": "zhong'guo",
+          "correction": "zhongguo",
+          "consumed": 8
+        },
+        {
+          "text": "种果",
+          "pinyin": "zhong'guo",
+          "correction": "zhongguo",
+          "consumed": 8
+        },
+        {
+          "text": "从好难过过",
+          "pinyin": "zo'h'n'g'guo",
+          "correction": "",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "typo",
+      "input": "beijign",
+      "prefix": "",
+      "expected": [
+        "北京"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 5.1263,
+      "enhancedMs": 5.0882,
+      "native": [
+        {
+          "text": "北极功能",
+          "pinyin": "bei'ji'g'n",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北极国内",
+          "pinyin": "bei'ji'g'n",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "背记功能",
+          "pinyin": "bei'ji'g'n",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "被其功能",
+          "pinyin": "bei'ji'g'n",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "背记国内",
+          "pinyin": "bei'ji'g'n",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "北京",
+          "pinyin": "bei'jing",
+          "correction": "beijing",
+          "consumed": 7
+        },
+        {
+          "text": "背景",
+          "pinyin": "bei'jing",
+          "correction": "beijing",
+          "consumed": 7
+        },
+        {
+          "text": "贝京",
+          "pinyin": "bei'jing",
+          "correction": "beijing",
+          "consumed": 7
+        },
+        {
+          "text": "北境",
+          "pinyin": "bei'jing",
+          "correction": "beijing",
+          "consumed": 7
+        },
+        {
+          "text": "北极功能",
+          "pinyin": "bei'ji'g'n",
+          "correction": "",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "typo",
+      "input": "shangahi",
+      "prefix": "",
+      "expected": [
+        "上海"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 3.1778,
+      "enhancedMs": 3.5178,
+      "native": [
+        {
+          "text": "上啊hi",
+          "pinyin": "shang'a'hi",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "汤啊hi",
+          "pinyin": "shang'a'hi",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "伤啊hi",
+          "pinyin": "shang'a'hi",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "上阿hi",
+          "pinyin": "shang'a'hi",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "商啊hi",
+          "pinyin": "shang'a'hi",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "上海",
+          "pinyin": "shang'hai",
+          "correction": "shanghai",
+          "consumed": 8
+        },
+        {
+          "text": "上市",
+          "pinyin": "shang'shi",
+          "correction": "shangshi",
+          "consumed": 8
+        },
+        {
+          "text": "伤害",
+          "pinyin": "shang'hai",
+          "correction": "shanghai",
+          "consumed": 8
+        },
+        {
+          "text": "上还",
+          "pinyin": "shang'hai",
+          "correction": "shanghai",
+          "consumed": 8
+        },
+        {
+          "text": "上啊hi",
+          "pinyin": "shang'a'hi",
+          "correction": "",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "typo",
+      "input": "xieixe",
+      "prefix": "",
+      "expected": [
+        "谢谢"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 3.245,
+      "enhancedMs": 3.7595,
+      "native": [
+        {
+          "text": "诶诶小儿",
+          "pinyin": "xi'ei'x'e",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "诶诶小二",
+          "pinyin": "xi'ei'x'e",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "诶诶邪恶",
+          "pinyin": "xi'ei'x'e",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "诶诶希尔",
+          "pinyin": "xi'ei'x'e",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "诶诶小额",
+          "pinyin": "xi'ei'x'e",
+          "correction": "",
+          "consumed": 6
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "谢谢",
+          "pinyin": "xie'xie",
+          "correction": "xiexie",
+          "consumed": 6
+        },
+        {
+          "text": "写写",
+          "pinyin": "xie'xie",
+          "correction": "xiexie",
+          "consumed": 6
+        },
+        {
+          "text": "蟹蟹",
+          "pinyin": "xie'xie",
+          "correction": "xiexie",
+          "consumed": 6
+        },
+        {
+          "text": "歇歇",
+          "pinyin": "xie'xie",
+          "correction": "xiexie",
+          "consumed": 6
+        },
+        {
+          "text": "诶诶小儿",
+          "pinyin": "xi'ei'x'e",
+          "correction": "",
+          "consumed": 6
+        }
+      ]
+    },
+    {
+      "group": "typo",
+      "input": "shurufaa",
+      "prefix": "",
+      "expected": [
+        "输入法"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 2.7146,
+      "enhancedMs": 3.3998,
+      "native": [
+        {
+          "text": "输入法啊",
+          "pinyin": "shu'ru'fa'a",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "输入法阿",
+          "pinyin": "shu'ru'fa'a",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "输入法吖",
+          "pinyin": "shu'ru'fa'a",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "输入法呵",
+          "pinyin": "shu'ru'fa'a",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "输入方案",
+          "pinyin": "shu'ru'fa'a",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "输入法啊",
+          "pinyin": "shu'ru'fa'a",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "输入法阿",
+          "pinyin": "shu'ru'fa'a",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "输入法",
+          "pinyin": "shu'ru'fa",
+          "correction": "shurufa",
+          "consumed": 8
+        },
+        {
+          "text": "输入法吖",
+          "pinyin": "shu'ru'fa'a",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "输入发",
+          "pinyin": "shu'ru'fa",
+          "correction": "shurufa",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "typo",
+      "input": "nihaoo",
+      "prefix": "",
+      "expected": [
+        "你好"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 2.8318,
+      "enhancedMs": 3.0161,
+      "native": [
+        {
+          "text": "你好噢",
+          "pinyin": "ni'hao'o",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "你好哦",
+          "pinyin": "ni'hao'o",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "你好喔",
+          "pinyin": "ni'hao'o",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "呢好哦",
+          "pinyin": "ni'hao'o",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "你号哦",
+          "pinyin": "ni'hao'o",
+          "correction": "",
+          "consumed": 6
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "你好噢",
+          "pinyin": "ni'hao'o",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "你好哦",
+          "pinyin": "ni'hao'o",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "你好",
+          "pinyin": "ni'hao",
+          "correction": "nihao",
+          "consumed": 6
+        },
+        {
+          "text": "你好喔",
+          "pinyin": "ni'hao'o",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "你号",
+          "pinyin": "ni'hao",
+          "correction": "nihao",
+          "consumed": 6
+        }
+      ]
+    },
+    {
+      "group": "typo",
+      "input": "jisuanij",
+      "prefix": "",
+      "expected": [
+        "计算机"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 3.9769,
+      "enhancedMs": 4.7452,
+      "native": [
+        {
+          "text": "计算ij",
+          "pinyin": "ji'suan'ij",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "极速阿尼奇",
+          "pinyin": "ji'su'a'ni'j",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "激素阿尼加",
+          "pinyin": "ji'su'a'ni'j",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "激素啊你就",
+          "pinyin": "ji'su'a'ni'j",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "激素阿尼奇",
+          "pinyin": "ji'su'a'ni'j",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "计算机",
+          "pinyin": "ji'suan'ji",
+          "correction": "jisuanji",
+          "consumed": 8
+        },
+        {
+          "text": "计算及",
+          "pinyin": "ji'suan'ji",
+          "correction": "jisuanji",
+          "consumed": 8
+        },
+        {
+          "text": "计算其",
+          "pinyin": "ji'suan'ji",
+          "correction": "jisuanji",
+          "consumed": 8
+        },
+        {
+          "text": "计算即",
+          "pinyin": "ji'suan'ji",
+          "correction": "jisuanji",
+          "consumed": 8
+        },
+        {
+          "text": "计算ij",
+          "pinyin": "ji'suan'ij",
+          "correction": "",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "typo",
+      "input": "kaiyaun",
+      "prefix": "",
+      "expected": [
+        "开源"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 2.4085,
+      "enhancedMs": 2.9539,
+      "native": [
+        {
+          "text": "凯亚un",
+          "pinyin": "kai'ya'un",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "开呀un",
+          "pinyin": "kai'ya'un",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "开亚un",
+          "pinyin": "kai'ya'un",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "开雅un",
+          "pinyin": "kai'ya'un",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "铠鸦un",
+          "pinyin": "kai'ya'un",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "开源",
+          "pinyin": "kai'yuan",
+          "correction": "kaiyuan",
+          "consumed": 7
+        },
+        {
+          "text": "开园",
+          "pinyin": "kai'yuan",
+          "correction": "kaiyuan",
+          "consumed": 7
+        },
+        {
+          "text": "开元",
+          "pinyin": "kai'yuan",
+          "correction": "kaiyuan",
+          "consumed": 7
+        },
+        {
+          "text": "开远",
+          "pinyin": "kai'yuan",
+          "correction": "kaiyuan",
+          "consumed": 7
+        },
+        {
+          "text": "凯亚un",
+          "pinyin": "kai'ya'un",
+          "correction": "",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "substitution",
+      "input": "nihap",
+      "prefix": "",
+      "expected": [
+        "你好"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 2.9458,
+      "enhancedMs": 2.9456,
+      "native": [
+        {
+          "text": "你还怕",
+          "pinyin": "ni'ha'p",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你害怕",
+          "pinyin": "ni'ha'p",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你号牌",
+          "pinyin": "ni'ha'p",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你好评",
+          "pinyin": "ni'ha'p",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你还胖",
+          "pinyin": "ni'ha'p",
+          "correction": "",
+          "consumed": 5
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "你好",
+          "pinyin": "ni'hao",
+          "correction": "nihao",
+          "consumed": 5
+        },
+        {
+          "text": "你还",
+          "pinyin": "ni'hai",
+          "correction": "nihai",
+          "consumed": 5
+        },
+        {
+          "text": "你号",
+          "pinyin": "ni'hao",
+          "correction": "nihao",
+          "consumed": 5
+        },
+        {
+          "text": "倪浩",
+          "pinyin": "ni'hao",
+          "correction": "nihao",
+          "consumed": 5
+        },
+        {
+          "text": "你还怕",
+          "pinyin": "ni'ha'p",
+          "correction": "",
+          "consumed": 5
+        }
+      ]
+    },
+    {
+      "group": "substitution",
+      "input": "beijimg",
+      "prefix": "",
+      "expected": [
+        "北京"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 5.0704,
+      "enhancedMs": 5.4126,
+      "native": [
+        {
+          "text": "被将目光",
+          "pinyin": "bei'ji'm'g",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北极美国",
+          "pinyin": "bei'ji'm'g",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北极每个",
+          "pinyin": "bei'ji'm'g",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "背记每个",
+          "pinyin": "bei'ji'm'g",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "被挤每个",
+          "pinyin": "bei'ji'm'g",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "北京",
+          "pinyin": "bei'jing",
+          "correction": "beijing",
+          "consumed": 7
+        },
+        {
+          "text": "背景",
+          "pinyin": "bei'jing",
+          "correction": "beijing",
+          "consumed": 7
+        },
+        {
+          "text": "贝京",
+          "pinyin": "bei'jing",
+          "correction": "beijing",
+          "consumed": 7
+        },
+        {
+          "text": "北境",
+          "pinyin": "bei'jing",
+          "correction": "beijing",
+          "consumed": 7
+        },
+        {
+          "text": "被将目光",
+          "pinyin": "bei'ji'm'g",
+          "correction": "",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "substitution",
+      "input": "shuruga",
+      "prefix": "",
+      "expected": [
+        "输入法"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 2.5848,
+      "enhancedMs": 1.9764,
+      "native": [
+        {
+          "text": "输入夹",
+          "pinyin": "shu'ru'ga",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入嘎",
+          "pinyin": "shu'ru'ga",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入噶",
+          "pinyin": "shu'ru'ga",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入咖",
+          "pinyin": "shu'ru'ga",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入轧",
+          "pinyin": "shu'ru'ga",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "输入夹",
+          "pinyin": "shu'ru'ga",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入嘎",
+          "pinyin": "shu'ru'ga",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入法",
+          "pinyin": "shu'ru'fa",
+          "correction": "shurufa",
+          "consumed": 7
+        },
+        {
+          "text": "输入噶",
+          "pinyin": "shu'ru'ga",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入他",
+          "pinyin": "shu'ru'ta",
+          "correction": "shuruta",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "substitution",
+      "input": "zhomgguo",
+      "prefix": "",
+      "expected": [
+        "中国"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 6.8305,
+      "enhancedMs": 6.9388,
+      "native": [
+        {
+          "text": "中蒙古国",
+          "pinyin": "zho'm'g'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "之后蒙古国",
+          "pinyin": "z'ho'm'g'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "最后蒙古国",
+          "pinyin": "z'ho'm'g'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "周蒙古国",
+          "pinyin": "zho'm'g'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "重蒙古国",
+          "pinyin": "zho'm'g'guo",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "中国",
+          "pinyin": "zhong'guo",
+          "correction": "zhongguo",
+          "consumed": 8
+        },
+        {
+          "text": "中过",
+          "pinyin": "zhong'guo",
+          "correction": "zhongguo",
+          "consumed": 8
+        },
+        {
+          "text": "种过",
+          "pinyin": "zhong'guo",
+          "correction": "zhongguo",
+          "consumed": 8
+        },
+        {
+          "text": "种果",
+          "pinyin": "zhong'guo",
+          "correction": "zhongguo",
+          "consumed": 8
+        },
+        {
+          "text": "中蒙古国",
+          "pinyin": "zho'm'g'guo",
+          "correction": "",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "substitution",
+      "input": "xiezie",
+      "prefix": "",
+      "expected": [
+        "谢谢"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 3.5178,
+      "enhancedMs": 3.8964,
+      "native": [
+        {
+          "text": "鞋子哦",
+          "pinyin": "xie'zi'e",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "鞋子阿",
+          "pinyin": "xie'zi'e",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "鞋子俄",
+          "pinyin": "xie'zi'e",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "叶梓哦",
+          "pinyin": "xie'zi'e",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "叶紫俄",
+          "pinyin": "xie'zi'e",
+          "correction": "",
+          "consumed": 6
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "鞋子哦",
+          "pinyin": "xie'zi'e",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "鞋子阿",
+          "pinyin": "xie'zi'e",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "谢谢",
+          "pinyin": "xie'xie",
+          "correction": "xiexie",
+          "consumed": 6
+        },
+        {
+          "text": "鞋子俄",
+          "pinyin": "xie'zi'e",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "鞋子",
+          "pinyin": "xie'zi",
+          "correction": "xiezi",
+          "consumed": 6
+        }
+      ]
+    },
+    {
+      "group": "substitution",
+      "input": "zaijiam",
+      "prefix": "",
+      "expected": [
+        "再见"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 3.2258,
+      "enhancedMs": 3.8949,
+      "native": [
+        {
+          "text": "再加码",
+          "pinyin": "zai'jia'm",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "在家吗",
+          "pinyin": "zai'jia'm",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "在加码",
+          "pinyin": "zai'jia'm",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "在加密",
+          "pinyin": "zai'jia'm",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "在加盟",
+          "pinyin": "zai'jia'm",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "在家",
+          "pinyin": "zai'jia",
+          "correction": "zaijia",
+          "consumed": 7
+        },
+        {
+          "text": "在建",
+          "pinyin": "zai'jian",
+          "correction": "zaijian",
+          "consumed": 7
+        },
+        {
+          "text": "再见",
+          "pinyin": "zai'jian",
+          "correction": "zaijian",
+          "consumed": 7
+        },
+        {
+          "text": "再加",
+          "pinyin": "zai'jia",
+          "correction": "zaijia",
+          "consumed": 7
+        },
+        {
+          "text": "再加码",
+          "pinyin": "zai'jia'm",
+          "correction": "",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "substitution",
+      "input": "shijue",
+      "prefix": "",
+      "expected": [
+        "世界"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 2.9459,
+      "enhancedMs": 3.6183,
+      "native": [
+        {
+          "text": "视觉",
+          "pinyin": "shi'jue",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "世爵",
+          "pinyin": "shi'jue",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "势角",
+          "pinyin": "shi'jue",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "试掘",
+          "pinyin": "shi'jue",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "是角",
+          "pinyin": "shi'jue",
+          "correction": "",
+          "consumed": 6
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "视觉",
+          "pinyin": "shi'jue",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "世爵",
+          "pinyin": "shi'jue",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "世界",
+          "pinyin": "shi'jie",
+          "correction": "shijie",
+          "consumed": 6
+        },
+        {
+          "text": "势角",
+          "pinyin": "shi'jue",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "时节",
+          "pinyin": "shi'jie",
+          "correction": "shijie",
+          "consumed": 6
+        }
+      ]
+    },
+    {
+      "group": "omission",
+      "input": "niho",
+      "prefix": "",
+      "expected": [
+        "你好"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 4.3465,
+      "enhancedMs": 4.7675,
+      "native": [
+        {
+          "text": "年后",
+          "pinyin": "ni'ho",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "霓虹",
+          "pinyin": "ni'ho",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "倪虹",
+          "pinyin": "ni'ho",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "你后",
+          "pinyin": "ni'ho",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "泥猴",
+          "pinyin": "ni'ho",
+          "correction": "",
+          "consumed": 4
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "年后",
+          "pinyin": "ni'ho",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "霓虹",
+          "pinyin": "ni'ho",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "你好",
+          "pinyin": "ni'hao",
+          "correction": "nihao",
+          "consumed": 4
+        },
+        {
+          "text": "倪虹",
+          "pinyin": "ni'ho",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "鸟",
+          "pinyin": "niao",
+          "correction": "niao",
+          "consumed": 4
+        }
+      ]
+    },
+    {
+      "group": "omission",
+      "input": "shurfa",
+      "prefix": "",
+      "expected": [
+        "输入法"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 2.2928,
+      "enhancedMs": 2.9267,
+      "native": [
+        {
+          "text": "输入法",
+          "pinyin": "shu'r'fa",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "输入发",
+          "pinyin": "shu'r'fa",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "树人法",
+          "pinyin": "shu'r'fa",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "殊荣法",
+          "pinyin": "shu'r'fa",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "树人发",
+          "pinyin": "shu'r'fa",
+          "correction": "",
+          "consumed": 6
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "书法",
+          "pinyin": "shu'fa",
+          "correction": "shufa",
+          "consumed": 6
+        },
+        {
+          "text": "说法",
+          "pinyin": "shuo'fa",
+          "correction": "shuofa",
+          "consumed": 6
+        },
+        {
+          "text": "抒发",
+          "pinyin": "shu'fa",
+          "correction": "shufa",
+          "consumed": 6
+        },
+        {
+          "text": "税法",
+          "pinyin": "shui'fa",
+          "correction": "shuifa",
+          "consumed": 6
+        },
+        {
+          "text": "输入法",
+          "pinyin": "shu'r'fa",
+          "correction": "",
+          "consumed": 6
+        }
+      ]
+    },
+    {
+      "group": "omission",
+      "input": "meiganxi",
+      "prefix": "",
+      "expected": [
+        "没关系"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 2.7085,
+      "enhancedMs": 3.4408,
+      "native": [
+        {
+          "text": "美感系",
+          "pinyin": "mei'gan'xi",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "美感戏",
+          "pinyin": "mei'gan'xi",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "没敢系",
+          "pinyin": "mei'gan'xi",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "没敢西",
+          "pinyin": "mei'gan'xi",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "美感西",
+          "pinyin": "mei'gan'xi",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "美感系",
+          "pinyin": "mei'gan'xi",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "美感戏",
+          "pinyin": "mei'gan'xi",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "没关系",
+          "pinyin": "mei'guan'xi",
+          "correction": "meiguanxi",
+          "consumed": 8
+        },
+        {
+          "text": "没敢系",
+          "pinyin": "mei'gan'xi",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "美关系",
+          "pinyin": "mei'guan'xi",
+          "correction": "meiguanxi",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "omission",
+      "input": "beijng",
+      "prefix": "",
+      "expected": [
+        "北京"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 2.2611,
+      "enhancedMs": 2.1912,
+      "native": [
+        {
+          "text": "被纪念馆",
+          "pinyin": "bei'j'n'g",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "北纪念馆",
+          "pinyin": "bei'j'n'g",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "背纪念馆",
+          "pinyin": "bei'j'n'g",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "杯纪念馆",
+          "pinyin": "bei'j'n'g",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "被就能够",
+          "pinyin": "bei'j'n'g",
+          "correction": "",
+          "consumed": 6
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "北京",
+          "pinyin": "bei'jing",
+          "correction": "beijing",
+          "consumed": 6
+        },
+        {
+          "text": "背景",
+          "pinyin": "bei'jing",
+          "correction": "beijing",
+          "consumed": 6
+        },
+        {
+          "text": "贝京",
+          "pinyin": "bei'jing",
+          "correction": "beijing",
+          "consumed": 6
+        },
+        {
+          "text": "北境",
+          "pinyin": "bei'jing",
+          "correction": "beijing",
+          "consumed": 6
+        },
+        {
+          "text": "被纪念馆",
+          "pinyin": "bei'j'n'g",
+          "correction": "",
+          "consumed": 6
+        }
+      ]
+    },
+    {
+      "group": "omission",
+      "input": "jisuaji",
+      "prefix": "",
+      "expected": [
+        "计算机"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": true,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 2.4067,
+      "enhancedMs": 3.4808,
+      "native": [
+        {
+          "text": "计算即",
+          "pinyin": "ji'sua'ji",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "计算及",
+          "pinyin": "ji'sua'ji",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "结算及",
+          "pinyin": "ji'sua'ji",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "计算其",
+          "pinyin": "ji'sua'ji",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "计算机",
+          "pinyin": "ji'sua'ji",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "计算即",
+          "pinyin": "ji'sua'ji",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "计算及",
+          "pinyin": "ji'sua'ji",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "计算机",
+          "pinyin": "ji'suan'ji",
+          "correction": "jisuanji",
+          "consumed": 7
+        },
+        {
+          "text": "结算及",
+          "pinyin": "ji'sua'ji",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "计划及",
+          "pinyin": "ji'hua'ji",
+          "correction": "jihuaji",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "omission",
+      "input": "zhonguo",
+      "prefix": "",
+      "expected": [
+        "中国"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 1.8574,
+      "enhancedMs": 2.4294,
+      "native": [
+        {
+          "text": "中uo",
+          "pinyin": "zhong'uo",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "种uo",
+          "pinyin": "zhong'uo",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "重uo",
+          "pinyin": "zhong'uo",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "钟uo",
+          "pinyin": "zhong'uo",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "忠uo",
+          "pinyin": "zhong'uo",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "中国",
+          "pinyin": "zhong'guo",
+          "correction": "zhongguo",
+          "consumed": 7
+        },
+        {
+          "text": "中欧",
+          "pinyin": "zhong'ou",
+          "correction": "zhongou",
+          "consumed": 7
+        },
+        {
+          "text": "众多",
+          "pinyin": "zhong'duo",
+          "correction": "zhongduo",
+          "consumed": 7
+        },
+        {
+          "text": "中区",
+          "pinyin": "zhong'ou",
+          "correction": "zhongou",
+          "consumed": 7
+        },
+        {
+          "text": "中uo",
+          "pinyin": "zhong'uo",
+          "correction": "",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "omission",
+      "input": "zaijia",
+      "prefix": "",
+      "expected": [
+        "再见"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": false,
+      "enhancedTop5": false,
+      "nativeMs": 1.6836,
+      "enhancedMs": 1.8891,
+      "native": [
+        {
+          "text": "在家",
+          "pinyin": "zai'jia",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "再加",
+          "pinyin": "zai'jia",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "再嫁",
+          "pinyin": "zai'jia",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "在加",
+          "pinyin": "zai'jia",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "在假",
+          "pinyin": "zai'jia",
+          "correction": "",
+          "consumed": 6
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "在家",
+          "pinyin": "zai'jia",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "再加",
+          "pinyin": "zai'jia",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "造假",
+          "pinyin": "zao'jia",
+          "correction": "zaojia",
+          "consumed": 6
+        },
+        {
+          "text": "再嫁",
+          "pinyin": "zai'jia",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "在建",
+          "pinyin": "zai'jian",
+          "correction": "zaijian",
+          "consumed": 6
+        }
+      ]
+    },
+    {
+      "group": "extra",
+      "input": "nihxao",
+      "prefix": "",
+      "expected": [
+        "你好"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 4.4537,
+      "enhancedMs": 4.4872,
+      "native": [
+        {
+          "text": "你好像奥",
+          "pinyin": "ni'h'x'ao",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "你还想奥",
+          "pinyin": "ni'h'x'ao",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "你还小奥",
+          "pinyin": "ni'h'x'ao",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "你或许奥",
+          "pinyin": "ni'h'x'ao",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "你好像澳",
+          "pinyin": "ni'h'x'ao",
+          "correction": "",
+          "consumed": 6
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "你好",
+          "pinyin": "ni'hao",
+          "correction": "nihao",
+          "consumed": 6
+        },
+        {
+          "text": "你号",
+          "pinyin": "ni'hao",
+          "correction": "nihao",
+          "consumed": 6
+        },
+        {
+          "text": "倪浩",
+          "pinyin": "ni'hao",
+          "correction": "nihao",
+          "consumed": 6
+        },
+        {
+          "text": "倪豪",
+          "pinyin": "ni'hao",
+          "correction": "nihao",
+          "consumed": 6
+        },
+        {
+          "text": "你好像奥",
+          "pinyin": "ni'h'x'ao",
+          "correction": "",
+          "consumed": 6
+        }
+      ]
+    },
+    {
+      "group": "extra",
+      "input": "beijking",
+      "prefix": "",
+      "expected": [
+        "北京"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 3.6121,
+      "enhancedMs": 3.8468,
+      "native": [
+        {
+          "text": "北京king",
+          "pinyin": "bei'j'king",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "背景king",
+          "pinyin": "bei'j'king",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "被拒king",
+          "pinyin": "bei'j'king",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "悲剧king",
+          "pinyin": "bei'j'king",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "北极king",
+          "pinyin": "bei'j'king",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "北京",
+          "pinyin": "bei'jing",
+          "correction": "beijing",
+          "consumed": 8
+        },
+        {
+          "text": "背景",
+          "pinyin": "bei'jing",
+          "correction": "beijing",
+          "consumed": 8
+        },
+        {
+          "text": "贝京",
+          "pinyin": "bei'jing",
+          "correction": "beijing",
+          "consumed": 8
+        },
+        {
+          "text": "北境",
+          "pinyin": "bei'jing",
+          "correction": "beijing",
+          "consumed": 8
+        },
+        {
+          "text": "北京king",
+          "pinyin": "bei'j'king",
+          "correction": "",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "extra",
+      "input": "shuruyfa",
+      "prefix": "",
+      "expected": [
+        "输入法"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 3.6388,
+      "enhancedMs": 3.7865,
+      "native": [
+        {
+          "text": "输入依法",
+          "pinyin": "shu'ru'y'fa",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "输入引发",
+          "pinyin": "shu'ru'y'fa",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "输入研发",
+          "pinyin": "shu'ru'y'fa",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "输入预防",
+          "pinyin": "shu'ru'y'fa",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "输入一番",
+          "pinyin": "shu'ru'y'fa",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "输入法",
+          "pinyin": "shu'ru'fa",
+          "correction": "shurufa",
+          "consumed": 8
+        },
+        {
+          "text": "输入发",
+          "pinyin": "shu'ru'fa",
+          "correction": "shurufa",
+          "consumed": 8
+        },
+        {
+          "text": "输入呀",
+          "pinyin": "shu'ru'ya",
+          "correction": "shuruya",
+          "consumed": 8
+        },
+        {
+          "text": "输入亚",
+          "pinyin": "shu'ru'ya",
+          "correction": "shuruya",
+          "consumed": 8
+        },
+        {
+          "text": "输入依法",
+          "pinyin": "shu'ru'y'fa",
+          "correction": "",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "extra",
+      "input": "xiexxie",
+      "prefix": "",
+      "expected": [
+        "谢谢"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 5.1248,
+      "enhancedMs": 5.7601,
+      "native": [
+        {
+          "text": "写写写",
+          "pinyin": "xie'x'xie",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "谢谢谢",
+          "pinyin": "xie'x'xie",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "写谢谢",
+          "pinyin": "xie'x'xie",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "谢谢写",
+          "pinyin": "xie'x'xie",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "谢谢叶",
+          "pinyin": "xie'x'xie",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "谢谢",
+          "pinyin": "xie'xie",
+          "correction": "xiexie",
+          "consumed": 7
+        },
+        {
+          "text": "写写",
+          "pinyin": "xie'xie",
+          "correction": "xiexie",
+          "consumed": 7
+        },
+        {
+          "text": "蟹蟹",
+          "pinyin": "xie'xie",
+          "correction": "xiexie",
+          "consumed": 7
+        },
+        {
+          "text": "歇歇",
+          "pinyin": "xie'xie",
+          "correction": "xiexie",
+          "consumed": 7
+        },
+        {
+          "text": "写写写",
+          "pinyin": "xie'x'xie",
+          "correction": "",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "extra",
+      "input": "zhongguuo",
+      "prefix": "",
+      "expected": [
+        "中国"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 2.2744,
+      "enhancedMs": 3.0049,
+      "native": [
+        {
+          "text": "中古uo",
+          "pinyin": "zhong'gu'uo",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "钟鼓uo",
+          "pinyin": "zhong'gu'uo",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "忠骨uo",
+          "pinyin": "zhong'gu'uo",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "中股uo",
+          "pinyin": "zhong'gu'uo",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "中guu哦",
+          "pinyin": "zhong'guu'o",
+          "correction": "",
+          "consumed": 9
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "中国",
+          "pinyin": "zhong'guo",
+          "correction": "zhongguo",
+          "consumed": 9
+        },
+        {
+          "text": "中过",
+          "pinyin": "zhong'guo",
+          "correction": "zhongguo",
+          "consumed": 9
+        },
+        {
+          "text": "种过",
+          "pinyin": "zhong'guo",
+          "correction": "zhongguo",
+          "consumed": 9
+        },
+        {
+          "text": "种果",
+          "pinyin": "zhong'guo",
+          "correction": "zhongguo",
+          "consumed": 9
+        },
+        {
+          "text": "中古uo",
+          "pinyin": "zhong'gu'uo",
+          "correction": "",
+          "consumed": 9
+        }
+      ]
+    },
+    {
+      "group": "sentence-errors",
+      "input": "woxiagnqubeijign",
+      "prefix": "",
+      "expected": [
+        "我想去北京"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 8.6284,
+      "enhancedMs": 11.0487,
+      "native": [
+        {
+          "text": "我想跟你去北京国内",
+          "pinyin": "wo'xia'g'n'qu'bei'ji'g'n",
+          "correction": "",
+          "consumed": 16
+        },
+        {
+          "text": "我想跟你去北京功能",
+          "pinyin": "wo'xia'g'n'qu'bei'ji'g'n",
+          "correction": "",
+          "consumed": 16
+        },
+        {
+          "text": "我想给你去北京国内",
+          "pinyin": "wo'xia'g'n'qu'bei'ji'g'n",
+          "correction": "",
+          "consumed": 16
+        },
+        {
+          "text": "我先给你去北京国内",
+          "pinyin": "wo'xia'g'n'qu'bei'ji'g'n",
+          "correction": "",
+          "consumed": 16
+        },
+        {
+          "text": "我先给你去北京功能",
+          "pinyin": "wo'xia'g'n'qu'bei'ji'g'n",
+          "correction": "",
+          "consumed": 16
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "我想去北京",
+          "pinyin": "wo'xiang'qu'bei'jing",
+          "correction": "woxiangqubeijing",
+          "consumed": 16
+        },
+        {
+          "text": "我想去背景",
+          "pinyin": "wo'xiang'qu'bei'jing",
+          "correction": "woxiangqubeijing",
+          "consumed": 16
+        },
+        {
+          "text": "我先去北京",
+          "pinyin": "wo'xian'qu'bei'jing",
+          "correction": "woxianqubeijing",
+          "consumed": 16
+        },
+        {
+          "text": "我想区北京",
+          "pinyin": "wo'xiang'qu'bei'jing",
+          "correction": "woxiangqubeijing",
+          "consumed": 16
+        },
+        {
+          "text": "我想跟你去北京国内",
+          "pinyin": "wo'xia'g'n'qu'bei'ji'g'n",
+          "correction": "",
+          "consumed": 16
+        }
+      ]
+    },
+    {
+      "group": "sentence-errors",
+      "input": "jintiantianqihnehao",
+      "prefix": "",
+      "expected": [
+        "今天天气很好"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 8.0897,
+      "enhancedMs": 9.671,
+      "native": [
+        {
+          "text": "今天天气好那好",
+          "pinyin": "jin'tian'tian'qi'h'ne'hao",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "今天天气好呢好",
+          "pinyin": "jin'tian'tian'qi'h'ne'hao",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "今天天气好那号",
+          "pinyin": "jin'tian'tian'qi'h'ne'hao",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "今天天气还能好",
+          "pinyin": "jin'tian'tian'qi'h'ne'hao",
+          "correction": "",
+          "consumed": 19
+        },
+        {
+          "text": "今天天气好呢号",
+          "pinyin": "jin'tian'tian'qi'h'ne'hao",
+          "correction": "",
+          "consumed": 19
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "今天天气很好",
+          "pinyin": "jin'tian'tian'qi'hen'hao",
+          "correction": "jintiantianqihenhao",
+          "consumed": 19
+        },
+        {
+          "text": "今年天气很好",
+          "pinyin": "jin'nian'tian'qi'hen'hao",
+          "correction": "jinniantianqihenhao",
+          "consumed": 19
+        },
+        {
+          "text": "金田天气很好",
+          "pinyin": "jin'tian'tian'qi'hen'hao",
+          "correction": "jintiantianqihenhao",
+          "consumed": 19
+        },
+        {
+          "text": "纪念天气很好",
+          "pinyin": "ji'nian'tian'qi'hen'hao",
+          "correction": "jiniantianqihenhao",
+          "consumed": 19
+        },
+        {
+          "text": "今天天气好那好",
+          "pinyin": "jin'tian'tian'qi'h'ne'hao",
+          "correction": "",
+          "consumed": 19
+        }
+      ]
+    },
+    {
+      "group": "sentence-errors",
+      "input": "wozaibeijimgongzuo",
+      "prefix": "",
+      "expected": [
+        "我在北京工作"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 5.4281,
+      "enhancedMs": 6.6572,
+      "native": [
+        {
+          "text": "我在北京某工作",
+          "pinyin": "wo'zai'bei'ji'm'gong'zuo",
+          "correction": "",
+          "consumed": 18
+        },
+        {
+          "text": "我在北京吗工作",
+          "pinyin": "wo'zai'bei'ji'm'gong'zuo",
+          "correction": "",
+          "consumed": 18
+        },
+        {
+          "text": "我在贝加莫工作",
+          "pinyin": "wo'zai'bei'ji'm'gong'zuo",
+          "correction": "",
+          "consumed": 18
+        },
+        {
+          "text": "我在被节目工作",
+          "pinyin": "wo'zai'bei'ji'm'gong'zuo",
+          "correction": "",
+          "consumed": 18
+        },
+        {
+          "text": "我在被歼灭工作",
+          "pinyin": "wo'zai'bei'ji'm'gong'zuo",
+          "correction": "",
+          "consumed": 18
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "我在北京工作",
+          "pinyin": "wo'zai'bei'jing'gong'zuo",
+          "correction": "wozaibeijinggongzuo",
+          "consumed": 18
+        },
+        {
+          "text": "我在北京动作",
+          "pinyin": "wo'zai'bei'jing'dong'zuo",
+          "correction": "wozaibeijingdongzuo",
+          "consumed": 18
+        },
+        {
+          "text": "沃在北京工作",
+          "pinyin": "wo'zai'bei'jing'gong'zuo",
+          "correction": "wozaibeijinggongzuo",
+          "consumed": 18
+        },
+        {
+          "text": "我在北极工作",
+          "pinyin": "wo'zai'bei'ji'gong'zuo",
+          "correction": "wozaibeijigongzuo",
+          "consumed": 18
+        },
+        {
+          "text": "我在北京某工作",
+          "pinyin": "wo'zai'bei'ji'm'gong'zuo",
+          "correction": "",
+          "consumed": 18
+        }
+      ]
+    },
+    {
+      "group": "sentence-errors",
+      "input": "shurufahenhaoyomg",
+      "prefix": "",
+      "expected": [
+        "输入法很好用"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 6.2123,
+      "enhancedMs": 7.3203,
+      "native": [
+        {
+          "text": "输入法很好幽默感",
+          "pinyin": "shu'ru'fa'hen'hao'yo'm'g",
+          "correction": "",
+          "consumed": 17
+        },
+        {
+          "text": "输入法很好由美国",
+          "pinyin": "shu'ru'fa'hen'hao'yo'm'g",
+          "correction": "",
+          "consumed": 17
+        },
+        {
+          "text": "输入法很好用木棍",
+          "pinyin": "shu'ru'fa'hen'hao'yo'm'g",
+          "correction": "",
+          "consumed": 17
+        },
+        {
+          "text": "输入法很好用美国",
+          "pinyin": "shu'ru'fa'hen'hao'yo'm'g",
+          "correction": "",
+          "consumed": 17
+        },
+        {
+          "text": "输入法很好用每个",
+          "pinyin": "shu'ru'fa'hen'hao'yo'm'g",
+          "correction": "",
+          "consumed": 17
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "输入法很好用",
+          "pinyin": "shu'ru'fa'hen'hao'yong",
+          "correction": "shurufahenhaoyong",
+          "consumed": 17
+        },
+        {
+          "text": "输入法很好永",
+          "pinyin": "shu'ru'fa'hen'hao'yong",
+          "correction": "shurufahenhaoyong",
+          "consumed": 17
+        },
+        {
+          "text": "输入法很好勇",
+          "pinyin": "shu'ru'fa'hen'hao'yong",
+          "correction": "shurufahenhaoyong",
+          "consumed": 17
+        },
+        {
+          "text": "输入发很好用",
+          "pinyin": "shu'ru'fa'hen'hao'yong",
+          "correction": "shurufahenhaoyong",
+          "consumed": 17
+        },
+        {
+          "text": "输入法很好幽默感",
+          "pinyin": "shu'ru'fa'hen'hao'yo'm'g",
+          "correction": "",
+          "consumed": 17
+        }
+      ]
+    },
+    {
+      "group": "T9-errors",
+      "input": "64429",
+      "prefix": "",
+      "expected": [
+        "你好"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 36.9403,
+      "enhancedMs": 7.0357,
+      "native": [
+        {
+          "text": "米哈游",
+          "pinyin": "mi'ha'y",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "米哈伊",
+          "pinyin": "mi'ha'y",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你过程中",
+          "pinyin": "ni'g'c'z",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你火车站",
+          "pinyin": "ni'h'c'z",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你会出现",
+          "pinyin": "ni'h'c'x",
+          "correction": "",
+          "consumed": 5
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "米哈游",
+          "pinyin": "mi'ha'y",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "米哈伊",
+          "pinyin": "mi'ha'y",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你过程中",
+          "pinyin": "ni'g'c'z",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你火车站",
+          "pinyin": "ni'h'c'z",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你好",
+          "pinyin": "ni'hao",
+          "correction": "nihao",
+          "consumed": 5
+        }
+      ]
+    },
+    {
+      "group": "T9-errors",
+      "input": "6446",
+      "prefix": "",
+      "expected": [
+        "你好"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": false,
+      "enhancedTop5": false,
+      "nativeMs": 5.4277,
+      "enhancedMs": 6.9756,
+      "native": [
+        {
+          "text": "猕猴",
+          "pinyin": "mi'ho",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "迷宫",
+          "pinyin": "mi'go",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "逆回购",
+          "pinyin": "n'h'go",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "霓虹",
+          "pinyin": "ni'ho",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "你干嘛",
+          "pinyin": "ni'g'm",
+          "correction": "",
+          "consumed": 4
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "猕猴",
+          "pinyin": "mi'ho",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "迷宫",
+          "pinyin": "mi'go",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "逆回购",
+          "pinyin": "n'h'go",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "霓虹",
+          "pinyin": "ni'ho",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "名",
+          "pinyin": "ming",
+          "correction": "ming",
+          "consumed": 4
+        }
+      ]
+    },
+    {
+      "group": "T9-errors",
+      "input": "644226",
+      "prefix": "",
+      "expected": [
+        "你好"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 6.306,
+      "enhancedMs": 8.57,
+      "native": [
+        {
+          "text": "你很棒",
+          "pinyin": "ni'h'ban",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "你哈勃",
+          "pinyin": "ni'ha'bo",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "你哈博",
+          "pinyin": "ni'ha'bo",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "你哈卜",
+          "pinyin": "ni'ha'bo",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "米哈博",
+          "pinyin": "mi'ha'bo",
+          "correction": "",
+          "consumed": 6
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "你很棒",
+          "pinyin": "ni'h'ban",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "你哈勃",
+          "pinyin": "ni'ha'bo",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "你哈博",
+          "pinyin": "ni'ha'bo",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "你哈卜",
+          "pinyin": "ni'ha'bo",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "你好",
+          "pinyin": "ni'hao",
+          "correction": "nihao",
+          "consumed": 6
+        }
+      ]
+    },
+    {
+      "group": "T9-errors",
+      "input": "2345466",
+      "prefix": "",
+      "expected": [
+        "北京"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 23.2709,
+      "enhancedMs": 6.1637,
+      "native": [
+        {
+          "text": "被寂寞",
+          "pinyin": "bei'ji'mo",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北理工",
+          "pinyin": "bei'l'gon",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北极无",
+          "pinyin": "bei'ji'mo",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北极没",
+          "pinyin": "bei'ji'mo",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北极万",
+          "pinyin": "bei'ji'mo",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "被寂寞",
+          "pinyin": "bei'ji'mo",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北理工",
+          "pinyin": "bei'l'gon",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北极无",
+          "pinyin": "bei'ji'mo",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北极没",
+          "pinyin": "bei'ji'mo",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北京",
+          "pinyin": "bei'jing",
+          "correction": "beijing",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "T9-errors",
+      "input": "7488732",
+      "prefix": "",
+      "expected": [
+        "输入法"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 28.4476,
+      "enhancedMs": 7.7688,
+      "native": [
+        {
+          "text": "企图热啊",
+          "pinyin": "qi'tu're'a",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "求碳排放",
+          "pinyin": "qiu't'p'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "书碳排放",
+          "pinyin": "shu't'p'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "数碳排放",
+          "pinyin": "shu't'p'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "树碳排放",
+          "pinyin": "shu't'p'fa",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "企图热啊",
+          "pinyin": "qi'tu're'a",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "求碳排放",
+          "pinyin": "qiu't'p'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "书碳排放",
+          "pinyin": "shu't'p'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "数碳排放",
+          "pinyin": "shu't'p'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入法",
+          "pinyin": "shu'ru'fa",
+          "correction": "shurufa",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "T9-error-lock",
+      "input": "64429",
+      "prefix": "ni'",
+      "expected": [
+        "你好"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": false,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 3.2488,
+      "enhancedMs": 3.3283,
+      "native": [
+        {
+          "text": "你过程中",
+          "pinyin": "ni'g'c'z",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你火车站",
+          "pinyin": "ni'h'c'z",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你会出现",
+          "pinyin": "ni'h'c'x",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你高标准",
+          "pinyin": "ni'g'b'z",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "呢过程中",
+          "pinyin": "ni'g'c'z",
+          "correction": "",
+          "consumed": 5
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "你过程中",
+          "pinyin": "ni'g'c'z",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你火车站",
+          "pinyin": "ni'h'c'z",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你会出现",
+          "pinyin": "ni'h'c'x",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你高标准",
+          "pinyin": "ni'g'b'z",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你好",
+          "pinyin": "ni'hao",
+          "correction": "nihao",
+          "consumed": 5
+        }
+      ]
+    },
+    {
+      "group": "boundary",
+      "input": "xi'an",
+      "prefix": "",
+      "expected": [
+        "西安"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 1.3641,
+      "enhancedMs": 1.3313,
+      "native": [
+        {
+          "text": "西安",
+          "pinyin": "xi'an",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "西岸",
+          "pinyin": "xi'an",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "锡安",
+          "pinyin": "xi'an",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "烯胺",
+          "pinyin": "xi'an",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "系按",
+          "pinyin": "xi'an",
+          "correction": "",
+          "consumed": 5
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "西安",
+          "pinyin": "xi'an",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "西岸",
+          "pinyin": "xi'an",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "锡安",
+          "pinyin": "xi'an",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "烯胺",
+          "pinyin": "xi'an",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "系按",
+          "pinyin": "xi'an",
+          "correction": "",
+          "consumed": 5
+        }
+      ]
+    },
+    {
+      "group": "boundary",
+      "input": "chang'an",
+      "prefix": "",
+      "expected": [
+        "长安"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 1.9365,
+      "enhancedMs": 1.7442,
+      "native": [
+        {
+          "text": "长安",
+          "pinyin": "chang'an",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "长按",
+          "pinyin": "chang'an",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "长案",
+          "pinyin": "chang'an",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "场按",
+          "pinyin": "chang'an",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "场安",
+          "pinyin": "chang'an",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "长安",
+          "pinyin": "chang'an",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "长按",
+          "pinyin": "chang'an",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "长案",
+          "pinyin": "chang'an",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "场按",
+          "pinyin": "chang'an",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "场安",
+          "pinyin": "chang'an",
+          "correction": "",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "T9",
+      "input": "64426",
+      "prefix": "",
+      "expected": [
+        "你好"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 3.8006,
+      "enhancedMs": 4.1037,
+      "native": [
+        {
+          "text": "你好",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "米高",
+          "pinyin": "mi'gao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你敢",
+          "pinyin": "ni'gan",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "米糕",
+          "pinyin": "mi'gao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "拟稿",
+          "pinyin": "ni'gao",
+          "correction": "",
+          "consumed": 5
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "你好",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "米高",
+          "pinyin": "mi'gao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你敢",
+          "pinyin": "ni'gan",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "米糕",
+          "pinyin": "mi'gao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "年",
+          "pinyin": "nian",
+          "correction": "nian",
+          "consumed": 5
+        }
+      ]
+    },
+    {
+      "group": "T9",
+      "input": "744543",
+      "prefix": "",
+      "expected": [
+        "世界"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 3.7664,
+      "enhancedMs": 3.5623,
+      "native": [
+        {
+          "text": "世界",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "时节",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "师姐",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "使节",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "石阶",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "世界",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "时节",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "师姐",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "使节",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "世纪",
+          "pinyin": "shi'ji",
+          "correction": "shiji",
+          "consumed": 6
+        }
+      ]
+    },
+    {
+      "group": "T9",
+      "input": "94664486",
+      "prefix": "",
+      "expected": [
+        "中国"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 7.986,
+      "enhancedMs": 5.2133,
+      "native": [
+        {
+          "text": "中国",
+          "pinyin": "zhong'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "雄浑",
+          "pinyin": "xiong'hun",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "忠魂",
+          "pinyin": "zhong'hun",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "中过",
+          "pinyin": "zhong'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "种过",
+          "pinyin": "zhong'guo",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "中国",
+          "pinyin": "zhong'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "雄浑",
+          "pinyin": "xiong'hun",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "忠魂",
+          "pinyin": "zhong'hun",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "中过",
+          "pinyin": "zhong'guo",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "英国",
+          "pinyin": "ying'guo",
+          "correction": "yingguo",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "T9",
+      "input": "2345464",
+      "prefix": "",
+      "expected": [
+        "北京"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 4.547,
+      "enhancedMs": 5.3576,
+      "native": [
+        {
+          "text": "北京",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "背景",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北境",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北陵",
+          "pinyin": "bei'ling",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北岭",
+          "pinyin": "bei'ling",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "北京",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "背景",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北境",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北陵",
+          "pinyin": "bei'ling",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "带领",
+          "pinyin": "dai'ling",
+          "correction": "dailing",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "T9",
+      "input": "74264424",
+      "prefix": "",
+      "expected": [
+        "上海"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 5.8679,
+      "enhancedMs": 7.0724,
+      "native": [
+        {
+          "text": "上海",
+          "pinyin": "shang'hai",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "伤害",
+          "pinyin": "shang'hai",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "上盖",
+          "pinyin": "shang'gai",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "呛咳",
+          "pinyin": "qiang'hai",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "商海",
+          "pinyin": "shang'hai",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "上海",
+          "pinyin": "shang'hai",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "伤害",
+          "pinyin": "shang'hai",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "上盖",
+          "pinyin": "shang'gai",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "呛咳",
+          "pinyin": "qiang'hai",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "上次",
+          "pinyin": "shang'ci",
+          "correction": "shangci",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "T9",
+      "input": "74369436",
+      "prefix": "",
+      "expected": [
+        "深圳"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 8.2717,
+      "enhancedMs": 8.2647,
+      "native": [
+        {
+          "text": "深圳",
+          "pinyin": "shen'zhen",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "神针",
+          "pinyin": "shen'zhen",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "沈振",
+          "pinyin": "shen'zhen",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "沈震",
+          "pinyin": "shen'zhen",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "信真",
+          "pinyin": "shen'zhen",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "深圳",
+          "pinyin": "shen'zhen",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "神针",
+          "pinyin": "shen'zhen",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "沈振",
+          "pinyin": "shen'zhen",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "沈震",
+          "pinyin": "shen'zhen",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "升温",
+          "pinyin": "sheng'wen",
+          "correction": "shengwen",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "T9",
+      "input": "482649468",
+      "prefix": "",
+      "expected": [
+        "广州"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 9.9408,
+      "enhancedMs": 10.5087,
+      "native": [
+        {
+          "text": "广州",
+          "pinyin": "guang'zhou",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "黄州",
+          "pinyin": "huang'zhou",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "光州",
+          "pinyin": "guang'zhou",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "黄胄",
+          "pinyin": "huang'zhou",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "光轴",
+          "pinyin": "guang'zhou",
+          "correction": "",
+          "consumed": 9
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "广州",
+          "pinyin": "guang'zhou",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "黄州",
+          "pinyin": "huang'zhou",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "光州",
+          "pinyin": "guang'zhou",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "黄胄",
+          "pinyin": "huang'zhou",
+          "correction": "",
+          "consumed": 9
+        },
+        {
+          "text": "杭州",
+          "pinyin": "hang'zhou",
+          "correction": "hangzhou",
+          "consumed": 9
+        }
+      ]
+    },
+    {
+      "group": "T9",
+      "input": "7487832",
+      "prefix": "",
+      "expected": [
+        "输入法"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 6.2569,
+      "enhancedMs": 6.5208,
+      "native": [
+        {
+          "text": "输入法",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入大",
+          "pinyin": "shu'ru'da",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入发",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入打",
+          "pinyin": "shu'ru'da",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "书普法",
+          "pinyin": "shu'pu'fa",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "输入法",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入大",
+          "pinyin": "shu'ru'da",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入发",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入打",
+          "pinyin": "shu'ru'da",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "收入达",
+          "pinyin": "shou'ru'da",
+          "correction": "shouruda",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "T9",
+      "input": "54782654",
+      "prefix": "",
+      "expected": [
+        "计算机"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 6.7551,
+      "enhancedMs": 6.5844,
+      "native": [
+        {
+          "text": "计算机",
+          "pinyin": "ji'suan'ji",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "计算力",
+          "pinyin": "ji'suan'li",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "及权力",
+          "pinyin": "ji'quan'li",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "及权利",
+          "pinyin": "ji'quan'li",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "其权力",
+          "pinyin": "ji'quan'li",
+          "correction": "",
+          "consumed": 8
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "计算机",
+          "pinyin": "ji'suan'ji",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "计算力",
+          "pinyin": "ji'suan'li",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "及权力",
+          "pinyin": "ji'quan'li",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "及权利",
+          "pinyin": "ji'quan'li",
+          "correction": "",
+          "consumed": 8
+        },
+        {
+          "text": "尽全力",
+          "pinyin": "jin'quan'li",
+          "correction": "jinquanli",
+          "consumed": 8
+        }
+      ]
+    },
+    {
+      "group": "T9",
+      "input": "73646649446364",
+      "prefix": "",
+      "expected": [
+        "人工智能"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 16.5263,
+      "enhancedMs": 20.3689,
+      "native": [
+        {
+          "text": "人工智能",
+          "pinyin": "ren'gong'zhi'neng",
+          "correction": "",
+          "consumed": 14
+        },
+        {
+          "text": "人工只能",
+          "pinyin": "ren'gong'zhi'neng",
+          "correction": "",
+          "consumed": 14
+        },
+        {
+          "text": "人工职能",
+          "pinyin": "ren'gong'zhi'neng",
+          "correction": "",
+          "consumed": 14
+        },
+        {
+          "text": "森工智能",
+          "pinyin": "sen'gong'zhi'neng",
+          "correction": "",
+          "consumed": 14
+        },
+        {
+          "text": "人工之梦",
+          "pinyin": "ren'gong'zhi'meng",
+          "correction": "",
+          "consumed": 14
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "人工智能",
+          "pinyin": "ren'gong'zhi'neng",
+          "correction": "",
+          "consumed": 14
+        },
+        {
+          "text": "人工只能",
+          "pinyin": "ren'gong'zhi'neng",
+          "correction": "",
+          "consumed": 14
+        },
+        {
+          "text": "人工职能",
+          "pinyin": "ren'gong'zhi'neng",
+          "correction": "",
+          "consumed": 14
+        },
+        {
+          "text": "森工智能",
+          "pinyin": "sen'gong'zhi'neng",
+          "correction": "",
+          "consumed": 14
+        },
+        {
+          "text": "任命只能",
+          "pinyin": "ren'ming'zhi'neng",
+          "correction": "renmingzhineng",
+          "consumed": 14
+        }
+      ]
+    },
+    {
+      "group": "T9",
+      "input": "5249826",
+      "prefix": "",
+      "expected": [
+        "开源"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": true,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 7.4215,
+      "enhancedMs": 9.2229,
+      "native": [
+        {
+          "text": "来源",
+          "pinyin": "lai'yuan",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "开园",
+          "pinyin": "kai'yuan",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "凯旋",
+          "pinyin": "kai'xuan",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "开源",
+          "pinyin": "kai'yuan",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "开元",
+          "pinyin": "kai'yuan",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "来源",
+          "pinyin": "lai'yuan",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "开园",
+          "pinyin": "kai'yuan",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "凯旋",
+          "pinyin": "kai'xuan",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "开源",
+          "pinyin": "kai'yuan",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "家园",
+          "pinyin": "jia'yuan",
+          "correction": "jiayuan",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "T9",
+      "input": "94674",
+      "prefix": "",
+      "expected": [
+        "隐私"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": true,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 4.5119,
+      "enhancedMs": 6.5308,
+      "native": [
+        {
+          "text": "引起",
+          "pinyin": "yin'qi",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "隐私",
+          "pinyin": "yin'si",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "心思",
+          "pinyin": "xin'si",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "因其",
+          "pinyin": "yin'qi",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "新奇",
+          "pinyin": "xin'qi",
+          "correction": "",
+          "consumed": 5
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "引起",
+          "pinyin": "yin'qi",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "隐私",
+          "pinyin": "yin'si",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "心思",
+          "pinyin": "xin'si",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "因其",
+          "pinyin": "yin'qi",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "中",
+          "pinyin": "zhong",
+          "correction": "zhong",
+          "consumed": 5
+        }
+      ]
+    },
+    {
+      "group": "T9",
+      "input": "5494",
+      "prefix": "",
+      "expected": [
+        "记忆"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": true,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 5.7633,
+      "enhancedMs": 4.6105,
+      "native": [
+        {
+          "text": "利益",
+          "pinyin": "li'yi",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "记忆",
+          "pinyin": "ji'yi",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "利息",
+          "pinyin": "li'xi",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "技艺",
+          "pinyin": "ji'yi",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "离子",
+          "pinyin": "li'zi",
+          "correction": "",
+          "consumed": 4
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "利益",
+          "pinyin": "li'yi",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "记忆",
+          "pinyin": "ji'yi",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "利息",
+          "pinyin": "li'xi",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "技艺",
+          "pinyin": "ji'yi",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "记者",
+          "pinyin": "ji'zhe",
+          "correction": "jizhe",
+          "consumed": 4
+        }
+      ]
+    },
+    {
+      "group": "T9",
+      "input": "943943",
+      "prefix": "",
+      "expected": [
+        "谢谢"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": true,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 6.8078,
+      "enhancedMs": 7.6257,
+      "native": [
+        {
+          "text": "这些",
+          "pinyin": "zhe'xie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "谢谢",
+          "pinyin": "xie'xie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "写着",
+          "pinyin": "xie'zhe",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "蟹蟹",
+          "pinyin": "xie'xie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "歇歇",
+          "pinyin": "xie'xie",
+          "correction": "",
+          "consumed": 6
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "这些",
+          "pinyin": "zhe'xie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "谢谢",
+          "pinyin": "xie'xie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "写着",
+          "pinyin": "xie'zhe",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "蟹蟹",
+          "pinyin": "xie'xie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "这个",
+          "pinyin": "zhe'ge",
+          "correction": "zhege",
+          "consumed": 6
+        }
+      ]
+    },
+    {
+      "group": "T9",
+      "input": "9245426",
+      "prefix": "",
+      "expected": [
+        "再见"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": true,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 7.4384,
+      "enhancedMs": 6.4482,
+      "native": [
+        {
+          "text": "外交",
+          "pinyin": "wai'jiao",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "再见",
+          "pinyin": "zai'jian",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "在建",
+          "pinyin": "zai'jian",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "再减",
+          "pinyin": "zai'jian",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "再建",
+          "pinyin": "zai'jian",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "外交",
+          "pinyin": "wai'jiao",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "再见",
+          "pinyin": "zai'jian",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "在建",
+          "pinyin": "zai'jian",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "再减",
+          "pinyin": "zai'jian",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "比较",
+          "pinyin": "bi'jiao",
+          "correction": "bijiao",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "T9-lock",
+      "input": "9426",
+      "prefix": "xi'",
+      "expected": [
+        "西安"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 1.5925,
+      "enhancedMs": 2.5083,
+      "native": [
+        {
+          "text": "西安",
+          "pinyin": "xi'an",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "稀薄",
+          "pinyin": "xi'bo",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "西岸",
+          "pinyin": "xi'an",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "锡安",
+          "pinyin": "xi'an",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "西奥",
+          "pinyin": "xi'ao",
+          "correction": "",
+          "consumed": 4
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "西安",
+          "pinyin": "xi'an",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "稀薄",
+          "pinyin": "xi'bo",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "西岸",
+          "pinyin": "xi'an",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "锡安",
+          "pinyin": "xi'an",
+          "correction": "",
+          "consumed": 4
+        },
+        {
+          "text": "吸纳",
+          "pinyin": "xi'na",
+          "correction": "xina",
+          "consumed": 4
+        }
+      ]
+    },
+    {
+      "group": "T9-lock",
+      "input": "744543",
+      "prefix": "shi'",
+      "expected": [
+        "世界"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 2.6594,
+      "enhancedMs": 3.1631,
+      "native": [
+        {
+          "text": "世界",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "时节",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "师姐",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "使节",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "石阶",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "世界",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "时节",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "师姐",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "使节",
+          "pinyin": "shi'jie",
+          "correction": "",
+          "consumed": 6
+        },
+        {
+          "text": "世纪",
+          "pinyin": "shi'ji",
+          "correction": "shiji",
+          "consumed": 6
+        }
+      ]
+    },
+    {
+      "group": "T9-lock",
+      "input": "64426",
+      "prefix": "ni'hao'",
+      "expected": [
+        "你好"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 1.4856,
+      "enhancedMs": 1.1495,
+      "native": [
+        {
+          "text": "你好",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你号",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "呢好",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "呢号",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "尼号",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "你好",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "你号",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "呢好",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "呢号",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        },
+        {
+          "text": "尼号",
+          "pinyin": "ni'hao",
+          "correction": "",
+          "consumed": 5
+        }
+      ]
+    },
+    {
+      "group": "context",
+      "input": "beijing",
+      "prefix": "",
+      "expected": [
+        "背景"
+      ],
+      "nativeTop1": false,
+      "nativeTop5": true,
+      "enhancedTop1": false,
+      "enhancedTop5": true,
+      "nativeMs": 3.4244,
+      "enhancedMs": 3.9707,
+      "native": [
+        {
+          "text": "北京",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "背景",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北境",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "贝京",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "倍径",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "北京",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "背景",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "毕竟",
+          "pinyin": "bi'jing",
+          "correction": "bijing",
+          "consumed": 7
+        },
+        {
+          "text": "北境",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "必经",
+          "pinyin": "bi'jing",
+          "correction": "bijing",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "context",
+      "input": "beijing",
+      "prefix": "",
+      "expected": [
+        "北京"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 3.2661,
+      "enhancedMs": 4.0844,
+      "native": [
+        {
+          "text": "北京",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "背景",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "北境",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "贝京",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "倍径",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "北京",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "背景",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "毕竟",
+          "pinyin": "bi'jing",
+          "correction": "bijing",
+          "consumed": 7
+        },
+        {
+          "text": "北境",
+          "pinyin": "bei'jing",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "未经",
+          "pinyin": "wei'jing",
+          "correction": "weijing",
+          "consumed": 7
+        }
+      ]
+    },
+    {
+      "group": "context",
+      "input": "shurufa",
+      "prefix": "",
+      "expected": [
+        "输入法"
+      ],
+      "nativeTop1": true,
+      "nativeTop5": true,
+      "enhancedTop1": true,
+      "enhancedTop5": true,
+      "nativeMs": 2.3457,
+      "enhancedMs": 2.7965,
+      "native": [
+        {
+          "text": "输入法",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入发",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入罚",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入阀",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入伐",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        }
+      ],
+      "enhanced": [
+        {
+          "text": "输入法",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入发",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入法啊",
+          "pinyin": "shu'ru'fa'a",
+          "correction": "shurufaa",
+          "consumed": 7
+        },
+        {
+          "text": "输入罚",
+          "pinyin": "shu'ru'fa",
+          "correction": "",
+          "consumed": 7
+        },
+        {
+          "text": "输入法阿",
+          "pinyin": "shu'ru'fa'a",
+          "correction": "shurufaa",
+          "consumed": 7
+        }
+      ]
+    }
+  ],
+  "apkSha256": "811eddc3cc8f7ed3abf85ef9e8604f9cffb4b8b8e1d9100fa1871011077d90ca",
+  "serial": "emulator-5580",
+  "androidApi": 35
+}

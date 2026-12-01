@@ -41,6 +41,15 @@ instrument('UiSmokeInstrumentation','hot-enable')
 try:
     instrument('SmokeInstrumentation','hot-reset')
     print(adb('shell','cmd','jobscheduler','run','-f','dev.zhimo.hotwords','31'), flush=True)
+    # Starting instrumentation restarts the IME process. Let the downloader finish
+    # and its asynchronous receiver go idle before opening the private snapshot.
+    started = time.monotonic()
+    while time.monotonic() - started < 40:
+        state = adb('shell', 'cmd', 'jobscheduler', 'get-job-state', 'dev.zhimo.hotwords', '31').split()
+        if time.monotonic() - started >= 3 and not {'active', 'pending'}.intersection(state):
+            break
+        time.sleep(.4)
+    adb('shell', 'am', 'wait-for-broadcast-idle')
     for attempt in range(12):
         try:
             instrument('SmokeInstrumentation','hot-inspect')

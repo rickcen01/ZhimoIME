@@ -1,6 +1,31 @@
 # 安卓键盘交互研究与改进
 
-2026-11-30 查阅官方使用说明、布局帮助和开源项目，基于已合并的 `0.4.0-alpha06` 实现本轮改进。以下依据包括仍在维护的帮助页面。搜狗的皮肤规范发布于 2021 年，仅用于理解成熟九键键盘的区域划分。
+0.7.0-alpha09 基于 0.6.0-alpha08。2026-11-30 对照安卓产品展示图、皮肤切图规范、官方操作说明，并下载安装 HeliBoard 与 Fcitx5 Android，对照触摸源码与实际键面。
+
+![知墨默认全键盘在同一 Android 15 编辑器里的前后对照，左为 alpha08，右为 alpha09](screenshots/keyboard-before-after.png)
+
+## 手感与键位
+
+| 观察依据 | 知墨的设计取舍 |
+|---|---|
+| 搜狗皮肤规范第 2 页把九键两侧各画成略窄于中间字母格的连续区域，全键盘第二排两端各留约半键。第 3 页的 1080 × 846 是皮肤画布像素。 | 九键按可用宽度分配左右栏，每侧在讯飞、搜狗和微信习惯中分别为 15.5%、16.5% 和 14%。全键盘第二排维持半键错列，A、L 的触摸区域延伸至整排边缘。比例为知墨选定的参数。[搜狗官方皮肤规范](https://img.shouji.sogou.com/wapdl/hole/202104/14/%E6%90%9C%E7%8B%97%E7%9A%AE%E8%82%A4%E6%89%8B%E6%9C%BA%E8%BE%93%E5%85%A5%E6%B3%95%E8%AE%BE%E8%AE%A1%E8%A7%84%E8%8C%832.0.pdf) |
+| 讯飞的安卓展示图有一排独立工具图标，微信的展示图使用大写键面、浅灰功能键和简洁空格。 | 收紧工具栏，保留中文无障碍名称。退格、Shift、空格及编辑器动作使用矢量图标。六套预设共用触摸行为，各自使用键帽留白、空格宽度、底行键序与配色。[讯飞开发者展示图](https://m.app.mi.com/details?id=com.iflytek.inputmethod) · [微信开发者展示图](https://play.google.com/store/apps/details?id=com.tencent.wetype) |
+| HeliBoard 的 KeyDetector 为边缘键保留额外热区，PointerTracker 在手指跨过边界一定距离后才改键，也处理多指按下和抬起的先后。握持姿势会影响落点，已有手机输入实验分别研究了双拇指、单拇指和食指。 | 使用 Android 设备提供的触摸容差。落在边界附近的小幅抖动保留原键，明确移到邻键则在松手时改选。第二根手指落下时先结束前一个字母，避免后来按下却先抬起的键抢先上屏。无须记录触摸轨迹。[KeyDetector](https://github.com/HeliBorg/HeliBoard/blob/106386356f0ff5b13ab6617bca4d1cea4d9513e6/app/src/main/java/helium314/keyboard/keyboard/KeyDetector.java) · [PointerTracker](https://github.com/HeliBorg/HeliBoard/blob/106386356f0ff5b13ab6617bca4d1cea4d9513e6/app/src/main/java/helium314/keyboard/keyboard/PointerTracker.java) · [Azenkot 与 Zhai 的触摸研究](https://research.google/pubs/touch-behavior-with-different-postures-on-soft-smartphone-keyboards/) |
+| Fcitx5 Android 为点击、长按、滑动设独立判定，空格和回车可使用不同音效。SwiftKey 提供可见的长按副符号，Gboard 用横滑空格移动光标。 | 向上滑动或长按输入角标。普通触摸在落指时给系统触感，设置里可关闭预览、关闭上滑、调整副字符长按时长或启用系统按键音。九键的角标直接上屏为数字。横滑空格按跨过的距离移动光标。[Fcitx5 手势实现](https://github.com/fcitx5-android/fcitx5-android/blob/0f4ef1d597e399f72e6e1e7a684e990259eded60/app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/CustomGestureView.kt) · [功能键定义](https://github.com/fcitx5-android/fcitx5-android/blob/0f4ef1d597e399f72e6e1e7a684e990259eded60/app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyDefPreset.kt) · [SwiftKey 副符号](https://support.microsoft.com/en-us/swiftkey-keyboard/how-do-i-turn-on-off-symbols-on-my-keyboard-1) · [Gboard 手势](https://support.google.com/gboard/answer/2842292) |
+
+在默认字号的竖屏上，工具图标和组词信息共用 54 dp 高的区域。输入拼音后，上方显示原编码，下方显示候选，首选加粗，展开后以较小字号显示读音。原版工具栏与状态栏合计 76 dp。输入首键时，屏幕上的字母仍在原位置。系统大字号可增加顶栏高度。
+
+### 同一屏幕上的键位测量
+
+在飞行模式的 Android 15 模拟器上安装两个项目的发行 APK，在同一普通输入框调出初装的英文全键盘。屏幕为 1080 × 2160 px、420 dpi。取截图中小写字形可见墨迹的左右边界中点，测量 Q 到 W 的水平距离，以及下一行 A 相对 Q 的水平偏移。字形中心会受字体影响，触摸热区另用点击事件验证。[HeliBoard 4.2](https://github.com/HeliBorg/HeliBoard/releases/tag/v4.2) · [Fcitx5 Android 0.1.3](https://github.com/fcitx5-android/fcitx5-android/releases/tag/0.1.3)
+
+| 实际键面 | Q 到 W | A 相对 Q 向右偏移 | 可见副字符 |
+|---|---:|---:|---|
+| HeliBoard 4.2 默认英文 | 108.5 px | 55 px | 数字与符号在字母右上方 |
+| Fcitx5 Android 0.1.3 默认英文 | 108.5 px | 54 px | 数字与符号在字母下方 |
+| 知墨默认中文全键盘 | 106.5 px | 54 px | 右上角标支持上滑与长按 |
+
+符号面板按常用、中文、英文、数学、单位、编程分组。键盘读取编辑器公开的字段类型，为邮箱提供 @ 和句点，为网址提供斜线，为电话号码提供 +、*、#，并根据数值字段的声明显示负号与小数点。密码、隐身等敏感输入状态会隐藏按键预览。
 
 ## 参考与落地
 
@@ -45,6 +70,6 @@
 
 ## 验证方式
 
-在 Android 8 与 Android 15 的独立模拟器上通过真实输入框和触摸事件验证。已有全拼、九宫格、纠错、撤销、敏感字段和本地记忆测试继续运行，另增加边缘点击、Shift、编辑面板、表情、数字行和敏感字段控件检查。
+在 Android 8 与 Android 15 的独立模拟器上通过真实输入框和触摸事件验证。新增的 15 个场景包含两指逆序抬起、空格与字母重叠、边缘抖动、明确滑向邻键、九键副数字及输入框专用布局。截屏检查工具栏、空格、退格和动作键的图形，另在窄屏与横屏检查底行能避开系统导航区。[深色窄屏九键](screenshots/keyboard-dark-narrow.png) · [深色横屏九键](screenshots/keyboard-dark-landscape.png) · [分类符号面板](screenshots/keyboard-symbols.png)
 
 布局默认值是本轮的工程选择。舒适度还需实际手机打字反馈，设置提供按键高度、底部留白和单手布局供调整。发布版本的结果和截图见 [验证记录](VERIFICATION.md)。

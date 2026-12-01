@@ -61,6 +61,8 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 report.putString("stream", "PASS focused undo regression\n"); finish(-1, report); return;
             }
             if (mode.equals("ergonomics")) { ergonomics(); report.putString("stream", "PASS " + passed.size() + " keyboard ergonomics scenarios\n"); finish(-1, report); return; }
+            if (mode.equals("icons")) { focus(101); keyboardIcons(); capture("keyboard-idle"); report.putString("stream", "PASS visible keyboard icons\n"); finish(-1, report); return; }
+            if (mode.equals("touch")) { touchKeyboard(); report.putString("stream", "PASS " + passed.size() + " touch keyboard scenarios\n"); finish(-1, report); return; }
             if (mode.equals("clipboard")) { privateClipboard(); report.putString("stream", "PASS " + passed.size() + " private clipboard scenarios\n"); finish(-1, report); return; }
             if (mode.equals("profiles")) { profiles(); report.putString("stream", "PASS " + passed.size() + " live profile scenarios\n"); finish(-1, report); return; }
             if (mode.equals("viewport")) {
@@ -406,6 +408,105 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         focus(103); click("编辑");
         check(!waitNode("私密复制").isEnabled() && !waitNode("私密剪切").isEnabled(), "sensitive fields disable copy and cut controls");
         focus(101); click("En/中");
+    }
+    private void points(long down, int action, int... xy) {
+        int size = xy.length / 2;
+        MotionEvent.PointerProperties[] fingers = new MotionEvent.PointerProperties[size];
+        MotionEvent.PointerCoords[] coords = new MotionEvent.PointerCoords[size];
+        for (int i = 0; i < size; i++) {
+            fingers[i] = new MotionEvent.PointerProperties(); fingers[i].id = i; fingers[i].toolType = MotionEvent.TOOL_TYPE_FINGER;
+            coords[i] = new MotionEvent.PointerCoords(); coords[i].x = xy[2*i]; coords[i].y = xy[2*i+1]; coords[i].pressure = 1; coords[i].size = 1;
+        }
+        MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, size, fingers, coords, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
+        try { if (!getUiAutomation().injectInputEvent(event, true)) throw new AssertionError("Touch injection failed"); }
+        finally { event.recycle(); }
+    }
+    private void overlap(android.graphics.Rect first, android.graphics.Rect second) {
+        long down = SystemClock.uptimeMillis(); int x = first.centerX(), y = first.centerY(), u = second.centerX(), v = second.centerY();
+        points(down, MotionEvent.ACTION_DOWN, x, y);
+        points(down, MotionEvent.ACTION_POINTER_DOWN | 1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT, x, y, u, v);
+        points(down, MotionEvent.ACTION_POINTER_UP | 1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT, x, y, u, v);
+        points(down, MotionEvent.ACTION_UP, x, y);
+    }
+    private void stroke(int x, int y, int u, int v) {
+        long down = SystemClock.uptimeMillis(); points(down, MotionEvent.ACTION_DOWN, x, y);
+        points(down, MotionEvent.ACTION_MOVE, (x+u)/2, (y+v)/2);
+        points(down, MotionEvent.ACTION_MOVE, u, v); points(down, MotionEvent.ACTION_UP, u, v);
+    }
+    private void editorType(int type) {
+        runOnMainSync(() -> { EditText field = editor.findViewById(101); field.setInputType(type); });
+        reset(101);
+    }
+    private void touchKeyboard() {
+        reset(101); chooseProfile("知墨默认");
+        if (find("9 → 26") != null) switchLayout("9 → 26");
+        if (find("中/En") != null) click("中/En");
+        keyboardIcons(); check(true, "toolbar, space, delete and editor action have visible glyphs in the screenshot");
+        android.graphics.Rect a = bounds("a"), l = bounds("l"), q = bounds("q"), w = bounds("w");
+        tap(a.left + 1, a.centerY()); tap(l.right - 1, l.centerY()); waitText(101, "al");
+        check(a.left == q.left && l.width() > w.width(), "staggered row outer margins accept A and L");
+        reset(101); for (int i = 0; i < 5; i++) overlap(q, w);
+        waitText(101, "qwqwqwqwqw"); check(true, "reversed two-finger lift order keeps ten letters in press order");
+        reset(101); click("↑"); overlap(q,w); waitText(101, "Qw");
+        check(true, "one-shot shift changes case without discarding the overlapping finger");
+        reset(101); overlap(q, bounds("空格或选择首候选")); overlap(bounds("空格或选择首候选"), w);
+        waitText(101, "q  w"); check(true, "overlapping letters and spaces preserve both boundaries");
+        reset(101); long t = SystemClock.uptimeMillis();
+        points(t, MotionEvent.ACTION_DOWN, q.right - 2, q.centerY()); points(t, MotionEvent.ACTION_MOVE, q.right + 2, q.centerY());
+        points(t, MotionEvent.ACTION_UP, q.right + 2, q.centerY()); waitText(101, "q");
+        stroke(q.centerX(), q.centerY(), w.centerX(), w.centerY()); waitText(101, "qw");
+        check(true, "edge jitter keeps the key and intentional slide selects its neighbour");
+        reset(101); t = SystemClock.uptimeMillis(); points(t, MotionEvent.ACTION_DOWN, q.centerX(), q.centerY());
+        points(t, MotionEvent.ACTION_CANCEL, q.centerX(), q.centerY()); SystemClock.sleep(100);
+        check(text(101).isEmpty(), "canceled touch commits no text");
+        stroke(q.centerX(), q.centerY(), q.centerX(), q.centerY() - q.height()*2/3); waitText(101, "1");
+        t = SystemClock.uptimeMillis(); points(t, MotionEvent.ACTION_DOWN, a.centerX(), a.centerY());
+        SystemClock.sleep(ViewConfiguration.getLongPressTimeout() + 150);
+        points(t, MotionEvent.ACTION_UP, a.centerX(), a.centerY()); waitText(101, "1@");
+        check(true, "flick and timed hold insert one literal alternate each");
+        click("En/中"); switchLayout("26 → 9"); reset(101);
+        android.graphics.Rect abc = bounds("abc");
+        stroke(abc.centerX(), abc.centerY(), abc.centerX(), abc.centerY()-abc.height()*2/3); waitText(101, "2");
+        check(find("展开候选") == null, "nine-key flick inserts a literal digit");
+        click("mno"); click("ghi"); click("ghi"); click("abc"); click("mno"); click("空格或选择首候选"); waitText(101, "2你好");
+        check(true, "normal nine-key taps immediately resume pinyin after a flick");
+        switchLayout("9 → 26"); reset(101); click("符"); click("数学符号"); click("≠"); click("单位符号"); click("℃");
+        click("编程符号"); click("{"); waitText(101, "≠℃{"); capture("keyboard-symbols"); click("返回"); waitNode("q");
+        check(true, "symbol categories insert exact literals and return to the keyboard");
+        int cls = android.text.InputType.TYPE_CLASS_TEXT;
+        editorType(cls | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        click("@"); click("."); waitText(101, "@."); check(find("中/En") == null, "email field offers direct at sign and dot");
+        editorType(cls | android.text.InputType.TYPE_TEXT_VARIATION_URI); click("/"); click("."); waitText(101, "/.");
+        check(true, "URI field offers slash and dot");
+        editorType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        click("-"); click("2"); click("."); click("5"); waitText(101, "-2.5"); check(true, "signed decimal field accepts its sign and separator");
+        editorType(android.text.InputType.TYPE_CLASS_PHONE); click("+"); click("1"); click("*"); click("#"); waitText(101, "+1*#");
+        check(true, "phone keypad enters international prefix and dial symbols");
+        editorType(cls);
+    }
+    private void keyboardIcons() {
+        String[] buttons = {"工具","打开私人剪贴板","空格或选择首候选","删除","下一项"};
+        android.graphics.Rect[] boxes = new android.graphics.Rect[buttons.length];
+        for (int i = 0; i < buttons.length; i++) boxes[i] = bounds(buttons[i]);
+        SystemClock.sleep(250);
+        android.graphics.Bitmap screen = getUiAutomation().takeScreenshot();
+        if (screen == null) throw new AssertionError("Fixture screenshot unavailable");
+        try {
+            for (int i = 0; i < boxes.length; i++) {
+                android.graphics.Rect b = boxes[i];
+                int radius = Math.min(b.width(),b.height()) / 3, count = 0;
+                int bg = screen.getPixel(b.centerX()-radius,b.centerY()-radius);
+                for (int y=b.centerY()-radius; y<b.centerY()+radius; y++) {
+                    for (int x=b.centerX()-radius; x<b.centerX()+radius; x++) {
+                        int color = screen.getPixel(x,y);
+                        if (Math.abs(android.graphics.Color.red(bg)-android.graphics.Color.red(color))
+                                + Math.abs(android.graphics.Color.green(bg)-android.graphics.Color.green(color))
+                                + Math.abs(android.graphics.Color.blue(bg)-android.graphics.Color.blue(color)) > 120) count++;
+                    }
+                }
+                if (count < 10) throw new AssertionError("Missing visible glyph: " + buttons[i]);
+            }
+        } finally { screen.recycle(); }
     }
     private void tap(int x, int y) {
         long now = SystemClock.uptimeMillis();
