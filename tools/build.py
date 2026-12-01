@@ -34,6 +34,11 @@ def zip_member(archive, name, data, compress=zipfile.ZIP_DEFLATED):
     info.external_attr = 0o644 << 16
     archive.writestr(info, data)
 
+def record_digest(output):
+    digest = hashlib.sha256(output.read_bytes()).hexdigest()
+    (output.with_suffix('.apk.sha256')).write_text(digest + '  ' + output.name + '\n', encoding='utf-8')
+    print(json.dumps({'apk': str(output), 'bytes': output.stat().st_size, 'sha256': digest}, ensure_ascii=False), flush=True)
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--sdk', type=Path, default=os.environ.get('ANDROID_HOME', r'C:\Users\11\AppData\Local\SGMBuild\sdk'))
@@ -44,8 +49,11 @@ def main():
     parser.add_argument('--native-only', action='store_true')
     parser.add_argument('--test-apk', action='store_true')
     parser.add_argument('--updater', action='store_true', help='Build the independent public-feed downloader')
+    parser.add_argument('--release-signing-dir', type=Path, help='Directory containing the authorized Harness signing bundle')
     args = parser.parse_args()
     if args.updater and (args.test_apk or args.native_only): parser.error('Select a single APK')
+    if args.test_apk and args.release_signing_dir:
+        parser.error('The release key is reserved for the keyboard and updater')
     WORK.mkdir(parents=True, exist_ok=True)
     os.environ.update({key: str(WORK.parent) for key in ['TEMP', 'TMP', 'TMPDIR']})
     java = need(args.jdk / 'bin' / ('java' + EXE))
@@ -136,20 +144,24 @@ def main():
                 if file.is_file(): zip_member(output, 'assets/' + file.relative_to(ROOT / 'app/src/main/assets').as_posix(), file.read_bytes())
     aligned = stage / 'aligned.apk'
     run(need(bt / ('zipalign' + EXE)), '-f', '-P', '16', '4', unsigned, aligned)
+    dist = ROOT / 'dist'; dist.mkdir(exist_ok=True)
+    output = dist / (UPDATER_NAME if args.updater else 'zhimo-instrumentation.apk' if args.test_apk else APK_NAME)
+    if args.release_signing_dir:
+        from sign_release import sign_aligned
+        sign_aligned(java, bt, args.release_signing_dir, aligned, output)
+        record_digest(output)
+        return
     # Development signing key is local to this task, excluded from the repository.
     key = WORK / 'zhimo-development.p12'
     if not key.exists():
         run(args.jdk / 'bin' / ('keytool' + EXE), '-genkeypair', '-keystore', key,
             '-storepass', 'android', '-keypass', 'android', '-alias', 'zhimo-dev',
             '-dname', 'CN=Zhimo Development', '-keyalg', 'RSA', '-keysize', '2048', '-validity', '3650')
-    dist = ROOT / 'dist'; dist.mkdir(exist_ok=True)
-    output = dist / (UPDATER_NAME if args.updater else 'zhimo-instrumentation.apk' if args.test_apk else APK_NAME)
     run(java, '-jar', bt / 'lib/apksigner.jar', 'sign', '--ks', key, '--ks-pass', 'pass:android',
         '--key-pass', 'pass:android', '--ks-key-alias', 'zhimo-dev', '--out', output, aligned)
     run(java, '-jar', bt / 'lib/apksigner.jar', 'verify', '--verbose', output)
     run(bt / ('zipalign' + EXE), '-c', '-P', '16', '4', output)
-    digest = hashlib.sha256(output.read_bytes()).hexdigest()
-    (output.with_suffix('.apk.sha256')).write_text(digest + '  ' + output.name + '\n', encoding='utf-8')
-    print(json.dumps({'apk': str(output), 'bytes': output.stat().st_size, 'sha256': digest}, ensure_ascii=False), flush=True)
+    record_digest(output)
+
 
 if __name__ == '__main__': main()

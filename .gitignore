@@ -5,6 +5,9 @@ local.properties
 *.jks
 *.keystore
 *.p12
+zhimo-signing.json
+ZhimoIME-Harness-Signing-*.zip
+ZhimoIME-*-signed.zip
 dist/
 *.log
 __pycache__/

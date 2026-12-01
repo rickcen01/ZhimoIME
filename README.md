@@ -68,6 +68,8 @@ APK 使用本地开发证书签名，属于预览版本。词库、统计语言�
 
 ### 发布下一个可更新版本
 
+维护者的云电脑 Harness 可以用私有签名包直接给已有的两个 APK 签名，也可以在构建时传入签名目录。两种方式都自动校验正式证书。[Harness 签名与取包说明](docs/HARNESS_SIGNING.md)
+
 递增 `version.properties` 中的版本号和 `versionCode`，并在 `CHANGELOG.md` 顶部记录更新说明。用与旧版相同的证书构建两个 APK，运行 `python tools/audit_apk.py` 和 `python tools/make_update_manifest.py`。将代码和生成的 `updates/android.json` 提交，并先推送版本标签。按标签 `v<versionName>` 创建 GitHub Release，上传原名的 `ZhimoIME-<versionName>.apk` 和 `ZhimoHotwords-<versionName>.apk`。确认两个附件公开可下载后再推送 `main`，手机就能发现新版本。
 
 ## 测试
