@@ -4,6 +4,8 @@
 
 Android 15 模拟器通过 20 项面板交互断言。在讯飞习惯、手势导航下，输入 `nihao` 后点底部剪贴板，再点原位置，候选栏重新显示「你好」。另外验证了工具子页与表情包详情的收起行为、重选表情分类，以及进入、直接切走或收起私人剪贴板时的安全窗口标记。[面板实点记录](toolbar-panels-0.18.1-alpha28-api35.json) · [复测脚本](../tools/test_toolbar_panels.py)
 
+使用公开的 alpha27 在 Android 8.0 选择 GitHub、Android 15 选择 GitLab，均能在知墨主页发现新版、取消后重新安装，并通过一次系统确认覆盖更新至 alpha28。两台模拟器上安装的 APK 摘要均与发布清单一致。[GitHub 更新记录](software-update-0.18.1-alpha28-emulator-5592-github.json) · [GitLab 更新记录](software-update-0.18.1-alpha28-emulator-5590-gitlab.json)
+
 # Android 0.18.0-alpha27 验证
 
 ## 百万词条规模与资源
