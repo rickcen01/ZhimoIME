@@ -12,6 +12,10 @@ alpha25 的首下使用系统删除音，每次定时连删单独播放一个随
 
 在 Android 8 实际输入框复核单点、连续删除、松手、滑出、取消和删除尚未上屏的拼音。系统静音、关闭系统触摸音、关闭知墨按键音和音量调为零时，长按仍能删除，音效请求和本地音轨启动均为零。样本未就绪时，也单独验证了一次系统删除音回退。[手势、静音与回退记录](delete-feedback-alpha25-emulator-5592.json)
 
+## 覆盖更新
+
+Android 8 选 GitHub，Android 15 选 GitLab，分别从公开版 alpha24 升到 alpha25。两个来源均核对了取消后重试、一次系统安装确认、版本显示以及安装后 APK 的 SHA-256。[GitHub 一键更新](software-update-0.16.2-alpha25-emulator-5592-github.json) · [GitLab 一键更新](software-update-0.16.2-alpha25-emulator-5590-gitlab.json)
+
 ## 以前的验证
 
 六套键盘的候选栏、各厂商参考高度、原版对照图和逐帧录屏在 alpha24 归档中。alpha23 另有动图授权、收录和隐身词库的实测。[alpha24 键盘与候选栏](https://github.com/rickcen01/ZhimoIME/blob/0b9e521805ff94083754d1e5748dc9ac27bc0c59/docs/VERIFICATION.md) · [alpha23 动图与隐身](https://github.com/rickcen01/ZhimoIME/blob/6d385887e45e0940f54815480ace8aac98c690a2/docs/VERIFICATION.md)
