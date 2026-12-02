@@ -29,6 +29,11 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
             getUiAutomation().setServiceInfo(info);
             editor = startActivitySync(new Intent().setClassName("dev.zhimo.ime.test", "dev.zhimo.ime.TestEditorActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            if (mode.equals("toolbar-panels") || mode.equals("toolbar-profiles")) {
+                if (mode.equals("toolbar-panels")) toolbarPanels(); else toolbarProfiles();
+                report.putString("stream", "PASS " + String.join(" / ", passed));
+                finish(-1, report); return;
+            }
             if (mode.equals("community-input") || mode.equals("large-input")) {
                 String[] fixture = mode.equals("large-input") ? publicCode.split(",", 2) : new String[]{"chengxsf", "成像算法"};
                 communityInput(fixture[0], fixture[1]);
@@ -372,6 +377,84 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             reset(101);
             if (initiallyPrivate && find("开启隐身") != null) toggleAt("开启隐身", "关闭隐身", true);
             if (!initiallyPrivate && find("关闭隐身") != null) toggleAt("关闭隐身", "开启隐身", false);
+        }
+    }
+
+    private void toolbarPanels() {
+        reset(101);
+        boolean initiallyPrivate = find("关闭隐身") != null;
+        if (initiallyPrivate) toggleAt("关闭隐身", "开启隐身", false);
+        try {
+            String[] buttons = {"工具", "编辑", "表情", "打开私人剪贴板"};
+            String[] selected = {"收起工具", "收起编辑", "收起表情", "收起私人剪贴板"};
+            String[] controls = {"键盘调整", "全选", "手势", "从系统收存"};
+            android.graphics.Rect[] locations = new android.graphics.Rect[buttons.length];
+            for (int i = 0; i < buttons.length; i++) locations[i] = bounds(buttons[i]);
+            for (int i = 0; i < buttons.length; i++) {
+                panelTap(locations[i]); waitNode(controls[i]);
+                check(waitNode(selected[i]).isSelected(), "active " + buttons[i] + " shortcut announces its collapse action");
+                if (i == 3) check(secureImeWindow(), "clipboard open secures the IME surface");
+                panelTap(locations[i]); waitGone(controls[i]); waitNode("空格或选择首候选");
+                check(text(101).isEmpty(), "second tap on " + buttons[i] + " restores keys without editing text");
+            }
+            check(!secureImeWindow(), "closing the clipboard restores the normal field's window flags");
+            panelTap(locations[0]); click("输入习惯"); waitNode("字号与布局文件");
+            check(waitNode(selected[0]).isSelected(), "profile selection belongs to the tools shortcut");
+            panelTap(locations[0]); waitNode("空格或选择首候选"); waitGone("字号与布局文件");
+            panelTap(locations[0]); click("键盘调整"); waitNode("恢复默认尺寸");
+            panelTap(locations[0]); waitNode("空格或选择首候选"); waitGone("恢复默认尺寸");
+            check(true, "one tools tap closes its nested profiles and resize panels");
+
+            panelTap(locations[0]); waitNode("键盘调整");
+            panelTap(locations[1]); waitNode("全选"); waitGone("键盘调整");
+            panelTap(locations[2]); waitNode("手势"); waitGone("全选");
+            click("笑脸"); waitNode("😀"); click("手势"); waitNode("👍");
+            click("手势"); waitNode("👍"); click("生活"); waitNode("🐱");
+            click("🐱"); waitText(101, "🐱"); waitNode("手势");
+            check(true, "tools, editing and emoji switch directly; category changes and repeated tabs keep emoji usable");
+            panelTap(locations[3]); waitNode("从系统收存"); waitGone("手势");
+            check(secureImeWindow(), "switching from emoji to the clipboard protects its previews");
+            panelTap(locations[1]); waitNode("全选"); waitGone("从系统收存");
+            check(!secureImeWindow(), "switching directly away from the clipboard releases its secure surface");
+            panelTap(locations[1]); waitGone("全选"); waitNode("空格或选择首候选"); waitText(101, "🐱");
+            check(true, "closing the last panel returns to the same editor with its emoji intact");
+
+            panelTap(locations[2]); click("表情包");
+            String tile = "表情包 " + new String(android.util.Base64.decode(publicCode, android.util.Base64.DEFAULT),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            waitNode(tile); longClick(tile); waitNode("发送原文件");
+            check(waitNode(selected[2]).isSelected(), "sticker actions belong to the emoji shortcut");
+            click("返回"); waitGone("发送原文件"); waitNode(tile); waitNode("添加 / 管理");
+            longClick(tile); waitNode("发送原文件"); panelTap(locations[2]);
+            waitNode("空格或选择首候选"); waitGone("发送原文件"); waitText(101, "🐱");
+            check(true, "sticker back returns to the collection and tapping the emoji shortcut closes sticker actions");
+
+            panelTap(locations[0]); waitNode("键盘调整"); type("n"); waitText(101, "🐱n");
+            waitNode("清空拼音"); waitGone("键盘调整");
+            check(find("收起工具") == null, "hardware letter closes the tools panel and shows the live candidate bar");
+            click("清空拼音"); waitText(101, "🐱");
+            reset(101); chooseProfile("讯飞习惯"); type("nihao"); waitNihao();
+            android.graphics.Rect footer = bounds("打开私人剪贴板");
+            panelTap(footer); waitNode("从系统收存"); waitText(101, "nihao");
+            panelTap(footer); waitGone("从系统收存"); waitNihao(); waitText(101, "nihao");
+            check(find("工具") == null, "closing iFlytek footer clipboard restores composition candidates and keeps the idle toolbar hidden");
+        } finally {
+            if (initiallyPrivate) {
+                if (find("返回") != null) click("返回");
+                if (find("开启隐身") != null) toggleAt("开启隐身", "关闭隐身", true);
+            }
+        }
+    }
+    private void panelTap(android.graphics.Rect rect) { tap(rect.centerX(), rect.centerY()); }
+    private void toolbarProfiles() {
+        for (String profile : new String[]{"讯飞习惯", "搜狗习惯", "微信习惯", "Gboard 习惯", "SwiftKey 习惯", "知墨默认"}) {
+            reset(101); chooseProfile(profile); waitNode("空格或选择首候选");
+            android.graphics.Rect emoji = bounds("表情"), clips = bounds("打开私人剪贴板"), edit = bounds("编辑");
+            panelTap(emoji); waitNode("手势"); panelTap(emoji); waitGone("手势"); waitNode("空格或选择首候选");
+            panelTap(clips); waitNode("从系统收存"); panelTap(clips); waitGone("从系统收存"); waitNode("空格或选择首候选");
+            panelTap(emoji); waitNode("手势"); panelTap(edit); waitNode("全选"); waitGone("手势");
+            type("n"); waitText(101, "n"); waitGone("全选"); waitNode("清空拼音"); click("清空拼音"); waitText(101, "");
+            check(true, profile + " opens and collapses emoji/clipboard and accepts typing after switching to edit");
         }
     }
 

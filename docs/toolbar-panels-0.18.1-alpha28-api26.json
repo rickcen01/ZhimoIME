@@ -1,0 +1,53 @@
+{
+  "version": "0.18.1-alpha28",
+  "androidApi": 26,
+  "avd": "Zhimo_API26",
+  "apkSha256": "2da6396debf4cd9ff253a4fa1f4a5ec7081f798c95a026b44d030db5a1cb11b7",
+  "runs": {
+    "privacy-toggle": {
+      "instrumentationSha256": "c689d0b9462077c112e1640aa2ce5bb199c387bd1ad8c5f389ac87dfbdd47ffa",
+      "checks": [
+        "知墨默认 toggles at the same touch position",
+        "知墨默认 hides tools and privacy from the first letter",
+        "知墨默认 keeps the completed spelling free of shortcuts",
+        "讯飞习惯 toggles at the same touch position",
+        "讯飞习惯 hides tools and privacy from the first letter",
+        "讯飞习惯 keeps the completed spelling free of shortcuts",
+        "搜狗习惯 toggles at the same touch position",
+        "搜狗习惯 hides tools and privacy from the first letter",
+        "搜狗习惯 keeps the completed spelling free of shortcuts",
+        "微信习惯 toggles at the same touch position",
+        "微信习惯 hides tools and privacy from the first letter",
+        "微信习惯 keeps the completed spelling free of shortcuts",
+        "Gboard 习惯 toggles at the same touch position",
+        "Gboard 习惯 hides tools and privacy from the first letter",
+        "Gboard 习惯 keeps the completed spelling free of shortcuts",
+        "SwiftKey 习惯 toggles at the same touch position",
+        "SwiftKey 习惯 hides tools and privacy from the first letter",
+        "SwiftKey 习惯 keeps the completed spelling free of shortcuts",
+        "the tools tile remains open and switches both ways",
+        "expanded private spelling has no menu or shield",
+        "private spelling commits and restores the active shield at idle",
+        "next-word suggestions have no menu or shield",
+        "dismissing suggestions restores the toolbar and preserves committed text",
+        "nine-key composition hides shortcuts from the first digit",
+        "nine-key expanded candidates contain no shortcuts",
+        "deleting within a spelling keeps the candidate strip",
+        "password protection survives switching global incognito off",
+        "no-personalized-learning input keeps its independent protection",
+        "keyboard and settings share the global switch"
+      ]
+    },
+    "toolbar-profiles": {
+      "instrumentationSha256": "a86bf7d71113fdec86b1109efe3aa5c1cd507d1ec2990ec66171e3f8862770a5",
+      "checks": [
+        "讯飞习惯 opens and collapses emoji/clipboard and accepts typing after switching to edit",
+        "搜狗习惯 opens and collapses emoji/clipboard and accepts typing after switching to edit",
+        "微信习惯 opens and collapses emoji/clipboard and accepts typing after switching to edit",
+        "Gboard 习惯 opens and collapses emoji/clipboard and accepts typing after switching to edit",
+        "SwiftKey 习惯 opens and collapses emoji/clipboard and accepts typing after switching to edit",
+        "知墨默认 opens and collapses emoji/clipboard and accepts typing after switching to edit"
+      ]
+    }
+  }
+}

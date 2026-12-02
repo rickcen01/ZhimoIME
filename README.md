@@ -1,6 +1,6 @@
 # 知墨输入法 · Android
 
-一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.18.0-alpha27**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
+一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.18.1-alpha28**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
 
 知墨的出发点是让键盘记住你常选的词，同时把每次敲下的拼音留在手机上。全拼、九宫格、纠错和个人记忆都在本机工作。想用新梗或获取新版时，可以用知墨内置的下载功能获取社区拼音词库、公开热榜与签名安装包。
 
@@ -18,7 +18,7 @@
 
 ## 安装试用
 
-GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.18.0-alpha27.apk/raw?ref=android-v0.18.0-alpha27) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.18.0-alpha27/ZhimoIME-0.18.0-alpha27.apk)
+GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.18.1-alpha28.apk/raw?ref=android-v0.18.1-alpha28) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.18.1-alpha28/ZhimoIME-0.18.1-alpha28.apk)
 
 打开「我的表情包 → 自动收录 → 收录微信和抖音动图」，授权后即可收录两款应用新写入、且系统允许知墨读取的动画。Android 10 及以上从系统共享图片库收录，聊天应用的私有缓存受系统保护。已有的动图可以在「查找动图目录」里手动搜索共享存储。点击权限状态可直接进入系统页面开启或撤销“所有文件访问”，使用系统目录选择器只需同意读取选中的目录。[表情包指南](docs/STICKERS.md)
 
@@ -79,6 +79,8 @@ APK 使用本地开发证书签名，属于预览版本。词库、统计语言�
 更新器只向固定 HTTPS 地址下载公开榜单，来源可见下载 IP、时间和统一的客户端名称。键盘打开更新页时只指定组件名。热词在本地生成拼音，长标题也支持按前两个完整音节查找。前两项保留原有顺序，第三项可显示一条标记「热榜」的匹配词。两天后缩小匹配范围，七天后停止推荐。输入过程在本机完成。抖音移动应用开放清单列出视频和图文搜索，未列出搜索框逐字联想。[官方能力清单](https://developer.open-douyin.com/docs/resource/zh-CN/dop/develop/openapi/list) 榜单时间取自来源标注的抖音采集时间。[公开数据源说明](https://github.com/solarhell/hot-search-crawler)
 
 「从文件导入」支持同一公开快照、抖音开放平台的成功响应和自定义 JSON。自定义格式指定 `zhimoHotwords` 整数 1、`published` 的 UTC 毫秒时间戳和 `words` 数组，每项是文字与分音节拼音，例如 `["知墨输入法","zhi'mo'shu'ru'fa"]`。最多 256 条、192 KiB。导入失败会保留当前词包。[抖音开放平台文档](https://open.douyin.com/platform/resource/docs/openapi/data-open-service/hot-video-data/get-current-hot-words/)
+
+点键盘上的工具、编辑、表情或私人剪贴板按钮可打开对应面板。当前入口会高亮，再点一次就回到键盘。点另一个入口可直接切换面板。
 
 界面改进参考了成熟输入法的官方说明，设计取舍和来源见 [键盘交互研究](docs/KEYBOARD_DESIGN.md)。
 

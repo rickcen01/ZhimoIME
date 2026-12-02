@@ -46,7 +46,7 @@ final class KeyboardView extends LinearLayout {
     private final int[] screenPosition = new int[2];
     private final HorizontalScrollView candidateScroll;
     private final TextView status, idleStatus, preview;
-    private final Button idleUndo, toolbarClip, footClip;
+    private final Button tools, emoji, edit, idleUndo, toolbarClip, footClip;
     private final LinearLayout footBar;
     private boolean previewVisible;
     private final android.graphics.Rect previewBounds = new android.graphics.Rect();
@@ -107,7 +107,7 @@ final class KeyboardView extends LinearLayout {
         });
         strip = new FrameLayout(context);
         toolbar = new LinearLayout(context); toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        Button tools = small("工具", "TOOLS"), emoji = small("表情", "EMOJI"), edit = small("编辑", "EDIT");
+        tools = small("工具", "TOOLS"); emoji = small("表情", "EMOJI"); edit = small("编辑", "EDIT");
         layout = small("26 / 9", "LAYOUT"); privacy = small("隐身", "PRIVATE");
         Button[] shortcuts;
         switch (profile) {
@@ -455,7 +455,7 @@ final class KeyboardView extends LinearLayout {
             privateDisplay = privateMode; sensitiveField = sensitive; manualPrivacy = manual;
             // Keep the tool tile at the same location while refreshing dependent controls.
             if (panel.equals("tools") || panel.equals("edit")) {
-                String previous = panel; panel = ""; showPanel(previous);
+                showPanel(panel);
             }
         }
     }
@@ -504,17 +504,20 @@ final class KeyboardView extends LinearLayout {
                 android.view.inputmethod.InputMethodManager manager = c.getSystemService(android.view.inputmethod.InputMethodManager.class);
                 if (manager != null) manager.showInputMethodPicker();
             }
-            else if (action.equals("TOOLS")) showPanel("tools");
+            else if (action.equals("TOOLS")) togglePanel("tools");
             else if (action.equals("PROFILES")) showPanel("profiles");
             else if (action.equals("OPEN_SYMBOLS")) { closePanel(); actions.key("SYMBOL"); }
             else if (action.startsWith("PROFILE:")) { closePanel(); prefs.applyProfile(KeyboardProfile.from(action.substring(8))); }
-            else if (action.equals("EDIT")) showPanel("edit");
-            else if (action.equals("EMOJI")) showPanel("emoji");
+            else if (action.equals("EDIT")) togglePanel("edit");
+            else if (action.equals("EMOJI")) togglePanel("emoji");
             else if (action.equals("STICKERS")) showPanel("stickers");
             else if (action.equals("PANEL_BACK")) closePanel();
             else if (action.equals("RESIZE")) showPanel("resize");
             else if (action.startsWith("HAND:")) { prefs.hand(action.substring(5)); closePanel(); applyKeyboardPadding(); }
-            else if (action.startsWith("EMOJI_PAGE:")) { emojiPage = Integer.parseInt(action.substring(11)); showPanel("emoji"); }
+            else if (action.startsWith("EMOJI_PAGE:")) {
+                int page = Integer.parseInt(action.substring(11));
+                if (!panel.equals("emoji") || page != emojiPage) { emojiPage = page; showPanel("emoji"); }
+            }
             else {
                 if (action.equals("LAYOUT") || (action.equals("PRIVATE") && !panel.equals("tools")) || action.equals("HOME")
                         || action.equals("SETTINGS") || action.equals("MEMORY")) closePanel();
@@ -769,9 +772,6 @@ final class KeyboardView extends LinearLayout {
         toolbarClip.setEnabled(clipActive); toolbarClip.setAlpha(clipActive ? 1f : .4f);
         if (footClip != null) { footClip.setEnabled(clipActive); footClip.setAlpha(clipActive ? 1f : .4f); }
         renderSyllables(syllables, prefix);
-        boolean hasChoices = composing || !candidates.isEmpty();
-        toolbar.setVisibility(hasChoices ? GONE : VISIBLE);
-        candidateBar.setVisibility(hasChoices ? VISIBLE : GONE);
         if (wordMenu != null && (busy || shownRevision != revision || privateMode)) {
             wordMenu.dismiss(); wordMenu = null;
         }
@@ -911,6 +911,9 @@ final class KeyboardView extends LinearLayout {
         menu.show(); feedback.play("HOLD"); return true;
     }
     private void updateExpanded() {
+        boolean showChoices = panel.isEmpty() && (shownComposing || !shown.isEmpty());
+        toolbar.setVisibility(showChoices ? GONE : VISIBLE);
+        candidateBar.setVisibility(showChoices ? VISIBLE : GONE);
         keys.setVisibility(expanded || !panel.isEmpty() ? GONE : VISIBLE);
         utilityPanel.setVisibility(panel.isEmpty() ? GONE : VISIBLE);
         candidatePanel.setVisibility(expanded && panel.isEmpty() ? VISIBLE : GONE);
@@ -1114,6 +1117,34 @@ final class KeyboardView extends LinearLayout {
         keys.cancelPress(); stopRepeat(); panel = "";
         if (utilityPanel != null) { utilityPanel.removeAllViews(); updateExpanded(); }
         releaseClipboardPanel();
+        updatePanelShortcuts();
+    }
+    boolean hasOpenPanel() { return !panel.isEmpty(); }
+    private String panelShortcut() {
+        switch (panel) {
+            case "stickers": case "sticker_actions": return "emoji";
+            case "profiles": case "resize": return "tools";
+            default: return panel;
+        }
+    }
+    private void togglePanel(String name) {
+        if (name.equals(panelShortcut())) closePanel();
+        else showPanel(name);
+    }
+    private void updatePanelShortcuts() {
+        String active = panelShortcut();
+        markShortcut(tools, active.equals("tools"), "工具", "收起工具");
+        markShortcut(emoji, active.equals("emoji"), "表情", "收起表情");
+        markShortcut(edit, active.equals("edit"), "编辑", "收起编辑");
+        markShortcut(toolbarClip, active.equals("clipboard"), "打开私人剪贴板", "收起私人剪贴板");
+        if (footClip != null) markShortcut(footClip, active.equals("clipboard"), "打开私人剪贴板", "收起私人剪贴板");
+    }
+    private void markShortcut(Button button, boolean selected, String openLabel, String closeLabel) {
+        if (button.isSelected() == selected) return;
+        button.setSelected(selected);
+        button.setContentDescription(selected ? closeLabel : openLabel);
+        int normal = profile == KeyboardProfile.IFLYTEK && !Ui.dark(getContext()) ? 0xff5c5c5c : ink;
+        button.setTextColor(selected ? accent : normal);
     }
     void cancelTouches() { keys.cancelPress(); stopRepeat(); }
     PrivateClipboardPanel clipboardPanel() { return clipboard; }
@@ -1122,7 +1153,6 @@ final class KeyboardView extends LinearLayout {
         if (clipboard != null) { clipboard = null; actions.clipboardClosed(); }
     }
     private void showPanel(String name) {
-        if (name.equals(panel) && !name.equals("emoji")) { closePanel(); return; }
         keys.cancelPress(); stopRepeat(); expanded = false; panel = name; utilityPanel.removeAllViews();
         releaseClipboardPanel();
         LinearLayout heading = new LinearLayout(getContext()); heading.setGravity(Gravity.CENTER_VERTICAL);
@@ -1191,9 +1221,10 @@ final class KeyboardView extends LinearLayout {
             controls.addView(bottomLabel);
             resizeSlider(controls, bottomLabel, false);
             Button reset = small("恢复默认尺寸", "");
-            reset.setOnClickListener(v -> { prefs.height(profile.height); prefs.bottomSpace(6); panel = ""; showPanel("resize"); });
+            reset.setOnClickListener(v -> { prefs.height(profile.height); prefs.bottomSpace(6); showPanel("resize"); });
             controls.addView(reset, new LayoutParams(-1, Ui.dp(getContext(), 40)));
         }
+        updatePanelShortcuts();
         updateExpanded();
     }
     private void resizeSlider(LinearLayout parent, TextView label, boolean height) {

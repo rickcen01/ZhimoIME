@@ -23,6 +23,36 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (mode.equals("toolbar-setup") || mode.equals("toolbar-restore")) {
+                Prefs prefs = new Prefs(context);
+                android.content.SharedPreferences saved = context.getSharedPreferences("qa.toolbar.original", 0);
+                StickerLibrary library = StickerLibrary.get(context);
+                if (mode.equals("toolbar-setup")) {
+                    if (!saved.contains("profile")) saved.edit().putString("profile", prefs.profile().id)
+                            .putBoolean("t9", prefs.t9()).putBoolean("incognito", prefs.incognito())
+                            .putBoolean("english", prefs.english()).commit();
+                    byte[] gif = QaMedia.contents("fixture.gif");
+                    String id = new java.math.BigInteger(1, java.security.MessageDigest.getInstance("SHA-256").digest(gif)).toString(16);
+                    id = String.format(java.util.Locale.ROOT, "%64s", id).replace(' ', '0');
+                    if (library.importCaptured(new ByteArrayInputStream(gif), "fixture.gif") == 1) saved.edit().putString("seed", id).commit();
+                    String tile = null;
+                    for (StickerLibrary.Item item : library.list()) if (item.id.equals(id)) tile = item.name;
+                    check(tile != null, "GIF fixture visible");
+                    prefs.data.edit().putString("profile", "zhimo").putBoolean("t9", false)
+                            .putBoolean("english", false).putBoolean("incognito", false).commit();
+                    report.putString("stream", "PASS toolbar-fixture " + tile);
+                } else {
+                    if (saved.contains("profile")) {
+                        prefs.data.edit().putString("profile", saved.getString("profile", "zhimo"))
+                                .putBoolean("t9", saved.getBoolean("t9", false)).putBoolean("english", saved.getBoolean("english", false))
+                                .putBoolean("incognito", saved.getBoolean("incognito", false)).commit();
+                        if (saved.contains("seed")) library.remove(saved.getString("seed", ""));
+                        saved.edit().clear().commit();
+                    }
+                    report.putString("stream", "PASS restored toolbar fixture");
+                }
+                finish(-1, report); return;
+            }
             if (mode.startsWith("extended-")) {
                 report.putString("stream", LargeDownloadChecks.run(this, mode)); finish(-1, report); return;
             }

@@ -332,6 +332,16 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     }
     @Override public void key(String key) {
         if (!active && !key.equals("SETTINGS")) return;
+        if (key.equals("CLIP_OPEN")) {
+            if (keyboard.clipboardPanel() != null) keyboard.closePanel();
+            else if (clipboardAllowed()) {
+                // Secure the window before constructing previews or requesting their contents.
+                getWindow().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                keyboard.openClipboard();
+                refreshClips();
+            }
+            return;
+        }
         if (editorRead != null && !Arrays.asList("PRIVATE", "HIDE", "SETTINGS", "MEMORY").contains(key)) {
             deferredKeys.addLast(key); return;
         }
@@ -493,11 +503,6 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     }
     private void clipboardAction(String command) {
         if (!clipboardAllowed()) return;
-        if (command.equals("CLIP_OPEN")) {
-            // Secure the surface before constructing any preview views.
-            getWindow().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-            keyboard.openClipboard(); refreshClips(); return;
-        }
         if (command.equals("CLIP_PREV") || command.equals("CLIP_NEXT")) {
             PrivateClipboardPanel panel = keyboard.clipboardPanel();
             if (panel != null) { panel.move(command.equals("CLIP_NEXT")); refreshClips(); }
@@ -753,6 +758,13 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (buffer.isEmpty()) { selection.external(newStart, newEnd); resetContext(); resetPhrase(); t9.clear(); invalidate(); render(); }
     }
     @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (active && keyboard != null && keyboard.hasOpenPanel()
+                && !event.isCtrlPressed() && !event.isAltPressed() && !event.isMetaPressed()) {
+            if (keyCode == KeyEvent.KEYCODE_ESCAPE) { keyboard.closePanel(); return true; }
+            if (event.isPrintingKey() || keyCode == KeyEvent.KEYCODE_SPACE || keyCode == KeyEvent.KEYCODE_DEL
+                    || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)
+                keyboard.closePanel();
+        }
         if (keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
             long id = ((long) event.getDeviceId() << 32) | keyCode;
             if (event.getRepeatCount() > 0 && composingReturns.contains(id)) return true;
