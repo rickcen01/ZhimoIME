@@ -40,4 +40,8 @@ Android 8 另用真实 Keystore 词库写入测试偏好 `liangxi → 练习`，
 
 候选耗时为模拟器预热后每项三次的引擎查询时间，排除触摸、去抖和绘制。33 项定向样本的中位数为 8.864 → 8.262 毫秒，P95 为 19.488 → 18.708 毫秒。48 项独立样本的中位数为 12.172 → 16.036 毫秒，P95 为 22.363 → 43.206 毫秒。Android 8 的 37 项中位数为 5.219 → 5.354 毫秒，P95 为 18.099 → 18.521 毫秒。新增搜索需要额外计算，模拟器之间的竞争也会影响长尾耗时。[基准工具](../tools/benchmark_short_input.py)
 
+为复核 48 项那一轮较高的 P95，又在同一模拟器依次运行旧版、新版、新版、旧版。每版合并 288 次预热查询后，中位数为 12.737 → 12.773 毫秒，P95 为 23.681 → 24.682 毫秒。以上保留了首轮观察与交错复测两组数据。[逐次查询耗时与安装包摘要](repeat-paired-timing-alpha21-emulator-5590.json)
+
 签名 APK 包含 ARM64 与 x86_64 引擎，已核对模型、签名证书、权限、16 KiB 对齐与发布清单。安装包 SHA-256 为 `5d88a7010fbcb8a3c69f682a8498cd503caab4b6336328c758832d31e073ea43`。[APK 审计](apk-audit.json) · [更新清单](../updates/android-single.json) · [算法与来源](research/pinyin-short-input.md)
+
+两条公开更新路径均已用正式 alpha20 客户端验证。Android 8 选择 GitHub，Android 15 选择 GitLab，两端都在取消后成功重试，只需一次系统安装确认，升级后的应用包摘要与发布清单一致。[GitHub 应用内升级](software-update-0.15.0-alpha21-emulator-5592-github.json) · [GitLab 应用内升级](software-update-0.15.0-alpha21-emulator-5590-gitlab.json)

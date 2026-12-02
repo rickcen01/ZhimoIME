@@ -1,0 +1,838 @@
+{
+  "avd": "Zhimo_API35",
+  "instrumentationSha256": "4cad514c3b6a0a9f1c41486b4497f7a1f05cc05c4569de14b47620b5a45f5d83",
+  "fixtureSha256": "c92eb2c9626635264c547c597be6d051d9e53b62cfa02a1578ecf371001aadf3",
+  "measurement": "The same benchmark process was started fresh in each pass on emulator-5590, running tools/benchmark_short_input.py with pinyin-repeat-heldout.tsv. Three warm candidate calls per input in each pass. Alternating versions in ABBA order. Times exclude rendering, editor IPC and program startup.",
+  "runs": [
+    {
+      "order": 1,
+      "version": "alpha20",
+      "apkSha256": "2304d9ea3d047222c9cd57328cb0fc81fd7d25767c0d42d89708d700eee6d159",
+      "cases": 48,
+      "top1": 26,
+      "top5": 37,
+      "top9": 37,
+      "queryMedianMs": 12.159,
+      "queryP95Ms": 23.038
+    },
+    {
+      "order": 2,
+      "version": "alpha21",
+      "apkSha256": "5d88a7010fbcb8a3c69f682a8498cd503caab4b6336328c758832d31e073ea43",
+      "cases": 48,
+      "top1": 35,
+      "top5": 41,
+      "top9": 41,
+      "queryMedianMs": 11.188,
+      "queryP95Ms": 22.194
+    },
+    {
+      "order": 3,
+      "version": "alpha21",
+      "apkSha256": "5d88a7010fbcb8a3c69f682a8498cd503caab4b6336328c758832d31e073ea43",
+      "cases": 48,
+      "top1": 35,
+      "top5": 41,
+      "top9": 41,
+      "queryMedianMs": 14.284,
+      "queryP95Ms": 25.454
+    },
+    {
+      "order": 4,
+      "version": "alpha20",
+      "apkSha256": "2304d9ea3d047222c9cd57328cb0fc81fd7d25767c0d42d89708d700eee6d159",
+      "cases": 48,
+      "top1": 26,
+      "top5": 37,
+      "top9": 37,
+      "queryMedianMs": 13.15,
+      "queryP95Ms": 26.08
+    }
+  ],
+  "aggregate": {
+    "alpha20": {
+      "queries": 288,
+      "p50Ms": 12.737,
+      "p95Ms": 23.681
+    },
+    "alpha21": {
+      "queries": 288,
+      "p50Ms": 12.773,
+      "p95Ms": 24.682
+    }
+  },
+  "queryUsByGroupAndInput": {
+    "alpha20": {
+      "consistent|changuanchanguan": [
+        30832,
+        21741,
+        21887,
+        26080,
+        22587,
+        21398
+      ],
+      "one-side|canguanchanguan": [
+        24591,
+        20178,
+        20091,
+        21100,
+        22114,
+        19834
+      ],
+      "clean|canguancanguan": [
+        19514,
+        15753,
+        17131,
+        23625,
+        14289,
+        17073
+      ],
+      "consistent|zenglizengli": [
+        12574,
+        11343,
+        12987,
+        16629,
+        11004,
+        14087
+      ],
+      "one-side|zenglizhengli": [
+        17308,
+        17052,
+        17726,
+        22498,
+        15124,
+        19574
+      ],
+      "clean|zhenglizhengli": [
+        22274,
+        19487,
+        19500,
+        23141,
+        18907,
+        21995
+      ],
+      "consistent|sulisuli": [
+        6849,
+        6123,
+        7521,
+        9477,
+        6738,
+        7844
+      ],
+      "one-side|shulisuli": [
+        8781,
+        7720,
+        8093,
+        10669,
+        8150,
+        10606
+      ],
+      "clean|shulishuli": [
+        12493,
+        11456,
+        11207,
+        14219,
+        11354,
+        12505
+      ],
+      "consistent|cangsicangsi": [
+        13571,
+        12742,
+        11470,
+        15207,
+        11152,
+        13239
+      ],
+      "one-side|cangsichangshi": [
+        17816,
+        16267,
+        17595,
+        22839,
+        18064,
+        17321
+      ],
+      "clean|changshichangshi": [
+        22130,
+        20910,
+        21074,
+        26272,
+        20880,
+        26321
+      ],
+      "consistent|sangliangsangliang": [
+        23604,
+        20626,
+        21478,
+        26282,
+        22229,
+        23681
+      ],
+      "one-side|shangliangsangliang": [
+        23483,
+        23038,
+        22007,
+        23087,
+        22250,
+        26899
+      ],
+      "clean|shangliangshangliang": [
+        27355,
+        29935,
+        27765,
+        26634,
+        28352,
+        30404
+      ],
+      "consistent|jiancajianca": [
+        12398,
+        12692,
+        11714,
+        11928,
+        13994,
+        13726
+      ],
+      "one-side|jiancajiancha": [
+        16980,
+        14761,
+        13680,
+        13183,
+        16694,
+        18454
+      ],
+      "clean|jianchajiancha": [
+        22326,
+        20338,
+        17908,
+        16840,
+        21731,
+        24482
+      ],
+      "consistent|fansongfansong": [
+        17166,
+        13803,
+        14322,
+        13117,
+        16891,
+        15650
+      ],
+      "one-side|fangsongfansong": [
+        17647,
+        15235,
+        15139,
+        13730,
+        17421,
+        15349
+      ],
+      "clean|fangsongfangsong": [
+        20458,
+        17185,
+        16921,
+        16067,
+        19625,
+        16112
+      ],
+      "consistent|liangxiliangxi": [
+        16948,
+        18433,
+        15806,
+        18044,
+        18371,
+        19450
+      ],
+      "one-side|liangxilianxi": [
+        14953,
+        15929,
+        14165,
+        17112,
+        13567,
+        14826
+      ],
+      "clean|lianxilianxi": [
+        14523,
+        14785,
+        13029,
+        15713,
+        12815,
+        14616
+      ],
+      "consistent|kaolbkaolb": [
+        8704,
+        8696,
+        7592,
+        9753,
+        8967,
+        8302
+      ],
+      "one-side|kaolvkaolb": [
+        7468,
+        7484,
+        7022,
+        6859,
+        6259,
+        6503
+      ],
+      "clean|kaolvkaolv": [
+        6162,
+        5822,
+        5445,
+        6572,
+        5104,
+        5834
+      ],
+      "consistent|hediihedii": [
+        7761,
+        8810,
+        8499,
+        9437,
+        8162,
+        9511
+      ],
+      "one-side|hediihedui": [
+        6982,
+        7567,
+        9430,
+        8051,
+        7341,
+        8243
+      ],
+      "clean|heduihedui": [
+        8249,
+        7856,
+        7961,
+        8355,
+        8146,
+        9964
+      ],
+      "consistent|yudnongyudnong": [
+        11391,
+        11174,
+        10862,
+        10196,
+        11791,
+        12977
+      ],
+      "one-side|yundongyudnong": [
+        13222,
+        13102,
+        13344,
+        12157,
+        14486,
+        14202
+      ],
+      "clean|yundongyundong": [
+        15212,
+        15690,
+        15305,
+        13532,
+        17012,
+        17255
+      ],
+      "consistent|jideajidea": [
+        10760,
+        10097,
+        10420,
+        9991,
+        10250,
+        12019
+      ],
+      "one-side|jideajieda": [
+        9281,
+        9424,
+        10622,
+        9542,
+        9530,
+        10765
+      ],
+      "clean|jiedajieda": [
+        11145,
+        10482,
+        9933,
+        11893,
+        10372,
+        12411
+      ],
+      "consistent|taolutaolu": [
+        7949,
+        7874,
+        7736,
+        9058,
+        8516,
+        9979
+      ],
+      "one-side|taoluntaolu": [
+        9284,
+        9487,
+        9483,
+        10147,
+        8705,
+        9298
+      ],
+      "clean|taoluntaolun": [
+        9999,
+        10085,
+        10332,
+        10755,
+        10634,
+        12732
+      ],
+      "consistent|yanjuyanju": [
+        11467,
+        10685,
+        10371,
+        11804,
+        12134,
+        11942
+      ],
+      "one-side|yanjuyanjiu": [
+        11924,
+        11633,
+        12168,
+        13072,
+        12272,
+        12887
+      ],
+      "clean|yanjiuyanjiu": [
+        13799,
+        13834,
+        14139,
+        16312,
+        17014,
+        16544
+      ],
+      "consistent|jiesjies": [
+        9498,
+        9138,
+        9820,
+        11003,
+        12247,
+        11815
+      ],
+      "one-side|jieshijies": [
+        11823,
+        11907,
+        11522,
+        13490,
+        11862,
+        14617
+      ],
+      "clean|jieshijieshi": [
+        12149,
+        12062,
+        13741,
+        14378,
+        13471,
+        15678
+      ],
+      "consistent|jxiujxiu": [
+        5632,
+        4949,
+        5048,
+        5659,
+        5713,
+        5936
+      ],
+      "one-side|jxiujixu": [
+        5326,
+        5538,
+        5402,
+        6067,
+        5935,
+        7374
+      ],
+      "clean|jixujixu": [
+        6028,
+        5938,
+        6047,
+        5467,
+        6765,
+        8692
+      ]
+    },
+    "alpha21": {
+      "consistent|changuanchanguan": [
+        21831,
+        20595,
+        19242,
+        24083,
+        23694,
+        20961
+      ],
+      "one-side|canguanchanguan": [
+        22194,
+        17540,
+        17223,
+        21073,
+        24472,
+        20409
+      ],
+      "clean|canguancanguan": [
+        14079,
+        15273,
+        15858,
+        15927,
+        20128,
+        20215
+      ],
+      "consistent|zenglizengli": [
+        10272,
+        11388,
+        10844,
+        11633,
+        13375,
+        15457
+      ],
+      "one-side|zenglizhengli": [
+        14973,
+        16703,
+        15475,
+        17539,
+        20455,
+        18345
+      ],
+      "clean|zhenglizhengli": [
+        19818,
+        20533,
+        19444,
+        20331,
+        22489,
+        23208
+      ],
+      "consistent|sulisuli": [
+        6198,
+        6525,
+        6071,
+        6054,
+        7812,
+        7438
+      ],
+      "one-side|shulisuli": [
+        8150,
+        8578,
+        7682,
+        7210,
+        10500,
+        8733
+      ],
+      "clean|shulishuli": [
+        11125,
+        10303,
+        10871,
+        11095,
+        12946,
+        13909
+      ],
+      "consistent|cangsicangsi": [
+        11861,
+        10490,
+        12777,
+        12805,
+        14153,
+        15912
+      ],
+      "one-side|cangsichangshi": [
+        17670,
+        18746,
+        17437,
+        19464,
+        21287,
+        20941
+      ],
+      "clean|changshichangshi": [
+        19875,
+        22762,
+        21155,
+        24970,
+        23439,
+        23602
+      ],
+      "consistent|sangliangsangliang": [
+        21426,
+        22167,
+        19501,
+        26691,
+        21558,
+        24705
+      ],
+      "one-side|shangliangsangliang": [
+        22519,
+        24453,
+        23275,
+        26368,
+        24418,
+        26650
+      ],
+      "clean|shangliangshangliang": [
+        28684,
+        30368,
+        27733,
+        33758,
+        29595,
+        31634
+      ],
+      "consistent|jiancajianca": [
+        14190,
+        12904,
+        10919,
+        19193,
+        13632,
+        13371
+      ],
+      "one-side|jiancajiancha": [
+        15461,
+        14717,
+        12444,
+        16498,
+        15436,
+        18857
+      ],
+      "clean|jianchajiancha": [
+        18941,
+        18109,
+        15589,
+        25454,
+        18869,
+        19636
+      ],
+      "consistent|fansongfansong": [
+        12769,
+        14306,
+        13024,
+        20047,
+        14863,
+        13105
+      ],
+      "one-side|fangsongfansong": [
+        13044,
+        13510,
+        13162,
+        22726,
+        17331,
+        16399
+      ],
+      "clean|fangsongfangsong": [
+        15629,
+        14755,
+        14449,
+        24682,
+        18333,
+        18802
+      ],
+      "consistent|liangxiliangxi": [
+        15320,
+        15134,
+        13495,
+        25447,
+        17486,
+        18194
+      ],
+      "one-side|liangxilianxi": [
+        13670,
+        14198,
+        12210,
+        25547,
+        17440,
+        15944
+      ],
+      "clean|lianxilianxi": [
+        12368,
+        12971,
+        11380,
+        17850,
+        16502,
+        12442
+      ],
+      "consistent|kaolbkaolb": [
+        8194,
+        8506,
+        7247,
+        12065,
+        9767,
+        7903
+      ],
+      "one-side|kaolvkaolb": [
+        6306,
+        6679,
+        5521,
+        10049,
+        7556,
+        6577
+      ],
+      "clean|kaolvkaolv": [
+        5344,
+        5253,
+        4781,
+        13454,
+        6515,
+        5116
+      ],
+      "consistent|hediihedii": [
+        8469,
+        8325,
+        7684,
+        12836,
+        9997,
+        7698
+      ],
+      "one-side|hediihedui": [
+        7071,
+        7352,
+        6047,
+        10480,
+        8312,
+        6375
+      ],
+      "clean|heduihedui": [
+        8209,
+        7795,
+        7190,
+        13748,
+        9480,
+        8623
+      ],
+      "consistent|yudnongyudnong": [
+        11057,
+        11576,
+        9327,
+        18363,
+        11555,
+        11651
+      ],
+      "one-side|yundongyudnong": [
+        12396,
+        10788,
+        11000,
+        19060,
+        12439,
+        15004
+      ],
+      "clean|yundongyundong": [
+        15150,
+        11949,
+        12820,
+        23864,
+        13674,
+        17035
+      ],
+      "consistent|jideajidea": [
+        10148,
+        8995,
+        9347,
+        17488,
+        10735,
+        11392
+      ],
+      "one-side|jideajieda": [
+        9316,
+        9021,
+        8484,
+        13819,
+        10342,
+        9819
+      ],
+      "clean|jiedajieda": [
+        10463,
+        9975,
+        9516,
+        15447,
+        9738,
+        10093
+      ],
+      "consistent|taolutaolu": [
+        8570,
+        7703,
+        6843,
+        11726,
+        8416,
+        8479
+      ],
+      "one-side|taoluntaolu": [
+        9225,
+        9182,
+        8102,
+        12453,
+        10854,
+        9770
+      ],
+      "clean|taoluntaolun": [
+        9921,
+        8953,
+        8869,
+        14585,
+        11825,
+        10979
+      ],
+      "consistent|yanjuyanju": [
+        10847,
+        9617,
+        10346,
+        15076,
+        12480,
+        11592
+      ],
+      "one-side|yanjuyanjiu": [
+        12621,
+        11252,
+        11043,
+        18670,
+        15147,
+        12620
+      ],
+      "clean|yanjiuyanjiu": [
+        13829,
+        13564,
+        12402,
+        17536,
+        16530,
+        14414
+      ],
+      "consistent|jiesjies": [
+        8658,
+        9390,
+        8153,
+        10944,
+        11262,
+        9192
+      ],
+      "one-side|jieshijies": [
+        10822,
+        10998,
+        10134,
+        15576,
+        13197,
+        11845
+      ],
+      "clean|jieshijieshi": [
+        12759,
+        12874,
+        11498,
+        15753,
+        14428,
+        13513
+      ],
+      "consistent|jxiujxiu": [
+        5095,
+        5139,
+        4625,
+        6668,
+        5832,
+        5287
+      ],
+      "one-side|jxiujixu": [
+        5319,
+        5163,
+        4794,
+        6491,
+        5586,
+        5364
+      ],
+      "clean|jixujixu": [
+        6290,
+        5402,
+        5934,
+        7959,
+        6668,
+        6668
+      ]
+    }
+  }
+}
