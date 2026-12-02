@@ -39,6 +39,7 @@ public:
     const Dict& KeyboardDictionary() const { return dict_; }
     const Scorer& KeyboardScorer() const { return scorer_; }
     const SyllablePrefixIndex* KeyboardPrefixes() const { return syllable_prefixes_.get(); }
+    void RerankTiedPinyinRepairs(std::vector<DecodeResult>& sorted) const;
 
     // Cache trim hooks for the long-running daemon use case (Android
     // service / Linux fcitx5). Called periodically inside decode entry

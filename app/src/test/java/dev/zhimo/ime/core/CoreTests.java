@@ -137,6 +137,30 @@ public final class CoreTests {
         MemoryEntry weak = new MemoryEntry("weak", "beijing", "北京", "work.app", 1, 1000, false, false);
         check(Personalizer.rank(base, Arrays.asList(weak), "beijing", false, "work.app", 2000).get(0).text.equals("背景"), "one space acceptance does not overpower base ranking");
         check(Personalizer.rank(base, Arrays.asList(weak.used(2000, true)), "beijing", false, "work.app", 2000).get(0).text.equals("北京"), "explicit selection strengthens preference");
+        Candidate repaired = new Candidate("以前", "yi'qian", 6).corrected("yiqian", 6);
+        Candidate ordinary = new Candidate("一千名", "yi'qian'ming", 6);
+        List<Candidate> noisy = List.of(repaired, ordinary);
+        MemoryEntry previousDefault = new MemoryEntry("auto", ordinary.pinyin, ordinary.text, "work.app", 20, 1000, false, false)
+                .withCodes(ordinary.pinyin, "yiqiam");
+        check(Personalizer.rank(noisy, List.of(previousDefault), "yiqiam", false, "work.app", 2000).get(0) == repaired,
+                "old space-accepted defaults do not bury a plausible fast-typing repair");
+        check(Personalizer.rank(noisy, List.of(previousDefault.used(2000, true)), "yiqiam", false, "work.app", 2000).get(0).personal,
+                "deliberate local alternative to a typo wins");
+        Candidate anotherFix = new Candidate("一千", "yi'qian", 6).corrected("yiqian", 6);
+        check(TypoCandidates.afterLocalRanking(List.of(ordinary, repaired, anotherFix)).equals(List.of(ordinary, repaired)),
+                "late automatic corrections stay out of regular candidate positions after local reordering");
+        Candidate deliberate = anotherFix.personal("selected", 6);
+        check(TypoCandidates.afterLocalRanking(List.of(ordinary, repaired, deliberate)).get(2) == deliberate,
+                "explicit local choices survive the automatic correction limit");
+        Candidate partial = new Candidate("以前", "yi'qian", 5, -10, new int[]{1});
+        Candidate sameText = new Candidate("以前", "yi'qian", 6, -11, new int[]{1});
+        List<Candidate> fallback = List.of(partial, ordinary);
+        check(TypoCandidates.merge("yiqiam", fallback, new Candidate[]{sameText}).equals(fallback),
+                "a weak fix cannot duplicate a partial first candidate with the same surface");
+        Candidate latin = new Candidate("WiFi网络", "wifi'wang'luo", 11, -32, new int[]{1, 2});
+        Candidate removesLatin = new Candidate("为的网络", "wei'di'wang'luo", 11, -25, new int[]{3, 4});
+        check(TypoCandidates.merge("wifiwangluo", List.of(latin), new Candidate[]{removesLatin}).equals(List.of(latin)),
+                "a typed English token stays intact regardless of display capitalization");
         MemoryEntry v2 = MemoryCodec.decode(MemoryCodec.encode(Arrays.asList(alias))).get(0);
         check(v2.selectedUses == 1 && v2.aliases.contains("64426"), "v2 memory persists aliases and deliberate choices");
         java.io.ByteArrayOutputStream legacyBytes = new java.io.ByteArrayOutputStream();

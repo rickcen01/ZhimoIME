@@ -1,0 +1,2392 @@
+{
+  "initializationMs": 962,
+  "rows": [
+    {
+      "group": "exact",
+      "input": "keyi",
+      "expected": "可以",
+      "lock": "",
+      "queryUs": [
+        4400,
+        3495,
+        3140
+      ],
+      "rank": 1,
+      "top9": [
+        "可以",
+        "刻意",
+        "可疑",
+        "可依",
+        "客一",
+        "科技",
+        "科伊",
+        "课题",
+        "可一"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10
+      ],
+      "repairWords": [
+        "科技",
+        "课题",
+        "恶意"
+      ],
+      "disabledTop5": [
+        "可以",
+        "刻意",
+        "可疑",
+        "可依",
+        "客一"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "neighbor",
+      "input": "kwyi",
+      "expected": "可以",
+      "lock": "",
+      "queryUs": [
+        3962,
+        3337,
+        3356
+      ],
+      "rank": 6,
+      "top9": [
+        "卡哇伊",
+        "卡瓦依",
+        "可谓一",
+        "口味以",
+        "渴望以",
+        "可以",
+        "看完以",
+        "刻意",
+        "可谓以"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10,
+        12
+      ],
+      "repairWords": [
+        "可以",
+        "刻意",
+        "可疑",
+        "可依"
+      ],
+      "disabledTop5": [
+        "卡哇伊",
+        "卡瓦依",
+        "可谓一",
+        "口味以",
+        "渴望以"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "xiexie",
+      "expected": "谢谢",
+      "lock": "",
+      "queryUs": [
+        6617,
+        6124,
+        5902
+      ],
+      "rank": 1,
+      "top9": [
+        "谢谢",
+        "蟹蟹",
+        "歇歇",
+        "写写",
+        "解解",
+        "学习",
+        "斜斜",
+        "这些",
+        "泄泻"
+      ],
+      "repairPositions": [
+        6,
+        8
+      ],
+      "repairWords": [
+        "学习",
+        "这些"
+      ],
+      "disabledTop5": [
+        "谢谢",
+        "蟹蟹",
+        "歇歇",
+        "写写",
+        "解解"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "swap",
+      "input": "xiexei",
+      "expected": "谢谢",
+      "lock": "",
+      "queryUs": [
+        5954,
+        4296,
+        4789
+      ],
+      "rank": 1,
+      "top9": [
+        "谢谢",
+        "谢谢诶",
+        "学习",
+        "写下诶",
+        "写写",
+        "谢谢欸",
+        "蟹蟹",
+        "血腥诶",
+        "些许诶"
+      ],
+      "repairPositions": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "repairWords": [
+        "谢谢",
+        "学习",
+        "写写",
+        "蟹蟹"
+      ],
+      "disabledTop5": [
+        "谢谢诶",
+        "写下诶",
+        "谢谢欸",
+        "血腥诶",
+        "些许诶"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "yijing",
+      "expected": "已经",
+      "lock": "",
+      "queryUs": [
+        8242,
+        7408,
+        7764
+      ],
+      "rank": 1,
+      "top9": [
+        "已经",
+        "意境",
+        "一经",
+        "易经",
+        "一景",
+        "一名",
+        "义警",
+        "预警",
+        "一惊"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10,
+        12
+      ],
+      "repairWords": [
+        "一名",
+        "预警",
+        "疫情",
+        "应将"
+      ],
+      "disabledTop5": [
+        "已经",
+        "意境",
+        "一经",
+        "易经",
+        "一景"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "delayed",
+      "input": "yiinjg",
+      "expected": "已经",
+      "lock": "",
+      "queryUs": [
+        5629,
+        4792,
+        5168
+      ],
+      "rank": 5,
+      "top9": [
+        "应",
+        "以in价格",
+        "英",
+        "已in价格",
+        "已经",
+        "一in价格",
+        "营",
+        "以in机构",
+        "以in结构"
+      ],
+      "repairPositions": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "repairWords": [
+        "应",
+        "英",
+        "已经",
+        "营"
+      ],
+      "disabledTop5": [
+        "以in价格",
+        "已in价格",
+        "一in价格",
+        "以in机构",
+        "以in结构"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "dizhi",
+      "expected": "地址",
+      "lock": "",
+      "queryUs": [
+        4554,
+        3638,
+        3987
+      ],
+      "rank": 2,
+      "top9": [
+        "抵制",
+        "地址",
+        "的是",
+        "提质",
+        "地质",
+        "日至",
+        "低至",
+        "低脂",
+        "的之"
+      ],
+      "repairPositions": [
+        3,
+        6
+      ],
+      "repairWords": [
+        "的是",
+        "日至"
+      ],
+      "disabledTop5": [
+        "抵制",
+        "地址",
+        "提质",
+        "地质",
+        "低至"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "neighbor",
+      "input": "dixhi",
+      "expected": "地址",
+      "lock": "",
+      "queryUs": [
+        4691,
+        4329,
+        4383
+      ],
+      "rank": 7,
+      "top9": [
+        "的是",
+        "地下hi",
+        "的事",
+        "底线hi",
+        "抵制",
+        "底下hi",
+        "地址",
+        "典型hi",
+        "地形hi"
+      ],
+      "repairPositions": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "repairWords": [
+        "的是",
+        "的事",
+        "抵制",
+        "地址"
+      ],
+      "disabledTop5": [
+        "地下hi",
+        "底线hi",
+        "底下hi",
+        "典型hi",
+        "地形hi"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "xiaoxi",
+      "expected": "消息",
+      "lock": "",
+      "queryUs": [
+        5718,
+        5022,
+        5034
+      ],
+      "rank": 1,
+      "top9": [
+        "消息",
+        "小戏",
+        "小溪",
+        "小西",
+        "晓曦",
+        "小的",
+        "小希",
+        "小时",
+        "小心"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10
+      ],
+      "repairWords": [
+        "小的",
+        "小时",
+        "小米"
+      ],
+      "disabledTop5": [
+        "消息",
+        "小戏",
+        "小溪",
+        "小西",
+        "晓曦"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "swap",
+      "input": "xiaxoi",
+      "expected": "消息",
+      "lock": "",
+      "queryUs": [
+        4973,
+        4563,
+        4667
+      ],
+      "rank": 1,
+      "top9": [
+        "消息",
+        "小学oi",
+        "小溪",
+        "小型oi",
+        "小戏",
+        "相信oi",
+        "小",
+        "现象oi",
+        "线下oi"
+      ],
+      "repairPositions": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "repairWords": [
+        "消息",
+        "小溪",
+        "小戏",
+        "小"
+      ],
+      "disabledTop5": [
+        "小学oi",
+        "小型oi",
+        "相信oi",
+        "现象oi",
+        "线下oi"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "xianzhi",
+      "expected": "限制",
+      "lock": "",
+      "queryUs": [
+        8378,
+        8527,
+        8100
+      ],
+      "rank": 1,
+      "top9": [
+        "限制",
+        "闲置",
+        "先知",
+        "县治",
+        "限值",
+        "显示",
+        "现址",
+        "现实",
+        "现制"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10,
+        12
+      ],
+      "repairWords": [
+        "显示",
+        "现实",
+        "显著",
+        "现在"
+      ],
+      "disabledTop5": [
+        "限制",
+        "闲置",
+        "先知",
+        "县治",
+        "限值"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "delayed",
+      "input": "xiazhni",
+      "expected": "限制",
+      "lock": "",
+      "queryUs": [
+        7993,
+        7939,
+        7573
+      ],
+      "rank": 3,
+      "top9": [
+        "下肢",
+        "想找你",
+        "限制",
+        "想着你",
+        "夏至",
+        "限制呢",
+        "下至",
+        "限制你",
+        "校长你"
+      ],
+      "repairPositions": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "repairWords": [
+        "下肢",
+        "限制",
+        "夏至",
+        "下至"
+      ],
+      "disabledTop5": [
+        "想找你",
+        "想着你",
+        "限制呢",
+        "限制你",
+        "校长你"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "chufa",
+      "expected": "出发",
+      "lock": "",
+      "queryUs": [
+        4089,
+        5875,
+        4060
+      ],
+      "rank": 2,
+      "top9": [
+        "处罚",
+        "出发",
+        "触发",
+        "除法",
+        "触法",
+        "触达",
+        "厨房",
+        "吃法",
+        "出法"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10
+      ],
+      "repairWords": [
+        "触达",
+        "吃法",
+        "书法"
+      ],
+      "disabledTop5": [
+        "处罚",
+        "出发",
+        "触发",
+        "除法",
+        "触法"
+      ],
+      "regularOrderPreserved": false
+    },
+    {
+      "group": "neighbor",
+      "input": "vhufa",
+      "expected": "出发",
+      "lock": "",
+      "queryUs": [
+        792,
+        511,
+        410
+      ],
+      "rank": 2,
+      "top9": [
+        "处罚",
+        "出发",
+        "触发",
+        "书法"
+      ],
+      "repairPositions": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "repairWords": [
+        "处罚",
+        "出发",
+        "触发",
+        "书法"
+      ],
+      "disabledTop5": [],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "jiankang",
+      "expected": "健康",
+      "lock": "",
+      "queryUs": [
+        9854,
+        9199,
+        9304
+      ],
+      "rank": 1,
+      "top9": [
+        "健康",
+        "肩扛",
+        "建康",
+        "柬抗",
+        "见康",
+        "监控",
+        "间康",
+        "加强",
+        "兼康"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10,
+        12
+      ],
+      "repairWords": [
+        "监控",
+        "加强",
+        "检方",
+        "佳酿"
+      ],
+      "disabledTop5": [
+        "健康",
+        "肩扛",
+        "建康",
+        "柬抗",
+        "见康"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "swap",
+      "input": "ijankang",
+      "expected": "健康",
+      "lock": "",
+      "queryUs": [
+        6948,
+        7765,
+        7092
+      ],
+      "rank": 1,
+      "top9": [
+        "健康",
+        "ij安康",
+        "肩扛",
+        "ij鮟鱇",
+        "建康",
+        "ij按康",
+        "监控",
+        "ij按抗",
+        "ij广康"
+      ],
+      "repairPositions": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "repairWords": [
+        "健康",
+        "肩扛",
+        "建康",
+        "监控"
+      ],
+      "disabledTop5": [
+        "ij安康",
+        "ij鮟鱇",
+        "ij按康",
+        "ij按抗",
+        "ij广康"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "maidan",
+      "expected": "买单",
+      "lock": "",
+      "queryUs": [
+        7416,
+        6367,
+        6805
+      ],
+      "rank": 1,
+      "top9": [
+        "买单",
+        "埋单",
+        "卖单",
+        "买但",
+        "迈丹",
+        "卖点",
+        "卖但",
+        "买点",
+        "买石"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10,
+        12
+      ],
+      "repairWords": [
+        "卖点",
+        "买点",
+        "买断",
+        "马甸"
+      ],
+      "disabledTop5": [
+        "买单",
+        "埋单",
+        "卖单",
+        "买但",
+        "迈丹"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "delayed",
+      "input": "maiand",
+      "expected": "买单",
+      "lock": "",
+      "queryUs": [
+        7529,
+        6407,
+        6223
+      ],
+      "rank": 7,
+      "top9": [
+        "面",
+        "买厂的",
+        "棉",
+        "买安达",
+        "免",
+        "买安德",
+        "买单",
+        "买案的",
+        "买安定"
+      ],
+      "repairPositions": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "repairWords": [
+        "面",
+        "棉",
+        "免",
+        "买单"
+      ],
+      "disabledTop5": [
+        "买厂的",
+        "买安达",
+        "买安德",
+        "买案的",
+        "买安定"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "dianying",
+      "expected": "电影",
+      "lock": "",
+      "queryUs": [
+        11734,
+        9786,
+        10136
+      ],
+      "rank": 1,
+      "top9": [
+        "电影",
+        "点映",
+        "电盈",
+        "電影",
+        "殿英",
+        "的反应",
+        "电应",
+        "相应",
+        "点应"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10,
+        12
+      ],
+      "repairWords": [
+        "的反应",
+        "相应",
+        "典型",
+        "点评"
+      ],
+      "disabledTop5": [
+        "电影",
+        "点映",
+        "电盈",
+        "電影",
+        "殿英"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "neighbor",
+      "input": "dianuing",
+      "expected": "电影",
+      "lock": "",
+      "queryUs": [
+        6643,
+        5488,
+        5332
+      ],
+      "rank": 3,
+      "top9": [
+        "的阿努ing",
+        "的阿奴ing",
+        "电影",
+        "点ui那个",
+        "电竞",
+        "点ui能够",
+        "典型",
+        "迪阿努ing",
+        "点评"
+      ],
+      "repairPositions": [
+        3,
+        5,
+        7,
+        9
+      ],
+      "repairWords": [
+        "电影",
+        "电竞",
+        "典型",
+        "点评"
+      ],
+      "disabledTop5": [
+        "的阿努ing",
+        "的阿奴ing",
+        "点ui那个",
+        "点ui能够",
+        "迪阿努ing"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "gongsi",
+      "expected": "公司",
+      "lock": "",
+      "queryUs": [
+        7276,
+        5688,
+        6534
+      ],
+      "rank": 1,
+      "top9": [
+        "公司",
+        "公私",
+        "红丝",
+        "功司",
+        "红四",
+        "工资",
+        "共四",
+        "共识",
+        "供四"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10,
+        12
+      ],
+      "repairWords": [
+        "工资",
+        "共识",
+        "公示",
+        "工地"
+      ],
+      "disabledTop5": [
+        "公司",
+        "公私",
+        "红丝",
+        "功司",
+        "红四"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "swap",
+      "input": "gonsgi",
+      "expected": "公司",
+      "lock": "",
+      "queryUs": [
+        6626,
+        6026,
+        5215
+      ],
+      "rank": 1,
+      "top9": [
+        "公司",
+        "公司gi",
+        "公私",
+        "公社gi",
+        "共识",
+        "公示gi",
+        "公示",
+        "公式gi",
+        "供水gi"
+      ],
+      "repairPositions": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "repairWords": [
+        "公司",
+        "公私",
+        "共识",
+        "公示"
+      ],
+      "disabledTop5": [
+        "公司gi",
+        "公社gi",
+        "公示gi",
+        "公式gi",
+        "供水gi"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "fankui",
+      "expected": "反馈",
+      "lock": "",
+      "queryUs": [
+        5878,
+        5217,
+        5392
+      ],
+      "rank": 1,
+      "top9": [
+        "反馈",
+        "饭亏",
+        "反奎",
+        "反亏",
+        "饭奎",
+        "反对",
+        "范奎",
+        "犯罪",
+        "凡奎"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10,
+        12
+      ],
+      "repairWords": [
+        "反对",
+        "犯罪",
+        "返回",
+        "惭愧"
+      ],
+      "disabledTop5": [
+        "反馈",
+        "饭亏",
+        "反奎",
+        "反亏",
+        "饭奎"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "delayed",
+      "input": "fnkaui",
+      "expected": "反馈",
+      "lock": "",
+      "queryUs": [
+        5209,
+        4387,
+        4062
+      ],
+      "rank": 1,
+      "top9": [
+        "反馈",
+        "赋能卡ui",
+        "分开",
+        "妇女卡ui",
+        "翻开",
+        "分你看ui",
+        "愤慨",
+        "不你看ui",
+        "赋能咯ui"
+      ],
+      "repairPositions": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "repairWords": [
+        "反馈",
+        "分开",
+        "翻开",
+        "愤慨"
+      ],
+      "disabledTop5": [
+        "赋能卡ui",
+        "妇女卡ui",
+        "分你看ui",
+        "不你看ui",
+        "赋能咯ui"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "hezuo",
+      "expected": "合作",
+      "lock": "",
+      "queryUs": [
+        4493,
+        3398,
+        3457
+      ],
+      "rank": 1,
+      "top9": [
+        "合作",
+        "和做",
+        "和作",
+        "和座",
+        "和左",
+        "这座",
+        "何祚",
+        "合奏",
+        "和坐"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10
+      ],
+      "repairWords": [
+        "这座",
+        "合奏",
+        "和走"
+      ],
+      "disabledTop5": [
+        "合作",
+        "和做",
+        "和作",
+        "和座",
+        "和左"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "neighbor",
+      "input": "hezio",
+      "expected": "合作",
+      "lock": "",
+      "queryUs": [
+        5859,
+        5529,
+        4852
+      ],
+      "rank": 3,
+      "top9": [
+        "盒子哦",
+        "盒子噢",
+        "合作",
+        "盒子喔",
+        "合资",
+        "何姿哦",
+        "盒子",
+        "合资哦",
+        "和做"
+      ],
+      "repairPositions": [
+        3,
+        5,
+        7,
+        9
+      ],
+      "repairWords": [
+        "合作",
+        "合资",
+        "盒子",
+        "和做"
+      ],
+      "disabledTop5": [
+        "盒子哦",
+        "盒子噢",
+        "盒子喔",
+        "何姿哦",
+        "合资哦"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "chenggong",
+      "expected": "成功",
+      "lock": "",
+      "queryUs": [
+        13597,
+        10530,
+        10760
+      ],
+      "rank": 1,
+      "top9": [
+        "成功",
+        "呈贡",
+        "成公",
+        "橙红",
+        "程红",
+        "陈功",
+        "程功",
+        "成龙",
+        "成红"
+      ],
+      "repairPositions": [
+        6,
+        8
+      ],
+      "repairWords": [
+        "陈功",
+        "成龙"
+      ],
+      "disabledTop5": [
+        "成功",
+        "呈贡",
+        "成公",
+        "橙红",
+        "程红"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "swap",
+      "input": "chenggnog",
+      "expected": "成功",
+      "lock": "",
+      "queryUs": [
+        11096,
+        9851,
+        10987
+      ],
+      "rank": 1,
+      "top9": [
+        "成功",
+        "成功农耕",
+        "呈贡",
+        "成功弄个",
+        "程红",
+        "成功农工",
+        "成公",
+        "成果农耕",
+        "成功弄过"
+      ],
+      "repairPositions": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "repairWords": [
+        "成功",
+        "呈贡",
+        "程红",
+        "成公"
+      ],
+      "disabledTop5": [
+        "成功农耕",
+        "成功弄个",
+        "成功农工",
+        "成果农耕",
+        "成功弄过"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "duanxin",
+      "expected": "短信",
+      "lock": "",
+      "queryUs": [
+        7791,
+        7931,
+        8010
+      ],
+      "rank": 1,
+      "top9": [
+        "短信",
+        "端新",
+        "端心",
+        "段新",
+        "短新",
+        "电信",
+        "断新",
+        "担心",
+        "都安信"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10,
+        12
+      ],
+      "repairWords": [
+        "电信",
+        "担心",
+        "短线",
+        "全新"
+      ],
+      "disabledTop5": [
+        "短信",
+        "端新",
+        "端心",
+        "段新",
+        "短新"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "delayed",
+      "input": "uadnxin",
+      "expected": "短信",
+      "lock": "",
+      "queryUs": [
+        6102,
+        6216,
+        8982
+      ],
+      "rank": 7,
+      "top9": [
+        "担心",
+        "ua对女性",
+        "全新",
+        "ua的女性",
+        "关心",
+        "ua的耐心",
+        "短信",
+        "ua的内心",
+        "ua的年薪"
+      ],
+      "repairPositions": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "repairWords": [
+        "担心",
+        "全新",
+        "关心",
+        "短信"
+      ],
+      "disabledTop5": [
+        "ua对女性",
+        "ua的女性",
+        "ua的耐心",
+        "ua的内心",
+        "ua的年薪"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "yaoqing",
+      "expected": "邀请",
+      "lock": "",
+      "queryUs": [
+        7400,
+        7248,
+        7355
+      ],
+      "rank": 1,
+      "top9": [
+        "邀请",
+        "要请",
+        "么亲",
+        "要亲",
+        "要清",
+        "高清",
+        "姚庆",
+        "疫情",
+        "陶青"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10
+      ],
+      "repairWords": [
+        "高清",
+        "疫情",
+        "豪情"
+      ],
+      "disabledTop5": [
+        "邀请",
+        "要请",
+        "么亲",
+        "要亲",
+        "要清"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "neighbor",
+      "input": "yaowing",
+      "expected": "邀请",
+      "lock": "",
+      "queryUs": [
+        4043,
+        4205,
+        4142
+      ],
+      "rank": 3,
+      "top9": [
+        "要wing",
+        "乐wing",
+        "邀请",
+        "么wing",
+        "姚明",
+        "约wing",
+        "要请",
+        "药wing",
+        "高清"
+      ],
+      "repairPositions": [
+        3,
+        5,
+        7,
+        9
+      ],
+      "repairWords": [
+        "邀请",
+        "姚明",
+        "要请",
+        "高清"
+      ],
+      "disabledTop5": [
+        "要wing",
+        "乐wing",
+        "么wing",
+        "约wing",
+        "药wing"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "huiyi",
+      "expected": "会议",
+      "lock": "",
+      "queryUs": [
+        2920,
+        2855,
+        2636
+      ],
+      "rank": 1,
+      "top9": [
+        "会议",
+        "回忆",
+        "会以",
+        "悔意",
+        "会意",
+        "怀疑",
+        "回应",
+        "或以",
+        "慧仪"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10
+      ],
+      "repairWords": [
+        "怀疑",
+        "或以",
+        "获益"
+      ],
+      "disabledTop5": [
+        "会议",
+        "回忆",
+        "会以",
+        "悔意",
+        "会意"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "swap",
+      "input": "huyii",
+      "expected": "会议",
+      "lock": "",
+      "queryUs": [
+        4615,
+        4048,
+        3917
+      ],
+      "rank": 1,
+      "top9": [
+        "会议",
+        "呼吁ii",
+        "回忆",
+        "会议ii",
+        "会以",
+        "狐疑in",
+        "和以",
+        "互译in",
+        "和一in"
+      ],
+      "repairPositions": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "repairWords": [
+        "会议",
+        "回忆",
+        "会以",
+        "和以"
+      ],
+      "disabledTop5": [
+        "呼吁ii",
+        "会议ii",
+        "狐疑in",
+        "互译in",
+        "和一in"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "hujiao",
+      "expected": "呼叫",
+      "lock": "",
+      "queryUs": [
+        6906,
+        6465,
+        5798
+      ],
+      "rank": 1,
+      "top9": [
+        "呼叫",
+        "胡椒",
+        "聚焦",
+        "沪胶",
+        "沪郊",
+        "比较",
+        "和叫",
+        "不叫",
+        "和教"
+      ],
+      "repairPositions": [
+        3,
+        6,
+        8
+      ],
+      "repairWords": [
+        "聚焦",
+        "比较",
+        "不叫"
+      ],
+      "disabledTop5": [
+        "呼叫",
+        "胡椒",
+        "沪胶",
+        "沪郊",
+        "和叫"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "delayed",
+      "input": "ujhiao",
+      "expected": "呼叫",
+      "lock": "",
+      "queryUs": [
+        1447,
+        846,
+        910
+      ],
+      "rank": 0,
+      "top9": [
+        "聚焦",
+        "较",
+        "叫",
+        "交"
+      ],
+      "repairPositions": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "repairWords": [
+        "聚焦",
+        "较",
+        "叫",
+        "交"
+      ],
+      "disabledTop5": [],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "lujing",
+      "expected": "路径",
+      "lock": "",
+      "queryUs": [
+        6696,
+        6997,
+        6213
+      ],
+      "rank": 1,
+      "top9": [
+        "路径",
+        "路经",
+        "绿景",
+        "路劲",
+        "录井",
+        "普京",
+        "卢劲",
+        "历经",
+        "卢静"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10,
+        12
+      ],
+      "repairWords": [
+        "普京",
+        "历经",
+        "离京",
+        "预警"
+      ],
+      "disabledTop5": [
+        "路径",
+        "路经",
+        "绿景",
+        "路劲",
+        "录井"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "neighbor",
+      "input": "lujimg",
+      "expected": "路径",
+      "lock": "",
+      "queryUs": [
+        6232,
+        10038,
+        6449
+      ],
+      "rank": 1,
+      "top9": [
+        "路径",
+        "六记美国",
+        "普京",
+        "路基美国",
+        "路经",
+        "路给美国",
+        "历经",
+        "路将目光",
+        "路给每个"
+      ],
+      "repairPositions": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "repairWords": [
+        "路径",
+        "普京",
+        "路经",
+        "历经"
+      ],
+      "disabledTop5": [
+        "六记美国",
+        "路基美国",
+        "路给美国",
+        "路将目光",
+        "路给每个"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "guocheng",
+      "expected": "过程",
+      "lock": "",
+      "queryUs": [
+        10325,
+        16673,
+        10205
+      ],
+      "rank": 1,
+      "top9": [
+        "过程",
+        "国盛",
+        "构成",
+        "过秤",
+        "国诚",
+        "古城",
+        "裹成",
+        "规程",
+        "国晟"
+      ],
+      "repairPositions": [
+        3,
+        6,
+        8,
+        10
+      ],
+      "repairWords": [
+        "构成",
+        "古城",
+        "规程",
+        "或成"
+      ],
+      "disabledTop5": [
+        "过程",
+        "国盛",
+        "过秤",
+        "国诚",
+        "裹成"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "swap",
+      "input": "guohceng",
+      "expected": "过程",
+      "lock": "",
+      "queryUs": [
+        6921,
+        10577,
+        7070
+      ],
+      "rank": 1,
+      "top9": [
+        "过程",
+        "过后层",
+        "构成",
+        "国会层",
+        "国盛",
+        "过后曾",
+        "过秤",
+        "国会曾",
+        "国货曾"
+      ],
+      "repairPositions": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "repairWords": [
+        "过程",
+        "构成",
+        "国盛",
+        "过秤"
+      ],
+      "disabledTop5": [
+        "过后层",
+        "国会层",
+        "过后曾",
+        "国会曾",
+        "国货曾"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "shequ",
+      "expected": "社区",
+      "lock": "",
+      "queryUs": [
+        5419,
+        6925,
+        5186
+      ],
+      "rank": 1,
+      "top9": [
+        "社区",
+        "设区",
+        "摄取",
+        "拾趣",
+        "麝鼩",
+        "社群",
+        "摄区",
+        "涉企",
+        "摄去"
+      ],
+      "repairPositions": [
+        8,
+        10,
+        12
+      ],
+      "repairWords": [
+        "涉企",
+        "舍弃",
+        "市区"
+      ],
+      "disabledTop5": [
+        "社区",
+        "设区",
+        "摄取",
+        "拾趣",
+        "麝鼩"
+      ],
+      "regularOrderPreserved": false
+    },
+    {
+      "group": "delayed",
+      "input": "hesqu",
+      "expected": "社区",
+      "lock": "",
+      "queryUs": [
+        5393,
+        5726,
+        5073
+      ],
+      "rank": 0,
+      "top9": [
+        "和社区",
+        "很少去",
+        "和去",
+        "鹤山区",
+        "和区",
+        "横山区",
+        "核素",
+        "和市区",
+        "河区"
+      ],
+      "repairPositions": [
+        3,
+        5,
+        7,
+        9
+      ],
+      "repairWords": [
+        "和去",
+        "和区",
+        "核素",
+        "河区"
+      ],
+      "disabledTop5": [
+        "和社区",
+        "很少去",
+        "鹤山区",
+        "横山区",
+        "和市区"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "hunli",
+      "expected": "婚礼",
+      "lock": "",
+      "queryUs": [
+        4511,
+        4234,
+        3857
+      ],
+      "rank": 1,
+      "top9": [
+        "婚礼",
+        "和能力",
+        "昏礼",
+        "和努力",
+        "混里",
+        "顺利",
+        "婚恋",
+        "护理",
+        "和耐力"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10,
+        12
+      ],
+      "repairWords": [
+        "顺利",
+        "护理",
+        "运力",
+        "互利"
+      ],
+      "disabledTop5": [
+        "婚礼",
+        "和能力",
+        "昏礼",
+        "和努力",
+        "混里"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "neighbor",
+      "input": "hunlu",
+      "expected": "婚礼",
+      "lock": "",
+      "queryUs": [
+        3690,
+        4470,
+        5035
+      ],
+      "rank": 3,
+      "top9": [
+        "混乱",
+        "混录",
+        "婚礼",
+        "混路",
+        "混六",
+        "葫芦",
+        "魂路",
+        "环路",
+        "湖南路"
+      ],
+      "repairPositions": [
+        3,
+        6,
+        8,
+        10
+      ],
+      "repairWords": [
+        "婚礼",
+        "葫芦",
+        "环路",
+        "顺路"
+      ],
+      "disabledTop5": [
+        "混乱",
+        "混录",
+        "混路",
+        "混六",
+        "魂路"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "ditie",
+      "expected": "地铁",
+      "lock": "",
+      "queryUs": [
+        3582,
+        4309,
+        3230
+      ],
+      "rank": 1,
+      "top9": [
+        "地铁",
+        "的贴",
+        "的铁",
+        "第铁",
+        "地贴",
+        "磁铁",
+        "第贴",
+        "的题",
+        "的帖"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10,
+        12
+      ],
+      "repairWords": [
+        "磁铁",
+        "的题",
+        "的她",
+        "的家"
+      ],
+      "disabledTop5": [
+        "地铁",
+        "的贴",
+        "的铁",
+        "第铁",
+        "地贴"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "swap",
+      "input": "ditei",
+      "expected": "地铁",
+      "lock": "",
+      "queryUs": [
+        3198,
+        3116,
+        2641
+      ],
+      "rank": 3,
+      "top9": [
+        "狄忒",
+        "的忒",
+        "地铁",
+        "地忒",
+        "的非",
+        "第忒",
+        "地位",
+        "低忒",
+        "的给"
+      ],
+      "repairPositions": [
+        3,
+        5,
+        7,
+        9
+      ],
+      "repairWords": [
+        "地铁",
+        "的非",
+        "地位",
+        "的给"
+      ],
+      "disabledTop5": [
+        "狄忒",
+        "的忒",
+        "地忒",
+        "第忒",
+        "低忒"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "zhuangtai",
+      "expected": "状态",
+      "lock": "",
+      "queryUs": [
+        13242,
+        13116,
+        11417
+      ],
+      "rank": 1,
+      "top9": [
+        "状态",
+        "装台",
+        "装大",
+        "装太",
+        "庄大",
+        "装载",
+        "状大",
+        "张大",
+        "壮大"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10,
+        12
+      ],
+      "repairWords": [
+        "装载",
+        "张大",
+        "皇台",
+        "障碍"
+      ],
+      "disabledTop5": [
+        "状态",
+        "装台",
+        "装大",
+        "装太",
+        "庄大"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "delayed",
+      "input": "zuahngtai",
+      "expected": "状态",
+      "lock": "",
+      "queryUs": [
+        10103,
+        11823,
+        7890
+      ],
+      "rank": 1,
+      "top9": [
+        "状态",
+        "钻还能够大",
+        "皇台",
+        "钻还能够台",
+        "钻台",
+        "钻好难过大",
+        "缵泰",
+        "钻很难过大",
+        "阻碍很难过大"
+      ],
+      "repairPositions": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "repairWords": [
+        "状态",
+        "皇台",
+        "钻台",
+        "缵泰"
+      ],
+      "disabledTop5": [
+        "钻还能够大",
+        "钻还能够台",
+        "钻好难过大",
+        "钻很难过大",
+        "阻碍很难过大"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "literal-or-short",
+      "input": "ai",
+      "expected": "AI",
+      "lock": "",
+      "queryUs": [
+        845,
+        1424,
+        657
+      ],
+      "rank": 0,
+      "top9": [
+        "爱",
+        "哎",
+        "唉",
+        "哀",
+        "艾",
+        "埃",
+        "癌",
+        "挨",
+        "矮"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "爱",
+        "哎",
+        "唉",
+        "哀",
+        "艾"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "literal-or-short",
+      "input": "wifi",
+      "expected": "WiFi",
+      "lock": "",
+      "queryUs": [
+        2825,
+        3476,
+        2743
+      ],
+      "rank": 0,
+      "top9": [
+        "wifi",
+        "wi覅",
+        "为ifin",
+        "为ifif",
+        "我ifin",
+        "未ifin",
+        "无ifin",
+        "文ifin",
+        "万ifin"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "wifi",
+        "wi覅",
+        "为ifin",
+        "为ifif",
+        "我ifin"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "literal-or-short",
+      "input": "iphone",
+      "expected": "iPhone",
+      "lock": "",
+      "queryUs": [
+        3583,
+        5301,
+        3719
+      ],
+      "rank": 0,
+      "top9": [
+        "iphone",
+        "ip后呢",
+        "ip红呢",
+        "ip后那",
+        "ip红萼",
+        "披红",
+        "ip红那",
+        "被红",
+        "ip红阿"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10,
+        12
+      ],
+      "repairWords": [
+        "披红",
+        "被红",
+        "被洪",
+        "被宏"
+      ],
+      "disabledTop5": [
+        "iphone",
+        "ip后呢",
+        "ip红呢",
+        "ip后那",
+        "ip红萼"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "literal-or-short",
+      "input": "usb",
+      "expected": "USB",
+      "lock": "",
+      "queryUs": [
+        1499,
+        1372,
+        1505
+      ],
+      "rank": 0,
+      "top9": [
+        "usb",
+        "us吧",
+        "us不",
+        "us比",
+        "us把",
+        "us被",
+        "us版",
+        "us本",
+        "us部"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "usb",
+        "us吧",
+        "us不",
+        "us比",
+        "us把"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "literal-or-short",
+      "input": "app",
+      "expected": "APP",
+      "lock": "",
+      "queryUs": [
+        2901,
+        2186,
+        2291
+      ],
+      "rank": 0,
+      "top9": [
+        "app",
+        "啊品牌",
+        "啊婆婆",
+        "啊澎湃",
+        "啊匹配",
+        "啊批评",
+        "阿品牌",
+        "啊频频",
+        "安排被"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "app",
+        "啊品牌",
+        "啊婆婆",
+        "啊澎湃",
+        "啊匹配"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "literal-or-short",
+      "input": "mi",
+      "expected": "米",
+      "lock": "",
+      "queryUs": [
+        1310,
+        1220,
+        902
+      ],
+      "rank": 1,
+      "top9": [
+        "米",
+        "密",
+        "弥",
+        "秘",
+        "迷",
+        "蜜",
+        "咪",
+        "谜",
+        "觅"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "米",
+        "密",
+        "弥",
+        "秘",
+        "迷"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "literal-or-short",
+      "input": "wo",
+      "expected": "我",
+      "lock": "",
+      "queryUs": [
+        958,
+        807,
+        725
+      ],
+      "rank": 1,
+      "top9": [
+        "我",
+        "窝",
+        "喔",
+        "卧",
+        "沃",
+        "握",
+        "涡",
+        "倭",
+        "渥"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "我",
+        "窝",
+        "喔",
+        "卧",
+        "沃"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "literal-or-short",
+      "input": "shi",
+      "expected": "是",
+      "lock": "",
+      "queryUs": [
+        1530,
+        1321,
+        1344
+      ],
+      "rank": 1,
+      "top9": [
+        "是",
+        "时",
+        "事",
+        "市",
+        "师",
+        "式",
+        "石",
+        "十",
+        "使"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "是",
+        "时",
+        "事",
+        "市",
+        "师"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "literal-or-short",
+      "input": "nimen",
+      "expected": "你们",
+      "lock": "",
+      "queryUs": [
+        4055,
+        3875,
+        3725
+      ],
+      "rank": 1,
+      "top9": [
+        "你们",
+        "你门",
+        "柠檬",
+        "你们呢",
+        "你們",
+        "闭门",
+        "呢门",
+        "一门",
+        "你们能"
+      ],
+      "repairPositions": [
+        6,
+        8,
+        10,
+        12
+      ],
+      "repairWords": [
+        "闭门",
+        "一门",
+        "几门",
+        "你没"
+      ],
+      "disabledTop5": [
+        "你们",
+        "你门",
+        "柠檬",
+        "你们呢",
+        "你們"
+      ],
+      "regularOrderPreserved": true
+    }
+  ],
+  "kind": "Predefined synthetic single-intent cases. Rank zero means absent.",
+  "measurement": "Empty LM context, offline, correction enabled, no hotwords or personal history. Three warm engine queries per case; excludes rendering and debounce.",
+  "avd": "Zhimo_API35",
+  "apkSha256": "a751c294556f31e0b69a7de68e8ca359c7293fcd454af8c7ca9b8f941b2d0a5c",
+  "instrumentationSha256": "a3ce93f1013a904db5225caa4343e8a3ec2662e03949d2efb72fbd9e8a0aae8c",
+  "fixtureSha256": "f1e913fdbe67250b8571f24375e26750988f5b2137ac06edb095fab8d656a51d",
+  "total": {
+    "cases": 57,
+    "top1": 36,
+    "top5": 46,
+    "top9": 50,
+    "queryMedianMs": 5.215,
+    "queryP95Ms": 10.987
+  },
+  "groups": {
+    "exact": {
+      "cases": 24,
+      "top1": 22,
+      "top5": 24,
+      "top9": 24,
+      "queryMedianMs": 6.5,
+      "queryP95Ms": 13.116
+    },
+    "neighbor": {
+      "cases": 8,
+      "top1": 1,
+      "top5": 6,
+      "top9": 8,
+      "queryMedianMs": 4.426,
+      "queryP95Ms": 6.643
+    },
+    "swap": {
+      "cases": 8,
+      "top1": 7,
+      "top5": 8,
+      "top9": 8,
+      "queryMedianMs": 5.585,
+      "queryP95Ms": 10.987
+    },
+    "delayed": {
+      "cases": 8,
+      "top1": 2,
+      "top5": 4,
+      "top9": 6,
+      "queryMedianMs": 5.914,
+      "queryP95Ms": 10.103
+    },
+    "literal-or-short": {
+      "cases": 9,
+      "top1": 4,
+      "top5": 4,
+      "top9": 4,
+      "queryMedianMs": 1.505,
+      "queryP95Ms": 4.055
+    }
+  }
+}

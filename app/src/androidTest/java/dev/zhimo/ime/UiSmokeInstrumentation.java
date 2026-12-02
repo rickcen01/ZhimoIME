@@ -29,6 +29,11 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
             getUiAutomation().setServiceInfo(info);
             editor = startActivitySync(new Intent().setClassName("dev.zhimo.ime.test", "dev.zhimo.ime.TestEditorActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            if (mode.equals("fast-input")) {
+                fastInput();
+                report.putString("stream", "PASS " + String.join(" / ", passed));
+                finish(-1, report); return;
+            }
             if (mode.equals("short-input")) {
                 reset(101);
                 for (String label : new String[]{"b", "e", "j"}) {
@@ -307,6 +312,36 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         android.graphics.Rect result = new android.graphics.Rect();
         waitNode(label).getBoundsInScreen(result);
         return result;
+    }
+    private void fastInput() {
+        reset(101);
+        fastCorrectionSetting(false);
+        type("yiqiam"); waitNode("一千名，候选");
+        check(find("以前，纠错候选") == null, "disabling correction shows the ordinary conversion only");
+        click("清空拼音");
+        fastCorrectionSetting(true);
+        for (char key : "yiqiam".toCharArray()) {
+            android.graphics.Rect letter = bounds(String.valueOf(key));
+            tap(letter.centerX(), letter.centerY());
+        }
+        android.graphics.Rect repaired = bounds("以前，纠错候选");
+        android.graphics.Rect ordinary = bounds("一千名，候选");
+        check(repaired.left < ordinary.left, "以前 precedes the still-available 一千名 for yiqiam");
+        tap(repaired.centerX(), repaired.centerY()); waitText(101, "以前");
+        check(true, "tapping the correction commits 以前 to the editor");
+        reset(101); type("yiqianming"); waitNode("一千名，候选");
+        key(KeyEvent.KEYCODE_SPACE); waitText(101, "一千名");
+        check(true, "the correctly typed yiqianming still commits 一千名 with Space");
+    }
+    private void fastCorrectionSetting(boolean enabled) {
+        click(find("工具") != null ? "工具" : "键盘工具"); click("设置");
+        waitNode("键盘设置");
+        String option = "离线拼音纠错";
+        for (int i = 0; i < 9 && find(option) == null; i++) swipe(540, 1750, 540, 680);
+        if (waitNode(option).isChecked() != enabled) click(option);
+        check(waitNode(option).isChecked() == enabled, "offline correction setting " + (enabled ? "enabled" : "disabled"));
+        key(KeyEvent.KEYCODE_BACK);
+        reset(101);
     }
     private void switchLayout(String label) {
         if (find(label) == null) click("键盘工具");

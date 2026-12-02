@@ -27,6 +27,31 @@ final class DailyChecks {
             check(engine.candidates("64426", true, "shi'", new int[0], true).isEmpty(), "mismatched T9 lock rejected");
             List<Candidate> corrected = engine.candidates("nihoa", false);
             check(engine.candidates("wiexin", false).get(0).text.equals("微信"), "one swap outranks unparsed Latin fragments in a Chinese sentence");
+            List<Candidate> fast = engine.candidates("yiqiam", false);
+            check(fast.get(0).text.equals("以前") && fast.get(0).correction.equals("yiqian") && fast.get(0).consumed == 6,
+                    "neighboring N and M rank the complete Chinese word first");
+            check(fast.stream().skip(2).allMatch(c -> c.correction.isEmpty())
+                    && fast.stream().anyMatch(c -> c.text.equals("一千名") && c.correction.isEmpty()),
+                    "corrected guesses occupy at most the first two positions and leave the shorthand accessible");
+            check(engine.candidates("yiqianming", false).get(0).text.equals("一千名"), "fully typed alternative keeps its exact first choice");
+            check(engine.candidates("yiqiam", false, "", new int[0], false).get(0).text.equals("一千名"),
+                    "switching off corrections restores the original decoding");
+            for (String input : new String[]{"excelbiaoge", "liangtaiipad", "fiao"}) {
+                String ordinary = engine.rawCandidates(input, false, "", new int[0]).get(0).text;
+                check(engine.candidates(input, false).get(0).text.equals(ordinary),
+                        "an exact mixed-language word or single syllable keeps its first choice: " + input);
+            }
+            for (String[] pair : new String[][]{{"dianuing", "电影"}, {"yaowing", "邀请"}}) {
+                List<Candidate> options = engine.candidates(pair[0], false);
+                check(options.get(1).text.equals(pair[1]) && !options.get(1).correction.isEmpty(),
+                        "a typed Latin suffix keeps its place and leaves room for a strong adjacent-key repair");
+            }
+            check(engine.candidates("zemen", false).get(0).text.equals("怎么"), "a local three-key roll can beat an expanded abbreviation");
+            check(engine.candidates("zaijina", false).stream().limit(2).anyMatch(c -> c.text.equals("再见")),
+                    "transposed final and close homophones remain selectable in the first two positions");
+            for (String[] entry : new String[][]{{"chognqngren", "重庆人"}, {"qinhuadxuexuesheng", "清华大学学生"}})
+                check(engine.candidates(entry[0], false).stream().limit(2).anyMatch(c -> c.text.equals(entry[1]) && c.consumed == entry[0].length()),
+                        "two errors within one word preserve the following exact words: " + entry[0]);
             check(corrected.stream().anyMatch(c -> c.text.equals("你好") && c.consumed == 5 && !c.correction.isEmpty()), "transposed letters recall full correction");
             check(engine.candidates("shurufaa", false).stream().anyMatch(c -> c.text.equals("输入法") && c.consumed == 8 && !c.correction.isEmpty()), "duplicate letter correction consumes original length");
             check(engine.candidates("nihoa", false, "", new int[0], false).stream().noneMatch(c -> !c.correction.isEmpty()), "correction toggle disables repair");

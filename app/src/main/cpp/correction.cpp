@@ -91,6 +91,24 @@ std::vector<sime::DecodeResult> KeyboardEngine::corrections(const std::string& i
     bool doubleWord = !numeric && length >= 6;
     const int maxEdits = length >= 8 || doubleWord ? 2 : 1;
     constexpr int Beam = 10, SpanLimit = 14;
+    // Once a word spends both edits, every following word must consume its exact spelling.
+    // Mark those suffixes first so the typo search never branches into an unrepairable tail.
+    std::vector<int> nextExactSuffix(length + 1, length);
+    if (doubleWord) {
+        for (int start = length - 1; start >= 0; --start) {
+            nextExactSuffix[start] = nextExactSuffix[start + 1];
+            int node = 0;
+            for (int end = start + 1; end <= length; ++end) {
+                node = index.child(node, input[end - 1]);
+                if (!node) break;
+                if (index.nodes[node].first >= 0 && nextExactSuffix[end] == end) {
+                    nextExactSuffix[start] = start;
+                    break;
+                }
+            }
+        }
+    }
+    int interiorBudget = 1536;
     std::vector<std::vector<Hypothesis>> beam(length + 1);
     auto pos = scorer.StartPos();
     for (auto id : context) { sime::Scorer::Pos next{}; scorer.ScoreMove(pos, id, next); scorer.Back(next); pos = next; }
@@ -98,45 +116,76 @@ std::vector<sime::DecodeResult> KeyboardEngine::corrections(const std::string& i
     for (int start = 0; start < length; ++start) {
         if (beam[start].empty()) continue;
         std::vector<std::vector<Edge>> edges(length + 1);
+        bool exactPrefix = std::any_of(beam[start].begin(), beam[start].end(),
+                [](const Hypothesis& h) { return h.edits == 0; });
+        auto record = [&](int node, int at, float penalty, int edits) {
+            if (at <= start || !node || (edits && at - start < 2)) return;
+            for (int r = index.nodes[node].first; r >= 0; r = index.readings[r].next) {
+                const auto& reading = index.readings[r];
+                if (start < fixed) {
+                    std::string_view remaining(locked.data() + lockOffsets[start], locked.size() - lockOffsets[start]);
+                    std::string_view units(reading.units);
+                    // Both token boundaries and locked syllable boundaries must agree.
+                    if (at <= fixed) {
+                        if (!remaining.starts_with(units) || remaining.size() <= units.size() || remaining[units.size()] != '\'') continue;
+                    } else if (!units.starts_with(remaining)) continue;
+                }
+                auto& group = edges[at];
+                float estimate = reading.prior + penalty;
+                if (group.size() == SpanLimit && estimate >= group.back().estimate) continue;
+                auto old = std::find_if(group.begin(), group.end(), [&](const Edge& e) { return e.reading == r; });
+                if (old != group.end()) { if (old->penalty <= penalty) continue; group.erase(old); }
+                auto where = std::lower_bound(group.begin(), group.end(), estimate, [](const Edge& e, float x) { return e.estimate < x; });
+                group.insert(where, {r, edits, penalty, estimate});
+                if (group.size() > SpanLimit) group.pop_back();
+            }
+        };
         auto walk = [&](auto&& self, int node, int at, float penalty, int edits) -> void {
-            // Only a complete dictionary word can use both edits on one edge. Once the
-            // second edit is spent, follow the remaining letters exactly without branching.
             if (edits == 2) {
-                if (length - at > index.nodes[node].maxTail) return;
-                while (at < length) {
+                int minEnd = std::max(at, start + 6);
+                bool whole = start == 0 && length - at <= index.nodes[node].maxTail;
+                bool interior = minEnd <= length && exactPrefix && interiorBudget && penalty <= 8.4f &&
+                        nextExactSuffix[minEnd] - at <= index.nodes[node].maxTail &&
+                        (start > 0 || nextExactSuffix[minEnd] < length);
+                if (!whole && !interior) return;
+                if (interior) --interiorBudget;
+                for (;;) {
+                    if (at >= minEnd && ((whole && at == length) || (interior && nextExactSuffix[at] == at)))
+                        record(node, at, penalty, edits);
+                    if (at == length) return;
                     node = index.child(node, input[at++]);
                     if (!node) return;
                 }
             }
-            if (at > start && node && (penalty == 0 || at - start >= 2)) {
-                for (int r = index.nodes[node].first; r >= 0; r = index.readings[r].next) {
-                    const auto& reading = index.readings[r];
-                    if (start < fixed) {
-                        std::string_view remaining(locked.data() + lockOffsets[start], locked.size() - lockOffsets[start]);
-                        std::string_view units(reading.units);
-                        // Both token boundaries and locked syllable boundaries must agree.
-                        if (at <= fixed) {
-                            if (!remaining.starts_with(units) || remaining.size() <= units.size() || remaining[units.size()] != '\'') continue;
-                        } else if (!units.starts_with(remaining)) continue;
-                    }
-                    auto& group = edges[at];
-                    float estimate = reading.prior + penalty;
-                    if (group.size() == SpanLimit && estimate >= group.back().estimate) continue;
-                    auto old = std::find_if(group.begin(), group.end(), [&](const Edge& e) { return e.reading == r; });
-                    if (old != group.end()) { if (old->penalty <= penalty) continue; group.erase(old); }
-                    auto where = std::lower_bound(group.begin(), group.end(), estimate, [](const Edge& e, float x) { return e.estimate < x; });
-                    group.insert(where, {r, edits, penalty, estimate});
-                    if (group.size() > SpanLimit) group.pop_back();
-                }
-            }
+            record(node, at, penalty, edits);
             if (at < length) {
                 if (int exact = index.child(node, input[at])) self(self, exact, at + 1, penalty, edits);
             }
             if (at < fixed || edits == 2) return;
-            if (edits == 1 && (!doubleWord || start != 0 || length - at > index.nodes[node].maxTail + 1)) return;
+            if (edits == 1) {
+                if (!doubleWord || start + 6 > length || !exactPrefix) return;
+                int minEnd = std::max(at, start + 6);
+                int earliest = interiorBudget ? nextExactSuffix[minEnd] : length;
+                if ((start && !interiorBudget) || earliest - at > index.nodes[node].maxTail + 1) return;
+            }
             if (at + 1 < length && input[at] != input[at + 1]) {
                 int a = index.child(node, input[at + 1]);
                 if (a) if (int b = index.child(a, input[at])) self(self, b, at + 2, penalty + 2.1f, edits + 1);
+            }
+            // A key may arrive two positions early or late as three fingers roll across
+            // the keyboard. One rotation preserves all three keys in their local window.
+            if (!numeric && length >= 5 && at + 2 < length && input[at] != input[at + 2]) {
+                char a = input[at], b = input[at + 1], c = input[at + 2];
+                if (a != b && b != c) {
+                    auto rotation = [&](char first, char second, char third) {
+                        int n = index.child(node, first);
+                        if (n) n = index.child(n, second);
+                        if (n) n = index.child(n, third);
+                        if (n) self(self, n, at + 3, penalty + 3.2f, edits + 1);
+                    };
+                    rotation(b, c, a);
+                    rotation(c, a, b);
+                }
             }
             if (at < length) {
                 bool duplicate = (at > start && input[at - 1] == input[at]) || (at + 1 < length && input[at + 1] == input[at]);
@@ -195,5 +244,6 @@ std::vector<sime::DecodeResult> KeyboardEngine::corrections(const std::string& i
         }
     }
     std::stable_sort(result.begin(), result.end(), [](const auto& a, const auto& b) { return a.score > b.score; });
+    if (!numeric) RerankTiedPinyinRepairs(result);
     return result;
 }

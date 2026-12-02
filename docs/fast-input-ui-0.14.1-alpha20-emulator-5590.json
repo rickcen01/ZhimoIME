@@ -1,0 +1,8 @@
+{
+  "version": "0.14.1-alpha20",
+  "avd": "Zhimo_API35",
+  "apkSha256": "2304d9ea3d047222c9cd57328cb0fc81fd7d25767c0d42d89708d700eee6d159",
+  "checks": [
+    "PASS offline correction setting disabled / disabling correction shows the ordinary conversion only / offline correction setting enabled / 以前 precedes the still-available 一千名 for yiqiam / tapping the correction commits 以前 to the editor / the correctly typed yiqianming still commits 一千名 with Space"
+  ]
+}

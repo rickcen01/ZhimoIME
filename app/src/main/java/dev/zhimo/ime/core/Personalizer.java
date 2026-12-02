@@ -51,7 +51,11 @@ public final class Personalizer {
                     boolean exactBase = first.consumed == code.length() && first.correction.isEmpty() &&
                             MemoryCodes.flat(first.pinyin).equals(flattened);
                     boolean weak = !e.manual && !e.pinned && e.selectedUses == 0 && e.uses < 2;
-                    if (weak || (match.inferred && exactBase)) {
+                    // A formerly accepted default or a guessed abbreviation is weak evidence
+                    // against a high-confidence typo. Keep a deliberately chosen alias ahead.
+                    boolean preferRepair = !numeric && !first.correction.isEmpty() && !e.manual && !e.pinned
+                            && (match.inferred || e.selectedUses == 0);
+                    if (weak || preferRepair || (match.inferred && exactBase)) {
                         out.add(first); seen.add(first.text);
                     }
                 }

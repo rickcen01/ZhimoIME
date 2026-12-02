@@ -17,11 +17,13 @@ import org.json.JSONObject;
 public final class ShortInputBenchmark extends Instrumentation {
     private String fixtures;
     private boolean checkLearned;
+    private boolean checkOrder;
     private String diagnostic;
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
         fixtures = arguments.getString("cases");
         checkLearned = "yes".equals(arguments.getString("verifyMemory"));
+        checkOrder = "yes".equals(arguments.getString("candidateOrder"));
         diagnostic = arguments.getString("diagnostic");
         start();
     }
@@ -91,6 +93,7 @@ public final class ShortInputBenchmark extends Instrumentation {
                 }
                 Collections.rotate(order, 23);
             }
+            if (checkOrder) for (JSONObject row : cases) inspectOrder(engine, row);
             JSONObject json = new JSONObject().put("initializationMs", initMs).put("rows", new JSONArray(cases));
             result.putString("stream", "RANKS_JSON" + json + "END_RANKS");
             finish(-1, result);
@@ -98,6 +101,28 @@ public final class ShortInputBenchmark extends Instrumentation {
             result.putString("stream", failure.toString());
             finish(0, result);
         }
+    }
+    private static void inspectOrder(NativeEngine engine, JSONObject row) throws Exception {
+        String code = row.getString("input"), lock = row.getString("lock");
+        boolean t9 = row.getString("group").equals("t9");
+        List<Candidate> enabled = engine.candidates(code, t9, lock, new int[0], true);
+        List<Candidate> disabled = engine.candidates(code, t9, lock, new int[0], false);
+        List<String> regular = new ArrayList<>(), rawRegular = new ArrayList<>(), fixes = new ArrayList<>();
+        JSONArray repairPositions = new JSONArray(), rawTop = new JSONArray();
+        for (int i = 0; i < enabled.size(); i++) {
+            Candidate c = enabled.get(i);
+            if (!c.correction.isEmpty()) {
+                fixes.add(c.text);
+                repairPositions.put(i + 1);
+            } else if (!regular.contains(c.text)) regular.add(c.text);
+        }
+        for (Candidate c : disabled) {
+            if (!c.correction.isEmpty()) throw new AssertionError("disabled correction returned a repair");
+            if (rawTop.length() < 5) rawTop.put(c.text);
+            if (!fixes.contains(c.text) && !rawRegular.contains(c.text)) rawRegular.add(c.text);
+        }
+        row.put("repairPositions", repairPositions).put("repairWords", new JSONArray(fixes))
+            .put("disabledTop5", rawTop).put("regularOrderPreserved", regular.equals(rawRegular));
     }
     private static JSONArray scores(List<Candidate> items) throws Exception {
         JSONArray scores = new JSONArray();

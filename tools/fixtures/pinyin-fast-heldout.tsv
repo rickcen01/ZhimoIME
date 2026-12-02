@@ -1,0 +1,65 @@
+# Independently chosen everyday Chinese words, typed as toneless standard pinyin, before observing either build on these cases.
+# The 20 clean rows in file order form the source corpus. Generate both errors for each row with Python random.Random(20261201).
+# QWERTY rows at y=0/1/2 use x offsets 0/0.25/0.75 plus their zero-based column.
+# For the neighbor row draw i = rng.randrange(len(clean)), then rng.choice(sorted(other keys within Euclidean distance <= 1.30 of clean[i])).
+# For the swap row draw rng.choice(all indices i in ascending order with clean[i] != clean[i+1]), then exchange those two keys.
+clean	danxin	担心
+neighbor	dsnxin	担心
+swap	dnaxin	担心
+clean	fangbian	方便
+neighbor	fanfbian	方便
+swap	fnagbian	方便
+clean	zhunbei	准备
+neighbor	ahunbei	准备
+swap	zuhnbei	准备
+clean	chufa	出发
+neighbor	cjufa	出发
+swap	hcufa	出发
+clean	weizhi	位置
+neighbor	weiahi	位置
+swap	weizih	位置
+clean	dizhi	地址
+neighbor	fizhi	地址
+swap	dzihi	地址
+clean	xiaoxi	消息
+neighbor	xiaosi	消息
+swap	xiaoix	消息
+clean	queren	确认
+neighbor	quersn	确认
+swap	queern	确认
+clean	xuyao	需要
+neighbor	xuyqo	需要
+swap	xuayo	需要
+clean	wancheng	完成
+neighbor	wanchenb	完成
+swap	wanchneg	完成
+clean	chumen	出门
+neighbor	chumej	出门
+swap	chmuen	出门
+clean	anpai	安排
+neighbor	ampai	安排
+swap	napai	安排
+clean	gouwu	购物
+neighbor	gouqu	购物
+swap	guowu	购物
+clean	huiyi	会议
+neighbor	huuyi	会议
+swap	uhiyi	会议
+clean	xuexi	学习
+neighbor	xyexi	学习
+swap	xuxei	学习
+clean	yuedu	阅读
+neighbor	yueeu	阅读
+swap	yeudu	阅读
+clean	mima	密码
+neighbor	moma	密码
+swap	miam	密码
+clean	zhanghao	账号
+neighbor	zhanghzo	账号
+swap	zhanghoa	账号
+clean	gengxin	更新
+neighbor	grngxin	更新
+swap	gengixn	更新
+clean	tixing	提醒
+neighbor	tizing	提醒
+swap	itxing	提醒

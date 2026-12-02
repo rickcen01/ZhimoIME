@@ -253,6 +253,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                 if (hot && !prediction) result = HotWords.get(this).snapshot().rank(result, code, numeric, prefix, System.currentTimeMillis());
                 // Memory reads as well as writes are disabled in private fields.
                 if (allowMemory && !prediction) result = Personalizer.rank(result, vault.snapshot(), code, numeric, prefix, app, System.currentTimeMillis());
+                if (correct && !numeric && !prediction && (hot || allowMemory)) result = TypoCandidates.afterLocalRanking(result);
             } catch (RuntimeException error) { result = Collections.emptyList(); }
             final List<Candidate> choices = result;
             main.post(() -> {

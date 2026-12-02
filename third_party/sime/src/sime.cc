@@ -6,10 +6,12 @@
 #include "ustr.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstring>
 #include <functional>
+#include <numbers>
 #include <sstream>
 #include <system_error>
 #include <unordered_map>
@@ -119,6 +121,39 @@ Sime::~Sime() = default;
 
 bool Sime::GruReady() const {
     return gru_ && gru_->Ready();
+}
+
+void Sime::RerankTiedPinyinRepairs(std::vector<DecodeResult>& sorted) const {
+    constexpr std::size_t max_homophones = 4;
+    if (sorted.size() < 2 || !GruReady()) return;
+    const auto& best = sorted.front();
+    const auto cutoff = best.score - std::numbers::ln2_v<float_t>;
+    std::array<std::size_t, max_homophones> slots{0};
+    std::size_t count = 1;
+    std::vector<std::size_t> duplicates;
+    for (std::size_t i = 1; i < sorted.size() && count < max_homophones; ++i) {
+        if (sorted[i].score < cutoff) break;
+        if (sorted[i].units != best.units) continue;
+        bool seen = std::any_of(slots.begin(), slots.begin() + static_cast<std::ptrdiff_t>(count),
+                [&](std::size_t slot) { return sorted[slot].text == sorted[i].text; });
+        if (seen) duplicates.push_back(i);
+        else slots[count++] = i;
+    }
+    if (count < 2) return;
+
+    std::vector<DecodeResult> group;
+    group.reserve(count);
+    for (std::size_t n = 0; n < count; ++n) group.push_back(sorted[slots[n]]);
+    RerankWithGru(group, gru_.get(), false);
+    for (std::size_t n = 0; n < count; ++n) {
+        // Reassign the surfaces, keeping the evidence for this spelling relative to other readings.
+        group[n].score = sorted[slots[n]].score;
+        sorted[slots[n]] = std::move(group[n]);
+    }
+    // The prefix and edit searches may both emit one surface. An interleaved
+    // duplicate must not give a demoted homophone back its former rank.
+    for (auto it = duplicates.rbegin(); it != duplicates.rend(); ++it)
+        sorted.erase(sorted.begin() + static_cast<std::ptrdiff_t>(*it));
 }
 
 void Sime::SetUserSentenceEnabled(bool enabled) {

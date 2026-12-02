@@ -33,6 +33,8 @@ def main():
     parser.add_argument('--serial', choices=['emulator-5590', 'emulator-5592'], required=True)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--fixtures', type=Path, default=ROOT / 'tools/fixtures/pinyin-short-input.tsv')
+    parser.add_argument('--candidate-order', action='store_true',
+                        help='After timing, compare repair positions and all ordinary candidates against correction disabled.')
     args = parser.parse_args()
 
     def adb(*command):
@@ -62,11 +64,14 @@ def main():
     measured = cases + [case for _, case in errata]
     code = base64.b64encode('\n'.join(measured).encode()).decode('ascii')
     output = adb('shell', 'am', 'instrument', '-w', '-r', '-e', 'cases', code,
+                 '-e', 'candidateOrder', 'yes' if args.candidate_order else 'no',
                  'dev.zhimo.ime.test/dev.zhimo.ime.ShortInputBenchmark').decode()
     if 'INSTRUMENTATION_CODE: -1' not in output:
         raise RuntimeError(output)
     report = json.loads(output.split('RANKS_JSON', 1)[1].split('END_RANKS', 1)[0])
     assert len(report['rows']) == len(measured)
+    if args.candidate_order and any('regularOrderPreserved' not in row for row in report['rows']):
+        raise RuntimeError('The installed instrumentation APK lacks candidate-order checks. Rebuild the test APK.')
     if errata:
         corrections = report['rows'][len(cases):]
         report['rows'] = report['rows'][:len(cases)]
