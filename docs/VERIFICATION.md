@@ -19,3 +19,5 @@ Android 15 在独立测试应用的编辑器内敲 `beji`，点选「背景」�
 ## 发行包
 
 APK 包含 ARM64 和 x86_64 两种原生引擎，签名沿用上一版。审计核对了签名、权限、16 KiB 对齐、模型摘要和测试代码排除。此前的剪贴板、动图管理、编辑器插入和双渠道升级测试保存在 alpha18 发布记录。[本版 APK 审计](apk-audit.json) · [alpha18 验证记录](https://github.com/rickcen01/ZhimoIME/blob/c55f776815b53ef5e7bdc36d84e74d9f7cc2833e/docs/VERIFICATION.md)
+
+Android 8 通过 GitHub、Android 15 通过 GitLab，从正式 alpha18 在知墨主页发现新版。两端均验证取消后重试、一次系统安装确认、更新后的版本显示，以及安装包 SHA-256 与发布文件一致。[GitHub 应用内升级](software-update-0.14.0-alpha19-emulator-5592-github.json) · [GitLab 应用内升级](software-update-0.14.0-alpha19-emulator-5590-gitlab.json)
