@@ -33,3 +33,5 @@ Android 8 模拟器的专用测试编辑框预置文本。以实际触摸长按�
 ## 发布包
 
 APK 包含 ARM64 与 x86_64 引擎。已核对签名证书、权限、模型摘要及 16 KiB 对齐。[APK 审计](apk-audit.json) · [更新清单](../updates/android-single.json) · [上一版拼音纠错的完整验证](https://github.com/rickcen01/ZhimoIME/blob/388c24abb862c87408c6e5ce2b542ad0b34e1cc7/docs/VERIFICATION.md)
+
+Android 8 使用 GitHub，Android 15 使用 GitLab，均从公开 alpha21 在应用内升级至 alpha22。两次测试都验证了取消系统安装后成功重试、只安装一个 APK 以及安装包摘要。[GitHub 更新记录](software-update-0.15.1-alpha22-emulator-5592-github.json) · [GitLab 更新记录](software-update-0.15.1-alpha22-emulator-5590-gitlab.json)
