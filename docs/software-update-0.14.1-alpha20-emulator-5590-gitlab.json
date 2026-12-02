@@ -1,0 +1,18 @@
+{
+  "version": "0.14.1-alpha20",
+  "serial": "emulator-5590",
+  "transport": "gitlab",
+  "sourceConsent": true,
+  "scheduledCheckAndBadge": true,
+  "cancelAndRetry": true,
+  "keyboardUpdated": true,
+  "singlePackage": true,
+  "installConfirmations": 1,
+  "sha256": {
+    "ZhimoIME-0.14.1-alpha20.apk": "2304d9ea3d047222c9cd57328cb0fc81fd7d25767c0d42d89708d700eee6d159"
+  },
+  "latestVersionDisplayed": true,
+  "installedApkDigestVerified": true,
+  "selectedSource": "gitlab",
+  "previousPublicRelease": "0.14.0-alpha19"
+}

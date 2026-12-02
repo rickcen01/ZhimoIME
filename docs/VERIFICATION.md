@@ -30,3 +30,5 @@ Android 15 在测试应用的独立编辑框中切换「离线拼音纠错」。
 ## 安装包
 
 签名 APK 包含 ARM64 和 x86_64 两种原生引擎，已核对签名证书、16 KiB 对齐、权限和随包模型 SHA-256。[APK 审计](apk-audit.json) · [快打纠错原理与研究出处](research/pinyin-short-input.md)
+
+Android 8 的 GitHub 更新源与 Android 15 的 GitLab 更新源均从正式 alpha19 完成应用内覆盖升级。两端都验证了主动取消后重试、一次系统安装确认和升级后的 APK 哈希。[GitHub 应用内升级](software-update-0.14.1-alpha20-emulator-5592-github.json) · [GitLab 应用内升级](software-update-0.14.1-alpha20-emulator-5590-gitlab.json)
