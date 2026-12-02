@@ -20,6 +20,7 @@ public:
     explicit SyllablePrefixIndex(const Dict& dict, const Scorer& scorer);
     std::vector<std::vector<Match>> MatchPrefixes(std::string_view input) const;
     std::vector<Match> MatchCorrectedPrefixes(std::string_view input) const;
+    std::vector<Match> MatchFuzzyReadings(std::string_view input) const;
 
 private:
     struct Reading { const char* pieces; TokenID id; float prior; };

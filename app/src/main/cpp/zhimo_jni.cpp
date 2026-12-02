@@ -40,7 +40,7 @@ std::vector<sime::TokenID> context(JNIEnv* env, jintArray value, sime::Sime* eng
 jobjectArray candidates(JNIEnv* env, const std::vector<sime::DecodeResult>& results,
                         const std::string& prefix = {}, bool prediction = false) {
     jclass cls = env->FindClass("dev/zhimo/ime/core/Candidate");
-    jmethodID ctor = env->GetMethodID(cls, "<init>", "(Ljava/lang/String;Ljava/lang/String;ID[I)V");
+    jmethodID ctor = env->GetMethodID(cls, "<init>", "(Ljava/lang/String;Ljava/lang/String;ID[II)V");
     const auto count = static_cast<jsize>(std::min<std::size_t>(results.size(), 80));
     jobjectArray array = env->NewObjectArray(count, cls, nullptr);
     for (jsize i = 0; i < count && !env->ExceptionCheck(); ++i) {
@@ -54,7 +54,8 @@ jobjectArray candidates(JNIEnv* env, const std::vector<sime::DecodeResult>& resu
         jintArray ids = env->NewIntArray(static_cast<jsize>(item.tokens.size()));
         std::vector<jint> tokens(item.tokens.begin(), item.tokens.end());
         if (!tokens.empty()) env->SetIntArrayRegion(ids, 0, static_cast<jsize>(tokens.size()), tokens.data());
-        jobject object = env->NewObject(cls, ctor, text, pinyin, prediction ? 0 : static_cast<jint>(consumed), static_cast<jdouble>(item.score), ids);
+        jobject object = env->NewObject(cls, ctor, text, pinyin, prediction ? 0 : static_cast<jint>(consumed),
+                static_cast<jdouble>(item.score), ids, static_cast<jint>(item.repair_kind));
         env->SetObjectArrayElement(array, i, object);
         env->DeleteLocalRef(text); env->DeleteLocalRef(pinyin); env->DeleteLocalRef(ids); env->DeleteLocalRef(object);
     }

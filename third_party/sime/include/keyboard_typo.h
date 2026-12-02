@@ -6,6 +6,7 @@
 #include <utility>
 
 namespace sime::typing {
+inline constexpr float DistantLetterReplacement = 6.0f;
 // Positions in hundredths of one QWERTY key width, including row offsets.
 inline bool Neighbors(char a, char b) {
     static constexpr auto positions = [] {

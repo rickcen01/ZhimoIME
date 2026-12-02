@@ -29,8 +29,8 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
             getUiAutomation().setServiceInfo(info);
             editor = startActivitySync(new Intent().setClassName("dev.zhimo.ime.test", "dev.zhimo.ime.TestEditorActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            if (mode.equals("fast-input")) {
-                fastInput();
+            if (mode.equals("fast-input") || mode.equals("repeat-input")) {
+                if (mode.equals("repeat-input")) repeatInput(); else fastInput();
                 report.putString("stream", "PASS " + String.join(" / ", passed));
                 finish(-1, report); return;
             }
@@ -332,6 +332,31 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         reset(101); type("yiqianming"); waitNode("一千名，候选");
         key(KeyEvent.KEYCODE_SPACE); waitText(101, "一千名");
         check(true, "the correctly typed yiqianming still commits 一千名 with Space");
+    }
+    private void repeatInput() {
+        reset(101);
+        fastCorrectionSetting(false);
+        String keys = "buchuobuchuo";
+        type(keys); waitNode("不辍不辍，候选");
+        check(find("不错不错，纠错候选") == null, "disabled correction keeps the exact 不辍不辍 conversion");
+        key(KeyEvent.KEYCODE_ENTER); waitText(101, keys);
+        check(true, "Enter commits the original repeated keystrokes");
+
+        reset(101);
+        fastCorrectionSetting(true);
+        for (char key : keys.toCharArray()) {
+            android.graphics.Rect letter = bounds(String.valueOf(key));
+            tap(letter.centerX(), letter.centerY());
+        }
+        android.graphics.Rect repaired = bounds("不错不错，纠错候选");
+        waitNode("不辍不辍，候选");
+        tap(repaired.centerX(), repaired.centerY()); waitText(101, "不错不错");
+        check(true, "the repair and the exact reading are both available and the repair commits the whole phrase");
+        reset(101); type(keys); waitNode("不错不错，个人记忆");
+        key(KeyEvent.KEYCODE_SPACE); waitText(101, "不错不错");
+        check(true, "the explicitly selected phrase is learned for these keystrokes in this editor");
+        reset(101); type(keys); waitNode("不辍不辍，候选"); click("不辍不辍，候选"); waitText(101, "不辍不辍");
+        check(true, "the original ordinary candidate can still be selected");
     }
     private void fastCorrectionSetting(boolean enabled) {
         click(find("工具") != null ? "工具" : "键盘工具"); click("设置");

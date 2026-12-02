@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "correction.h"
+#include "fuzzy_pinyin.h"
 #include "keyboard_typo.h"
+#include "repeated_words.h"
 #include "syllable_prefix.h"
 #include <algorithm>
 #include <cmath>
@@ -16,12 +18,13 @@ float replacement(char a, char b, bool numeric) {
         int x = a - '1', y = b - '1';
         return std::abs(x % 3 - y % 3) + std::abs(x / 3 - y / 3) == 1 ? 3.9f : 6.4f;
     }
-    return sime::typing::Neighbors(a, b) ? 3.5f : 6.f;
+    return sime::typing::Neighbors(a, b) ? 3.5f : sime::typing::DistantLetterReplacement;
 }
 
 struct Edge { int reading, edits; float penalty, estimate; };
 struct Hypothesis {
     float cost; sime::Scorer::Pos pos; int edits, start, parent, reading;
+    float typingCost;
 };
 }
 
@@ -112,7 +115,9 @@ std::vector<sime::DecodeResult> KeyboardEngine::corrections(const std::string& i
     std::vector<std::vector<Hypothesis>> beam(length + 1);
     auto pos = scorer.StartPos();
     for (auto id : context) { sime::Scorer::Pos next{}; scorer.ScoreMove(pos, id, next); scorer.Back(next); pos = next; }
-    beam[0].push_back({0, pos, 0, -1, -1, -1});
+    beam[0].push_back({0, pos, 0, -1, -1, -1, 0});
+    RepeatedWords repeats(numeric ? std::string_view{} : std::string_view(input));
+    auto prefixes = KeyboardPrefixes();
     for (int start = 0; start < length; ++start) {
         if (beam[start].empty()) continue;
         std::vector<std::vector<Edge>> edges(length + 1);
@@ -200,6 +205,16 @@ std::vector<sime::DecodeResult> KeyboardEngine::corrections(const std::string& i
             }
         };
         walk(walk, 0, start, 0, 0);
+        auto block = repeats.distinctBlockAt(start);
+        if (!block.empty()) {
+            for (const Edge& edge : edges[start + block.size()]) {
+                if (edge.edits > 1) continue;
+                const auto& word = index.readings[edge.reading];
+                repeats.observe(block, word.token, word.units, edge.penalty);
+            }
+            if (prefixes) for (const auto& word : prefixes->MatchFuzzyReadings(block))
+                repeats.observe(block, word.id, word.pieces, word.penalty);
+        }
         for (int end = start + 1; end <= length; ++end) for (const auto& edge : edges[end]) {
             const auto& reading = index.readings[edge.reading];
             auto& out = beam[end];
@@ -216,7 +231,7 @@ std::vector<sime::DecodeResult> KeyboardEngine::corrections(const std::string& i
                 });
                 if (duplicate != out.end()) { if (duplicate->cost <= cost) continue; out.erase(duplicate); }
                 auto where = std::lower_bound(out.begin(), out.end(), cost, [](const Hypothesis& h, float x) { return h.cost < x; });
-                out.insert(where, {cost, next, edits, start, p, edge.reading});
+                out.insert(where, {cost, next, edits, start, p, edge.reading, previous.typingCost + edge.penalty});
                 if (out.size() > Beam) out.pop_back();
             }
         }
@@ -232,18 +247,51 @@ std::vector<sime::DecodeResult> KeyboardEngine::corrections(const std::string& i
             c.text += TokenText((*it)->token); if (!c.units.empty()) c.units += '\'';
             c.units += (*it)->units; c.tokens.push_back((*it)->token);
         }
+        // The beam can join a mistyped dictionary word to an otherwise exact
+        // sentence. Validate the entire reported pronunciation, including all
+        // intervening boundaries, before replacing the generic edit cost.
+        if (!numeric && path.size() > 1) {
+            float phoneticCost = sime::typing::FuzzyCost(input, c.units);
+            if (phoneticCost > 0) {
+                c.score += tail.typingCost - std::min(tail.typingCost, phoneticCost);
+                c.repair_kind = sime::RepairKind::Phonetic;
+            }
+        }
         result.push_back(std::move(c));
     }
-    if (doubleWord && KeyboardPrefixes()) {
-        for (const auto& match : KeyboardPrefixes()->MatchCorrectedPrefixes(input)) {
+    if (!numeric && prefixes) {
+        auto appendWord = [&](const auto& match, sime::RepairKind kind) {
             sime::Scorer::Pos word{}, stop{};
             double cost = scorer.ScoreMove(pos, match.id, word) + match.penalty;
             scorer.Back(word);
             cost += scorer.ScoreMove(word, sime::NotToken, stop);
-            result.push_back({TokenText(match.id), match.pieces, {match.id}, -cost, input.size()});
-        }
+            result.push_back({TokenText(match.id), match.pieces, {match.id}, -cost, input.size(), kind});
+        };
+        if (doubleWord) for (const auto& match : prefixes->MatchCorrectedPrefixes(input))
+            appendWord(match, sime::RepairKind::Generic);
+        for (const auto& match : prefixes->MatchFuzzyReadings(input))
+            appendWord(match, sime::RepairKind::Phonetic);
     }
+    repeats.append(*this, pos, result);
     std::stable_sort(result.begin(), result.end(), [](const auto& a, const auto& b) { return a.score > b.score; });
-    if (!numeric) RerankTiedPinyinRepairs(result);
+    if (!numeric) {
+        // Several channels can describe exactly the same reading. Carry the best
+        // score and the strongest corroborating evidence into the Java merger.
+        std::size_t kept = 0;
+        for (std::size_t i = 0; i < result.size(); ++i) {
+            auto stop = result.begin() + static_cast<std::ptrdiff_t>(kept);
+            auto old = std::find_if(result.begin(), stop, [&](const auto& c) {
+                return c.text == result[i].text && c.units == result[i].units;
+            });
+            if (old != stop) {
+                old->repair_kind = std::max(old->repair_kind, result[i].repair_kind);
+            } else {
+                if (kept != i) result[kept] = std::move(result[i]);
+                ++kept;
+            }
+        }
+        result.resize(kept);
+        RerankTiedPinyinRepairs(result);
+    }
     return result;
 }

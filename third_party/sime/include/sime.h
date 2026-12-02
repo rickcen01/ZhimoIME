@@ -17,12 +17,16 @@ namespace sime {
 class GruReranker;
 class SyllablePrefixIndex;
 
+// Sent through JNI to distinguish dictionary-backed phonetic and repeated-block matches.
+enum class RepairKind { Generic = 0, Phonetic = 1, Repetition = 2 };
+
 struct DecodeResult {
     std::string text;        // UTF-8 display text (▁ prefix stripped)
     std::string units;       // segmented pinyin (e.g. "ni'hao")
     std::vector<TokenID> tokens;  // token IDs for LM context
     float_t score = 0.0;    // larger is better (negative log probability negated)
     std::size_t cnt = 0;     // bytes of input consumed
+    RepairKind repair_kind = RepairKind::Generic;
 };
 
 class Sime {

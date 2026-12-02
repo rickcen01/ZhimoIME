@@ -1,6 +1,6 @@
 # 知墨输入法 · Android
 
-一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.14.1-alpha20**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
+一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.15.0-alpha21**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
 
 知墨的出发点是让键盘记住你常选的词，同时把每次敲下的拼音留在手机上。全拼、九宫格、纠错和个人记忆都在本机工作。想用新梗或获取新版时，可以用知墨内置的下载功能获取公开热榜与签名安装包。
 
@@ -18,7 +18,7 @@
 
 ## 安装试用
 
-GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.14.1-alpha20.apk/raw?ref=android-v0.14.1-alpha20) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.14.1-alpha20/ZhimoIME-0.14.1-alpha20.apk)
+GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.15.0-alpha21.apk/raw?ref=android-v0.15.0-alpha21) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.15.0-alpha21/ZhimoIME-0.15.0-alpha21.apk)
 
 打开「我的表情包 → 自动收录 → 收录微信和抖音动图」，授权后即可收录两款应用新写入、且系统允许知墨读取的动画。Android 10 及以上从系统共享图片库收录，聊天应用的私有缓存受系统保护。[表情包指南](docs/STICKERS.md)
 
@@ -79,6 +79,8 @@ APK 使用本地开发证书签名，属于预览版本。词库、统计语言�
 - 直接英文、数字、18 类本地符号与三类共 72 个本地表情。密码框使用 ASCII 符号。
 - Sime 的词典与统计解码、真实 ncnn GRU 候选重排；所有计算在本机完成。
 - 结合词典、键位距离和本地上下文，为错键、漏键、多键、换位提供带 `ˇ` 的候选。26 键的自动纠错最多占前两个位置，其余保留常规拼音候选。比如快打 `yiqiam` 时可以选「以前」，也保留按简拼得到的「一千名」。可点「原样」提交原编码，长按纠错词可在当前应用隐藏这组纠错，记忆库可恢复。
+- `buchuobuchuo` 既能拼出「不辍不辍」，也可能是把「不错不错」的两个 `cuo` 都打成了 `chuo`。知墨会把两种解释放在同一候选栏里。只错一遍的 `buchuobucuo`、连打三遍，以及「这个真的不错」这样前面拼对的短句也可以一起解码。支持的模糊音包括 `z/zh`、`c/ch`、`s/sh`、`n/l` 和 `an/ang`、`en/eng`、`in/ing`。[重复拼音的例子与适用范围](docs/research/pinyin-short-input.md#一个合法拼音为什么也可能需要纠错)
+- 如果在同一应用里打过 `suli` 并主动选择「梳理」，开启「离线拼音纠错」和本地学习后，再打 `sulisuli` 可以沿用这个偏好找到「梳理梳理」。每段至少三个字母，可以重复两次或三次。选择重复词后，会按整句单独学习，原来选过的单词仍可继续使用。
 - 会话内的上下文排序与联想续词：仅使用本输入法刚上屏的词，换输入框、隐身、直接标点等会清空上下文，不读取聊天历史。
 - 键盘内提供文本编辑面板，可显式复制、剪切、粘贴、全选和移动光标。
 - 英文 Shift 点一下持续大写，再点一下恢复小写。数字面板的 0 位于 2、5、8 正下方。

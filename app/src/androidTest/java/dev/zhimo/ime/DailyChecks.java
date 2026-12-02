@@ -18,6 +18,7 @@ final class DailyChecks {
     private void check(boolean ok, String name) { if (!ok) throw new AssertionError(name); passed++; }
     static int run(Context context, Bundle report) throws Exception { return new DailyChecks().exercise(context, report); }
     private int exercise(Context context, Bundle report) throws Exception {
+        List<Candidate> liangxiBase;
         try (NativeEngine engine = new NativeEngine()) {
             check(engine.initialize(context), "daily engine initializes");
             Candidate locked = engine.candidates("9426", true, "xi'", new int[0], true).get(0);
@@ -36,6 +37,8 @@ final class DailyChecks {
             check(engine.candidates("yiqianming", false).get(0).text.equals("一千名"), "fully typed alternative keeps its exact first choice");
             check(engine.candidates("yiqiam", false, "", new int[0], false).get(0).text.equals("一千名"),
                     "switching off corrections restores the original decoding");
+            verifyRepeatedDecoding(engine);
+            liangxiBase = engine.candidates("liangxiliangxi", false);
             for (String input : new String[]{"excelbiaoge", "liangtaiipad", "fiao"}) {
                 String ordinary = engine.rawCandidates(input, false, "", new int[0]).get(0).text;
                 check(engine.candidates(input, false).get(0).text.equals(ordinary),
@@ -110,7 +113,63 @@ final class DailyChecks {
         for (int i = 0; i < 20; i++) Personalizer.rank(Collections.emptyList(), vault.snapshot(), "jiyi", false, "fixture.app", 3000);
         report.putLong("fullVaultRankAverageMs", (System.nanoTime() - start) / 20_000_000);
         check(vault.clear(), "daily fixture cleanup");
+        verifyRepeatedPreference(context, vault, liangxiBase);
         return passed;
+    }
+    private void verifyRepeatedDecoding(NativeEngine engine) {
+        String input = "buchuobuchuo";
+        List<Candidate> result = engine.candidates(input, false);
+        Candidate first = result.get(0);
+        check(first.text.equals("不错不错") && first.consumed == input.length()
+                && first.correction.equals("bucuobucuo"), "a repeated valid but unlikely spelling yields the full repair");
+        check(result.stream().anyMatch(c -> c.text.equals("不辍不辍") && c.correction.isEmpty() && c.consumed == input.length())
+                && result.stream().skip(2).allMatch(c -> c.correction.isEmpty()), "ordinary repetition survives the two repair slots");
+        List<Candidate> single = engine.candidates("buchuo", false);
+        check(single.get(0).text.equals("不辍") && single.get(1).text.equals("不错"), "a single valid dictionary word keeps first place");
+        List<Candidate> disabled = engine.candidates(input, false, "", new int[0], false);
+        check(disabled.get(0).text.equals("不辍不辍") && disabled.stream().allMatch(c -> c.correction.isEmpty()),
+                "disabling repairs restores ordinary repetition");
+        check(engine.candidates("bu'chuo'bu'chuo", false).get(0).text.equals("不辍不辍"), "explicit syllables keep the typed reading");
+        for (String[] pair : new String[][]{
+                {"buchuobuchuobuchuo", "不错不错不错"}, {"bucuobuchuo", "不错不错"}, {"buchuobucuo", "不错不错"},
+                {"buchuobucou", "不错不错"}, {"bucoubuchuo", "不错不错"}, {"gongixgongix", "恭喜恭喜"},
+                {"buchuobuchuowoxihuan", "不错不错我喜欢"}}) {
+            check(engine.candidates(pair[0], false).stream().limit(2).anyMatch(c -> c.text.equals(pair[1])
+                    && !c.correction.isEmpty() && c.consumed == pair[0].length()), "full repetition or sentence repair for " + pair[0]);
+        }
+    }
+    private void verifyRepeatedPreference(Context context, MemoryVault vault, List<Candidate> base) throws Exception {
+        String scope = "fixture.app", keys = "liangxiliangxi", word = "练习练习";
+        MemoryVault.Receipt single = vault.learn("lian'xi", "liangxi", "练习", scope, vault.generation(), true);
+        check(single != null, "explicit single-word choice is recorded");
+        reload(); vault = MemoryVault.get(context);
+        List<MemoryEntry> remembered = vault.snapshot();
+        long now = System.currentTimeMillis();
+        check(remembered.size() == 1 && remembered.get(0).aliases.contains("liangxi"), "single-word spelling survives encrypted reload");
+        List<Candidate> scoped = TypoCandidates.afterLocalRanking(Personalizer.rank(base, remembered, keys, false, "", scope, now, true));
+        Candidate chosen = scoped.get(0);
+        check(chosen.text.equals(word) && chosen.memoryId == null && !chosen.correction.isEmpty() && chosen.consumed == keys.length()
+                        && MemoryCodes.canonical(keys, chosen).equals("lian'xi'lian'xi"),
+                "personal repeat has independent identity, segmented reading and full original consumption");
+        check(scoped.stream().anyMatch(c -> c.text.equals("凉席凉席") && c.correction.isEmpty())
+                        && scoped.stream().skip(2).allMatch(c -> c.personal || c.correction.isEmpty()),
+                "a local repeat leaves the exact reading and respects the repair slots");
+        check(Personalizer.rank(base, remembered, keys, false, "", "other.app", now, true).get(0).text.equals(base.get(0).text),
+                "a different app cannot promote the remembered repeat");
+        check(Personalizer.rank(base, remembered, keys, false, "", scope, now, false).get(0).text.equals(base.get(0).text),
+                "disabling correction prevents single-word memory from synthesizing a repeat");
+        check(vault.snapshot().size() == 1 && vault.snapshot().get(0).uses == 1, "preview does not learn a repeated phrase");
+        MemoryVault.Receipt repeated = vault.learn(MemoryCodes.canonical(keys, chosen), keys, chosen.text, scope, vault.generation(), true);
+        check(repeated != null && !repeated.after.id.equals(single.after.id), "selecting the repeat creates a separate phrase");
+        reload(); vault = MemoryVault.get(context);
+        List<MemoryEntry> saved = vault.snapshot();
+        check(saved.size() == 2 && saved.stream().anyMatch(e -> e.id.equals(single.after.id) && e.code.equals("lian'xi") && e.uses == 1
+                        && e.aliases.contains("liangxi") && !e.aliases.contains(keys)),
+                "the encrypted single-word record still has its original use count and aliases");
+        Candidate recalled = Personalizer.rank(base, saved, keys, false, "", scope, now, true).get(0);
+        check(repeated.after.id.equals(recalled.memoryId) && recalled.pinyin.equals("lian'xi'lian'xi") && saved.stream().anyMatch(
+                e -> e.id.equals(recalled.memoryId) && e.aliases.contains(keys)), "the encrypted phrase reloads with its own identity and alias");
+        check(vault.clear(), "repeated preference fixture cleanup");
     }
     private void verifyHotwords(Context context) throws Exception {
         HotWords store = HotWords.get(context); store.clear(); long now = System.currentTimeMillis();

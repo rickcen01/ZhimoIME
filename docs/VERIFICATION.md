@@ -1,34 +1,43 @@
-# Android 0.14.1-alpha20 验证
+# Android 0.15.0-alpha21 验证
 
-## 快打后的候选
+## 重复输入与模糊音
 
-同一台 Android 15 模拟器分别安装正式签名的 alpha19 和 alpha20。给每个预设目标词或短句输入相同按键，使用空个人历史和空上下文，关闭热词。只有覆盖整串按键才计为命中。开发用例之外还在 Android 8 上测了 20 个不同的常用词，每词比较正确拼音、一次邻键替换、一次相邻换位，选择误键的随机种子固定为 20261201。[39 组定向用例](../tools/fixtures/pinyin-fast-typing.tsv) · [独立词表、误键生成规则及种子](../tools/fixtures/pinyin-fast-heldout.tsv)
+在同一台 Android 15 模拟器对比正式签名的 alpha20 和 alpha21。两版使用相同词典、空个人历史、空前文和关闭的热词。目标词必须上屏时能消耗整串按键。下表给出目标词进入首选、前二和前五的项目数。每行是一组固定样本。同一个词在独立组内有三种输入，样本数不能直接换算为日常使用准确率。
 
 | 用例 | 项数 | 首选（旧 → 新） | 前二（旧 → 新） | 前五（旧 → 新） |
 | --- | ---: | ---: | ---: | ---: |
-| 快打、原例和正常输入对照 | 39 | 24 → 35 | 25 → 37 | 31 → 38 |
-| 独立常用词，随机邻键替换 | 20 | 11 → 14 | 11 → 17 | 18 → 17 |
-| 同组独立词，随机相邻换位 | 20 | 14 → 17 | 14 → 19 | 20 → 19 |
-| 同组独立词，正确拼音 | 20 | 18 → 18 | 20 → 20 | 20 → 20 |
+| 用户原例、重复、混合误键、整句和对照 | 33 | 15 → 22 | 21 → 28 | 25 → 32 |
+| 独立常用词，两遍都打错 | 16 | 5 → 10 | 7 → 10 | 9 → 12 |
+| 同组常用词，只打错一遍 | 16 | 6 → 10 | 12 → 13 | 12 → 13 |
+| 同组常用词，两遍都打对 | 16 | 15 → 15 | 16 → 16 | 16 → 16 |
+| Android 8 补充用例，单词、整句、显式分隔和正常拼写 | 37 | 14 → 22 | 26 → 29 | 29 → 32 |
 
-39 项中有 25 项是定向错拼，目标词进入前二的从 13 项增至 25 项。其余 14 项正常输入和简拼的首选逐项保持一致。
+独立组的 16 个常用词在查看版本结果前确定。48 项中首选从 26 增至 35，前二从 35 增至 39。16 项正确拼写的原首选逐项保持一致。[33 项输入](../tools/fixtures/pinyin-repeat.tsv) · [旧版](repeat-alpha20-emulator-5590.json) · [新版](repeat-alpha21-emulator-5590.json) · [独立词表](../tools/fixtures/pinyin-repeat-heldout.tsv) · [独立旧版](repeat-heldout-alpha20-emulator-5590.json) · [独立新版](repeat-heldout-alpha21-emulator-5590.json)
 
-`yiqiam` 的「以前」从第 6 升到第 1，新版前三项依次为「以前」「一千」「一千名」。`yiqina` 的「以前」从第 3 升到第 1。`zaijina` 的「再见」从第 8 升到第 1，后面是「在建」「在济南」。`zemen` 的「怎么」从未检出升到第 1。39 项定向用例与 60 项独立用例逐项对照了关闭纠错后的完整常规候选顺序，99 项均保留原有次序，自动纠错均限于前两个位置。[定向旧版明细](fast-input-alpha19-emulator-5590.json) · [定向新版明细](fast-input-alpha20-emulator-5590.json)
+| 输入 | 正式版实测 |
+| --- | --- |
+| `buchuobuchuo` | 旧版显示「不辍不辍、不丑不丑」，「不错不错」未列出。新版前二依次为「不错不错、不辍不辍」。 |
+| `buchuo` | 「不辍」第一，「不错」第二。 |
+| `buchuobucuo`、`bucuobuchuo`、`buchuobucou` | 只多打一个 `h`，或一遍多了 `h`、另一遍敲反 `uo`，均首选「不错不错」。 |
+| `buchuobuchuobuchuo` | 首选「不错不错不错」。 |
+| `zhegezhendebuchuo`、`wojuedebuchuobuchuo` | 首选分别为「这个真的不错」「我觉得不错不错」。 |
 
-两个纠错位置有取舍。独立组的 40 项错拼里，前二命中从 25 增至 36，前五从 38 降至 36。`xiaosi` 本身可以完整拼出「笑死」，两版都将它排第一，意图若是打「消息」，旧版第 3，新版未列出。独立组 20 项无错输入的第一候选逐项相同。[独立组旧版明细](fast-heldout-alpha19-emulator-5592.json) · [独立组新版明细](fast-heldout-alpha20-emulator-5592.json)
+有些歧义还解不开。空历史输入 `liangxiliangxi` 时首选是「联系联系」，想打的「练习练习」未进入候选；输入 `sulisuli` 时也没有「梳理梳理」。整句 `haixiangzaicanshiyici` 的「还想再尝试一次」仍未找回。[37 项输入](../tools/fixtures/pinyin-phonetic-phrases.tsv) · [Android 8 旧版](phonetic-phrases-alpha20-emulator-5592.json) · [Android 8 新版](phonetic-phrases-alpha21-emulator-5592.json)
 
-39 项定向用例预热后各查询三次，候选计算中位数从 6.298 毫秒变为 5.494 毫秒，P95 从 13.299 毫秒变为 11.248 毫秒。这些数字不含触摸事件与绘制。独立组 60 项的查询中位数为 4.031 → 4.232 毫秒，P95 为 9.103 → 8.888 毫秒。模拟器负载和个人手机硬件会影响耗时。[基准工具](../tools/benchmark_short_input.py)
+## 本机记忆与实际键盘
 
-额外检查了 57 项中英混输、正常输入与误键。24 项固定随机误触的首选由 10 增至 18，前五由 18 增至 23。另 33 项对照首选保持一致。在 `dianuing` 和 `yaowing` 这类结尾像英文的输入中，保留原首选，「电影」「邀请」均从第 3 升到第 2。`dixhi` 的「地址」从第 7 退出了候选。最后的中英混输修正参考了其中两项，因此这一组计为开发补充对照。[固定用例](../tools/fixtures/pinyin-fast-generalization.tsv) · [旧版明细](fast-generalization-alpha19-emulator-5590.json) · [新版明细](fast-generalization-alpha20-emulator-5590.json)
+Android 15 通过实际输入法设置关闭纠错，逐键输入并核对「不辍不辍」，回车保留原始字母。开启后重复触摸同一串按键，点「不错不错」一次即可上屏整句。重启进程后，检查了加密词库中保存的原始按键与完整读音；也实际点选了「不辍不辍」。[输入框实测](repeat-input-ui-0.15.0-alpha21-emulator-5590.json)
 
-## 兼容性和输入框实测
+Android 8 另用真实 Keystore 词库写入测试偏好 `liangxi → 练习`，重载后输入 `liangxiliangxi`，确认首选「练习练习」。只看候选时词库仍只有单词记录，选中整句后才生成独立记录。跨应用和关闭纠错时均不会据此生成这个短语。引擎与加密词库通过 192 项断言，主机核心通过 124 项。[Android 8 断言](verification-0.15.0-alpha21-emulator-5592/engine-vault.txt) · [核心断言](core-tests-0.15.0-alpha21.txt)
 
-重跑 alpha19 的两组历史用例。74 项原始样本的首选 / 前五 / 前九从 51 / 68 / 72 变为 52 / 69 / 72。原先留出的 24 项从 11 / 17 / 17 变为 11 / 16 / 16。双错输入 `diubqi` 的「对不起」旧版第 5，新版未列出。[74 项结果](short-input-alpha20-emulator-5590.json) · [24 项结果](short-heldout-alpha20-emulator-5590.json) · [alpha19 基线](https://github.com/rickcen01/ZhimoIME/blob/v0.14.0-alpha19/docs/SHORT_INPUT_EVALUATION.md)
+## 已有快打与简拼
 
-Android 15 在测试应用的独立编辑框中切换「离线拼音纠错」。关闭后 `yiqiam` 显示普通解码，打开后从屏幕逐个触摸六个字母，点选「以前」成功上屏。输入完整的 `yiqianming`，按空格仍上屏「一千名」。Android 8 的引擎与加密词库通过 169 项断言，包括中英混输、单音节、词后续接及已锁九宫格。主机输入核心通过 114 项断言。[编辑器实测](fast-input-ui-0.14.1-alpha20-emulator-5590.json) · [Android 8 断言](verification-0.14.1-alpha20-emulator-5592/engine-vault.txt) · [核心断言](core-tests-0.14.1-alpha20.txt)
+上一版的 39 项快打用例，两版首选均为 35 项、前二均为 37 项。另有 60 项固定的常用词与邻键、换位对照，两版首选均为 49 项、前二均为 56 项。`yiqiam` 的「以前」继续排第一。两组以及这次的 33 项、48 项都逐条比较了普通候选顺序与纠错占位。26 键的自动修正最多出现在前两个位置。[39 项结果](fast-input-alpha21-emulator-5590.json) · [60 项旧版](fast-heldout-alpha20-emulator-5590.json) · [60 项新版](fast-heldout-alpha21-emulator-5590.json)
 
-## 安装包
+74 项历史简拼、混拼、漏键、音节分隔与九宫格样本按原始口径对照，首选 52 → 53，前五 69 → 69，前九 72 → 72。唯一排名变化是 `zengme` 的「怎么」从第二升至第一。旧版来自 Android 15 存档，本版在 Android 8 运行。[本版结果](short-input-alpha21-emulator-5592.json) · [上版完整验证记录](https://github.com/rickcen01/ZhimoIME/blob/9ffde71bdaafbf78a660e0db3656f2b12ef02ab6/docs/VERIFICATION.md)
 
-签名 APK 包含 ARM64 和 x86_64 两种原生引擎，已核对签名证书、16 KiB 对齐、权限和随包模型 SHA-256。[APK 审计](apk-audit.json) · [快打纠错原理与研究出处](research/pinyin-short-input.md)
+## 耗时与发布包
 
-Android 8 的 GitHub 更新源与 Android 15 的 GitLab 更新源均从正式 alpha19 完成应用内覆盖升级。两端都验证了主动取消后重试、一次系统安装确认和升级后的 APK 哈希。[GitHub 应用内升级](software-update-0.14.1-alpha20-emulator-5592-github.json) · [GitLab 应用内升级](software-update-0.14.1-alpha20-emulator-5590-gitlab.json)
+候选耗时为模拟器预热后每项三次的引擎查询时间，排除触摸、去抖和绘制。33 项定向样本的中位数为 8.864 → 8.262 毫秒，P95 为 19.488 → 18.708 毫秒。48 项独立样本的中位数为 12.172 → 16.036 毫秒，P95 为 22.363 → 43.206 毫秒。Android 8 的 37 项中位数为 5.219 → 5.354 毫秒，P95 为 18.099 → 18.521 毫秒。新增搜索需要额外计算，模拟器之间的竞争也会影响长尾耗时。[基准工具](../tools/benchmark_short_input.py)
+
+签名 APK 包含 ARM64 与 x86_64 引擎，已核对模型、签名证书、权限、16 KiB 对齐与发布清单。安装包 SHA-256 为 `5d88a7010fbcb8a3c69f682a8498cd503caab4b6336328c758832d31e073ea43`。[APK 审计](apk-audit.json) · [更新清单](../updates/android-single.json) · [算法与来源](research/pinyin-short-input.md)

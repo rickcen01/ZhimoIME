@@ -1,0 +1,9 @@
+{
+  "version": "0.15.0-alpha21",
+  "avd": "Zhimo_API35",
+  "apkSha256": "5d88a7010fbcb8a3c69f682a8498cd503caab4b6336328c758832d31e073ea43",
+  "checks": [
+    "PASS offline correction setting disabled / disabled correction keeps the exact 不辍不辍 conversion / Enter commits the original repeated keystrokes / offline correction setting enabled / the repair and the exact reading are both available and the repair commits the whole phrase / the explicitly selected phrase is learned for these keystrokes in this editor / the original ordinary candidate can still be selected",
+    "PASS canonical bu'cuo'bu'cuo and original buchuobuchuo alias persisted for the synthetic editor"
+  ]
+}

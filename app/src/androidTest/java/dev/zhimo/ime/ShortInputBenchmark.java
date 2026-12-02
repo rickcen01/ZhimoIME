@@ -16,13 +16,13 @@ import org.json.JSONObject;
 /** Runs against the installed product's engine and public candidate order, with no history. */
 public final class ShortInputBenchmark extends Instrumentation {
     private String fixtures;
-    private boolean checkLearned;
+    private String checkLearned;
     private boolean checkOrder;
     private String diagnostic;
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
         fixtures = arguments.getString("cases");
-        checkLearned = "yes".equals(arguments.getString("verifyMemory"));
+        checkLearned = arguments.getString("verifyMemory");
         checkOrder = "yes".equals(arguments.getString("candidateOrder"));
         diagnostic = arguments.getString("diagnostic");
         start();
@@ -31,11 +31,16 @@ public final class ShortInputBenchmark extends Instrumentation {
     @Override public void onStart() {
         Bundle result = new Bundle();
         try (NativeEngine engine = new NativeEngine()) {
-            if (checkLearned) {
+            if (checkLearned != null) {
+                boolean repeated = "repeat".equals(checkLearned);
+                String text = repeated ? "不错不错" : "背景";
+                String reading = repeated ? "bu'cuo'bu'cuo" : "bei'jing";
+                String typed = repeated ? "buchuobuchuo" : "beji";
                 for (MemoryEntry entry : MemoryVault.get(getTargetContext()).snapshot()) {
-                    if (entry.scope.equals("dev.zhimo.ime.test") && entry.text.equals("背景")
-                            && entry.code.equals("bei'jing") && entry.aliases.contains("beji")) {
-                        result.putString("stream", "PASS canonical bei'jing and original beji alias persisted for the synthetic editor");
+                    if (entry.scope.equals("dev.zhimo.ime.test") && entry.text.equals(text)
+                            && entry.code.equals(reading) && entry.aliases.contains(typed)) {
+                        result.putString("stream", "PASS canonical " + reading + " and original " + typed
+                                + " alias persisted for the synthetic editor");
                         finish(-1, result); return;
                     }
                 }

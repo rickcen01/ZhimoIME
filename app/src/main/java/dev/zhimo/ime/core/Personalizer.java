@@ -22,8 +22,15 @@ public final class Personalizer {
     }
     public static List<Candidate> rank(List<Candidate> base, List<MemoryEntry> memories,
                                         String code, boolean numeric, String prefix, String scope, long now) {
+        return rank(base, memories, code, numeric, prefix, scope, now, true);
+    }
+    public static List<Candidate> rank(List<Candidate> base, List<MemoryEntry> memories,
+                                        String code, boolean numeric, String prefix, String scope, long now,
+                                        boolean allowRepeatedRepairs) {
         Set<String> blocked = new HashSet<>();
         for (MemoryEntry e : memories) if (e.rejected && e.scope.equals(scope) && e.code.equals(code)) blocked.add(e.text);
+        if (allowRepeatedRepairs && !numeric && prefix.isEmpty() && !memories.isEmpty())
+            base = RepeatedPreference.apply(base, memories, code, scope, now, blocked);
         if (!blocked.isEmpty()) {
             base = new ArrayList<>(base);
             base.removeIf(c -> !c.correction.isEmpty() && blocked.contains(c.text));
@@ -66,7 +73,7 @@ public final class Personalizer {
         for (Candidate c : base) if (seen.add(c.text)) out.add(c);
         return out;
     }
-    private static double score(MemoryEntry e, long now) {
+    static double score(MemoryEntry e, long now) {
         double days = Math.max(0L, now - e.updated) / 86400000.0;
         return (e.pinned ? 100 : 0) + (e.manual ? 20 : 0)
                 + 3 * Math.log1p(e.selectedUses) + Math.log1p(e.uses) + 2.0 / (1.0 + days / 14.0);

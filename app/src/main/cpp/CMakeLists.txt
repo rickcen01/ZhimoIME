@@ -27,7 +27,7 @@ foreach(FEATURE AVX512 AVX512BF16 AVX512FP16 AVX512VNNI AVXNECONVERT AVXVNNI AVX
     set(NCNN_${FEATURE} OFF CACHE BOOL "" FORCE)
 endforeach()
 add_subdirectory("${ZHIMO_ROOT}/third_party/sime" "${CMAKE_CURRENT_BINARY_DIR}/sime")
-add_library(zhimo SHARED zhimo_jni.cpp correction.cpp)
+add_library(zhimo SHARED zhimo_jni.cpp correction.cpp repeated_words.cpp)
 target_link_libraries(zhimo PRIVATE sime_core)
 target_compile_options(zhimo PRIVATE -fexceptions -frtti -Wall -Wextra)
 target_link_options(zhimo PRIVATE "-Wl,-z,max-page-size=16384")

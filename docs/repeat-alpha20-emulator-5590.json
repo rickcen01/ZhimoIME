@@ -1,0 +1,1292 @@
+{
+  "initializationMs": 1216,
+  "rows": [
+    {
+      "group": "reported",
+      "input": "buchuobuchuo",
+      "expected": "不错不错",
+      "lock": "",
+      "queryUs": [
+        13806,
+        11046,
+        12224
+      ],
+      "rank": 0,
+      "top9": [
+        "不辍不辍",
+        "不丑不丑",
+        "不辍不出和",
+        "不辍不错和",
+        "不辍补充和",
+        "不出和不辍",
+        "不错和不辍",
+        "不辍补偿和",
+        "不辍不吃和"
+      ],
+      "repairPositions": [
+        2
+      ],
+      "repairWords": [
+        "不丑不丑"
+      ],
+      "disabledTop5": [
+        "不辍不辍",
+        "不辍不出和",
+        "不辍不错和",
+        "不辍补充和",
+        "不出和不辍"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "one",
+      "input": "buchuo",
+      "expected": "不错",
+      "lock": "",
+      "queryUs": [
+        5043,
+        5498,
+        5650
+      ],
+      "rank": 0,
+      "top9": [
+        "不辍",
+        "不出和",
+        "不错和",
+        "补充和",
+        "补偿和",
+        "不成和",
+        "不吃和",
+        "堡村和",
+        "不错或"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "不辍",
+        "不出和",
+        "不错和",
+        "补充和",
+        "补偿和"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "three",
+      "input": "buchuobuchuobuchuo",
+      "expected": "不错不错不错",
+      "lock": "",
+      "queryUs": [
+        17509,
+        17327,
+        17242
+      ],
+      "rank": 0,
+      "top9": [
+        "不辍不辍不辍",
+        "不丑不丑不辍",
+        "不辍不辍不出和",
+        "不错和不辍不辍",
+        "不出和不辍不辍",
+        "不辍不辍不错和",
+        "不辍不错和不辍",
+        "不辍不辍补充和",
+        "不辍不辍补偿和"
+      ],
+      "repairPositions": [
+        2
+      ],
+      "repairWords": [
+        "不丑不丑不辍"
+      ],
+      "disabledTop5": [
+        "不辍不辍不辍",
+        "不辍不辍不出和",
+        "不错和不辍不辍",
+        "不出和不辍不辍",
+        "不辍不辍不错和"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "partial",
+      "input": "bucuobuchuo",
+      "expected": "不错不错",
+      "lock": "",
+      "queryUs": [
+        8521,
+        7957,
+        7899
+      ],
+      "rank": 1,
+      "top9": [
+        "不错不错",
+        "不错不错和",
+        "不错不错或",
+        "不错不辍",
+        "不错不错活",
+        "不错不错火",
+        "不错不错货",
+        "不错不错获",
+        "不错不错霍"
+      ],
+      "repairPositions": [
+        1
+      ],
+      "repairWords": [
+        "不错不错"
+      ],
+      "disabledTop5": [
+        "不错不错和",
+        "不错不错或",
+        "不错不辍",
+        "不错不错活",
+        "不错不错火"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "partial",
+      "input": "buchuobucuo",
+      "expected": "不错不错",
+      "lock": "",
+      "queryUs": [
+        8509,
+        8237,
+        8122
+      ],
+      "rank": 2,
+      "top9": [
+        "不辍不错",
+        "不错不错",
+        "不错和不错",
+        "不出和不错",
+        "不错或不错",
+        "不吃和不错",
+        "补充和不错",
+        "堡村和不错",
+        "补偿和不错"
+      ],
+      "repairPositions": [
+        2
+      ],
+      "repairWords": [
+        "不错不错"
+      ],
+      "disabledTop5": [
+        "不辍不错",
+        "不错和不错",
+        "不出和不错",
+        "不错或不错",
+        "不吃和不错"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "bucuobucuo",
+      "expected": "不错不错",
+      "lock": "",
+      "queryUs": [
+        5722,
+        4865,
+        4327
+      ],
+      "rank": 1,
+      "top9": [
+        "不错不错",
+        "不错不错噢",
+        "不错不错喔",
+        "不错不錯",
+        "不错哦不错",
+        "不錯不错",
+        "埔厝埔厝",
+        "埔厝不错",
+        "不错埔厝"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "不错不错",
+        "不错不错噢",
+        "不错不错喔",
+        "不错不錯",
+        "不错哦不错"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "buzaibuzai",
+      "expected": "不在不在",
+      "lock": "",
+      "queryUs": [
+        6906,
+        6980,
+        6532
+      ],
+      "rank": 4,
+      "top9": [
+        "不再不在",
+        "不在乎在",
+        "不再不再",
+        "不在不在",
+        "不在不再",
+        "不在部在",
+        "不再部在",
+        "不再补栽",
+        "部在不在"
+      ],
+      "repairPositions": [
+        2
+      ],
+      "repairWords": [
+        "不在乎在"
+      ],
+      "disabledTop5": [
+        "不再不在",
+        "不再不再",
+        "不在不在",
+        "不在不再",
+        "不在部在"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "gongxigongxi",
+      "expected": "恭喜恭喜",
+      "lock": "",
+      "queryUs": [
+        11983,
+        11349,
+        10927
+      ],
+      "rank": 1,
+      "top9": [
+        "恭喜恭喜",
+        "红恭喜恭喜",
+        "共恭喜恭喜",
+        "公新贡献",
+        "共新贡献",
+        "红新贡献",
+        "供新贡献",
+        "工新贡献",
+        "宫新贡献"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "恭喜恭喜",
+        "红恭喜恭喜",
+        "共恭喜恭喜",
+        "公新贡献",
+        "共新贡献"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "manmanlai",
+      "expected": "慢慢来",
+      "lock": "",
+      "queryUs": [
+        10032,
+        9794,
+        9456
+      ],
+      "rank": 1,
+      "top9": [
+        "慢慢来",
+        "满满来",
+        "漫漫来",
+        "慢慢莱",
+        "慢慢赖",
+        "满满莱",
+        "慢慢濑",
+        "满满赖",
+        "漫漫莱"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "慢慢来",
+        "满满来",
+        "漫漫来",
+        "慢慢莱",
+        "慢慢赖"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "chufachufa",
+      "expected": "出发出发",
+      "lock": "",
+      "queryUs": [
+        8805,
+        9727,
+        9510
+      ],
+      "rank": 2,
+      "top9": [
+        "处罚处罚",
+        "出发出发",
+        "触发处罚",
+        "出发处罚",
+        "处罚触发",
+        "触发触发",
+        "处罚出发",
+        "触发出发",
+        "出发触发"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "处罚处罚",
+        "出发出发",
+        "触发处罚",
+        "出发处罚",
+        "处罚触发"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "xiangxiang",
+      "expected": "想想",
+      "lock": "",
+      "queryUs": [
+        12380,
+        12086,
+        11887
+      ],
+      "rank": 1,
+      "top9": [
+        "想想",
+        "想象",
+        "相向",
+        "香香",
+        "想像",
+        "相像",
+        "乡乡",
+        "湘乡",
+        "项项"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "想想",
+        "想象",
+        "相向",
+        "香香",
+        "想像"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "buchuo",
+      "expected": "不辍",
+      "lock": "",
+      "queryUs": [
+        5995,
+        5321,
+        5633
+      ],
+      "rank": 1,
+      "top9": [
+        "不辍",
+        "不出和",
+        "不错和",
+        "补充和",
+        "补偿和",
+        "不成和",
+        "不吃和",
+        "堡村和",
+        "不错或"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "不辍",
+        "不出和",
+        "不错和",
+        "补充和",
+        "补偿和"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "chuo",
+      "expected": "戳",
+      "lock": "",
+      "queryUs": [
+        2497,
+        2293,
+        2404
+      ],
+      "rank": 1,
+      "top9": [
+        "戳",
+        "绰",
+        "辍",
+        "啜",
+        "淖",
+        "踔",
+        "村和",
+        "鏃",
+        "婼"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "戳",
+        "绰",
+        "辍",
+        "啜",
+        "淖"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "exact",
+      "input": "cuo",
+      "expected": "错",
+      "lock": "",
+      "queryUs": [
+        814,
+        953,
+        1114
+      ],
+      "rank": 1,
+      "top9": [
+        "错",
+        "措",
+        "搓",
+        "厝",
+        "撮",
+        "挫",
+        "锉",
+        "蹉",
+        "磋"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "错",
+        "措",
+        "搓",
+        "厝",
+        "撮"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "initial",
+      "input": "zhenmezhenme",
+      "expected": "怎么怎么",
+      "lock": "",
+      "queryUs": [
+        16024,
+        15006,
+        16620
+      ],
+      "rank": 0,
+      "top9": [
+        "真美真美",
+        "怎么这么",
+        "真门诊么",
+        "真没真美",
+        "真美真没",
+        "正门正门",
+        "真美正门",
+        "正门真美",
+        "镇门诊么"
+      ],
+      "repairPositions": [
+        2
+      ],
+      "repairWords": [
+        "怎么这么"
+      ],
+      "disabledTop5": [
+        "真美真美",
+        "真门诊么",
+        "真没真美",
+        "真美真没",
+        "正门正门"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "initial",
+      "input": "sisi",
+      "expected": "试试",
+      "lock": "",
+      "queryUs": [
+        2398,
+        2267,
+        1943
+      ],
+      "rank": 0,
+      "top9": [
+        "死死",
+        "丝丝",
+        "思思",
+        "食肆",
+        "四四",
+        "嘶嘶",
+        "嗣巳",
+        "撕撕",
+        "咝咝"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "死死",
+        "丝丝",
+        "思思",
+        "食肆",
+        "四四"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "initial",
+      "input": "changchang",
+      "expected": "尝尝",
+      "lock": "",
+      "queryUs": [
+        14911,
+        14413,
+        14204
+      ],
+      "rank": 2,
+      "top9": [
+        "常常",
+        "尝尝",
+        "长长",
+        "场场",
+        "唱唱",
+        "肠肠",
+        "畅畅",
+        "怅怅",
+        "长场"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "常常",
+        "尝尝",
+        "长长",
+        "场场",
+        "唱唱"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "nasal",
+      "input": "qinxinqinxin",
+      "expected": "清醒清醒",
+      "lock": "",
+      "queryUs": [
+        14198,
+        13652,
+        13844
+      ],
+      "rank": 3,
+      "top9": [
+        "亲信亲信",
+        "亲信信心",
+        "清醒清醒",
+        "亲信沁心",
+        "沁心亲信",
+        "侵袭年轻女性",
+        "亲信情形",
+        "亲信清醒",
+        "清新亲信"
+      ],
+      "repairPositions": [
+        2
+      ],
+      "repairWords": [
+        "亲信信心"
+      ],
+      "disabledTop5": [
+        "亲信亲信",
+        "清醒清醒",
+        "亲信沁心",
+        "沁心亲信",
+        "侵袭年轻女性"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "nasal",
+      "input": "andinandin",
+      "expected": "安定安定",
+      "lock": "",
+      "queryUs": [
+        12348,
+        11083,
+        10509
+      ],
+      "rank": 3,
+      "top9": [
+        "案的难点",
+        "按的难点",
+        "安定安定",
+        "安迪难定",
+        "安迪男丁",
+        "案的男丁",
+        "安迪南定",
+        "按的南定",
+        "安迪南町"
+      ],
+      "repairPositions": [
+        1,
+        2
+      ],
+      "repairWords": [
+        "案的难点",
+        "按的难点"
+      ],
+      "disabledTop5": [
+        "安定安定",
+        "安迪难定",
+        "安迪男丁",
+        "案的男丁",
+        "安迪南定"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "neighbor",
+      "input": "fangdongfangdong",
+      "expected": "放松放松",
+      "lock": "",
+      "queryUs": [
+        19020,
+        18811,
+        18220
+      ],
+      "rank": 2,
+      "top9": [
+        "房东房东",
+        "放松放松",
+        "房东防冻",
+        "防冻房东",
+        "防冻防冻",
+        "防冻防动",
+        "放东方东",
+        "防冻防东",
+        "方东方东"
+      ],
+      "repairPositions": [
+        2
+      ],
+      "repairWords": [
+        "放松放松"
+      ],
+      "disabledTop5": [
+        "房东房东",
+        "房东防冻",
+        "防冻房东",
+        "防冻防冻",
+        "防冻防动"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "neighbor",
+      "input": "xiuxuxiuxu",
+      "expected": "休息休息",
+      "lock": "",
+      "queryUs": [
+        6851,
+        6627,
+        6227
+      ],
+      "rank": 1,
+      "top9": [
+        "休息休息",
+        "休学休学",
+        "休学修学",
+        "修学修学",
+        "修学休学",
+        "秀选秀徐",
+        "秀选秀许",
+        "秀选秀需",
+        "修选秀需"
+      ],
+      "repairPositions": [
+        1
+      ],
+      "repairWords": [
+        "休息休息"
+      ],
+      "disabledTop5": [
+        "休学休学",
+        "休学修学",
+        "修学修学",
+        "修学休学",
+        "秀选秀徐"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "omit",
+      "input": "jiaolujiaolu",
+      "expected": "交流交流",
+      "lock": "",
+      "queryUs": [
+        10888,
+        10873,
+        10748
+      ],
+      "rank": 0,
+      "top9": [
+        "焦炉焦炉",
+        "教育交流",
+        "交路交路",
+        "焦炉交路",
+        "焦炉叫卢",
+        "交路焦炉",
+        "交路角路",
+        "角路交路",
+        "交路叫卢"
+      ],
+      "repairPositions": [
+        2
+      ],
+      "repairWords": [
+        "教育交流"
+      ],
+      "disabledTop5": [
+        "焦炉焦炉",
+        "交路交路",
+        "焦炉交路",
+        "焦炉叫卢",
+        "交路焦炉"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "swap",
+      "input": "gongixgongix",
+      "expected": "恭喜恭喜",
+      "lock": "",
+      "queryUs": [
+        7647,
+        7319,
+        7946
+      ],
+      "rank": 1,
+      "top9": [
+        "恭喜恭喜",
+        "红ix红ix",
+        "共ix供ix",
+        "共ix共ix",
+        "红ix共ix",
+        "共ix红ix",
+        "供ix共ix",
+        "共ix工ix",
+        "共ix公ix"
+      ],
+      "repairPositions": [
+        1
+      ],
+      "repairWords": [
+        "恭喜恭喜"
+      ],
+      "disabledTop5": [
+        "红ix红ix",
+        "共ix供ix",
+        "共ix共ix",
+        "红ix共ix",
+        "共ix红ix"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "omit",
+      "input": "kanknkankn",
+      "expected": "看看看看",
+      "lock": "",
+      "queryUs": [
+        10116,
+        9338,
+        10008
+      ],
+      "rank": 1,
+      "top9": [
+        "看看看看",
+        "看看你看看你",
+        "看看你看你看你",
+        "看可能看看你",
+        "看看你看可能",
+        "看客你看看你",
+        "慷慨你看看你",
+        "坎坷你看看你",
+        "看看你看困难"
+      ],
+      "repairPositions": [
+        1
+      ],
+      "repairWords": [
+        "看看看看"
+      ],
+      "disabledTop5": [
+        "看看你看看你",
+        "看看你看你看你",
+        "看可能看看你",
+        "看看你看可能",
+        "看客你看看你"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "omit",
+      "input": "jiyoujiyou",
+      "expected": "加油加油",
+      "lock": "",
+      "queryUs": [
+        8885,
+        8252,
+        9003
+      ],
+      "rank": 3,
+      "top9": [
+        "基友基友",
+        "既有机构",
+        "加油加油",
+        "既有既有",
+        "既有机油",
+        "既有集邮",
+        "机油既有",
+        "即有既有",
+        "既有即有"
+      ],
+      "repairPositions": [
+        2
+      ],
+      "repairWords": [
+        "既有机构"
+      ],
+      "disabledTop5": [
+        "基友基友",
+        "加油加油",
+        "既有既有",
+        "既有机油",
+        "既有集邮"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "sentence",
+      "input": "zhegezhendebuchuo",
+      "expected": "这个真的不错",
+      "lock": "",
+      "queryUs": [
+        23221,
+        22043,
+        23400
+      ],
+      "rank": 2,
+      "top9": [
+        "这个真的不辍",
+        "这个真的不错",
+        "这个真的不错和",
+        "这个真的不错或",
+        "这个真的不错活",
+        "这个真的不戳",
+        "这个真的不错火",
+        "这个真的不超和",
+        "这个真的不错获"
+      ],
+      "repairPositions": [
+        2
+      ],
+      "repairWords": [
+        "这个真的不错"
+      ],
+      "disabledTop5": [
+        "这个真的不辍",
+        "这个真的不错和",
+        "这个真的不错或",
+        "这个真的不错活",
+        "这个真的不戳"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "sentence",
+      "input": "buchuobuchuowoxihuan",
+      "expected": "不错不错我喜欢",
+      "lock": "",
+      "queryUs": [
+        19337,
+        18167,
+        17436
+      ],
+      "rank": 0,
+      "top9": [
+        "不辍不辍我喜欢",
+        "不丑不丑我喜欢",
+        "不错和不辍我喜欢",
+        "不辍不出和我喜欢",
+        "不出和不辍我喜欢",
+        "不辍不错和我喜欢",
+        "不辍不吃和我喜欢",
+        "不辍补充和我喜欢",
+        "不辍补偿和我喜欢"
+      ],
+      "repairPositions": [
+        2
+      ],
+      "repairWords": [
+        "不丑不丑我喜欢"
+      ],
+      "disabledTop5": [
+        "不辍不辍我喜欢",
+        "不错和不辍我喜欢",
+        "不辍不出和我喜欢",
+        "不出和不辍我喜欢",
+        "不辍不错和我喜欢"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "near-miss",
+      "input": "buchuobuzuo",
+      "expected": "不辍不做",
+      "lock": "",
+      "queryUs": [
+        8864,
+        8479,
+        7805
+      ],
+      "rank": 1,
+      "top9": [
+        "不辍不做",
+        "不错不错",
+        "不辍不作",
+        "不辍不坐",
+        "不辍补佐",
+        "不出和不做",
+        "不错和不做",
+        "不辍部做",
+        "不吃和不做"
+      ],
+      "repairPositions": [
+        2
+      ],
+      "repairWords": [
+        "不错不错"
+      ],
+      "disabledTop5": [
+        "不辍不做",
+        "不辍不作",
+        "不辍不坐",
+        "不辍补佐",
+        "不出和不做"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "near-miss",
+      "input": "bucuobugui",
+      "expected": "不错不贵",
+      "lock": "",
+      "queryUs": [
+        6211,
+        6031,
+        5810
+      ],
+      "rank": 1,
+      "top9": [
+        "不错不贵",
+        "不错不过",
+        "不错不归",
+        "不错不轨",
+        "不错部贵",
+        "不错不鬼",
+        "不错不规",
+        "不错不硅",
+        "不错部归"
+      ],
+      "repairPositions": [
+        2
+      ],
+      "repairWords": [
+        "不错不过"
+      ],
+      "disabledTop5": [
+        "不错不贵",
+        "不错不归",
+        "不错不轨",
+        "不错部贵",
+        "不错不鬼"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "near-miss",
+      "input": "shichangshijian",
+      "expected": "市场时间",
+      "lock": "",
+      "queryUs": [
+        20038,
+        19138,
+        19488
+      ],
+      "rank": 2,
+      "top9": [
+        "市场事件",
+        "市场时间",
+        "是长时间",
+        "市场实践",
+        "时长时间",
+        "使长时间",
+        "时常时间",
+        "市长时间",
+        "时长事件"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "市场事件",
+        "市场时间",
+        "是长时间",
+        "市场实践",
+        "时长时间"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "boundary",
+      "input": "bu'chuo'bu'chuo",
+      "expected": "不辍不辍",
+      "lock": "",
+      "queryUs": [
+        7343,
+        7385,
+        7976
+      ],
+      "rank": 1,
+      "top9": [
+        "不辍不辍",
+        "不辍不出和",
+        "不出和不辍",
+        "不错和不辍",
+        "不辍不错和",
+        "不辍补充和",
+        "不辍补偿和",
+        "不辍不吃和",
+        "补充和不辍"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "不辍不辍",
+        "不辍不出和",
+        "不出和不辍",
+        "不错和不辍",
+        "不辍不错和"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "initial",
+      "input": "chucuo",
+      "expected": "出错",
+      "lock": "",
+      "queryUs": [
+        3907,
+        3925,
+        4149
+      ],
+      "rank": 1,
+      "top9": [
+        "出错",
+        "处错",
+        "除错",
+        "初错",
+        "出搓",
+        "出措",
+        "助错",
+        "出厝",
+        "处措"
+      ],
+      "repairPositions": [],
+      "repairWords": [],
+      "disabledTop5": [
+        "出错",
+        "处错",
+        "除错",
+        "初错",
+        "出搓"
+      ],
+      "regularOrderPreserved": true
+    },
+    {
+      "group": "initial",
+      "input": "chuchuo",
+      "expected": "出错",
+      "lock": "",
+      "queryUs": [
+        7530,
+        8171,
+        8203
+      ],
+      "rank": 0,
+      "top9": [
+        "出车祸",
+        "除臭",
+        "传承和",
+        "戳戳",
+        "绰绰",
+        "处处和",
+        "出场和",
+        "储存和",
+        "出差和"
+      ],
+      "repairPositions": [
+        2
+      ],
+      "repairWords": [
+        "除臭"
+      ],
+      "disabledTop5": [
+        "出车祸",
+        "传承和",
+        "戳戳",
+        "绰绰",
+        "处处和"
+      ],
+      "regularOrderPreserved": true
+    }
+  ],
+  "kind": "Predefined synthetic single-intent cases. Rank zero means absent.",
+  "measurement": "Empty LM context, offline, correction enabled, no hotwords or personal history. Three warm engine queries per case; excludes rendering and debounce.",
+  "avd": "Zhimo_API35",
+  "apkSha256": "2304d9ea3d047222c9cd57328cb0fc81fd7d25767c0d42d89708d700eee6d159",
+  "instrumentationSha256": "028d7de1fa516f0bb1443856932422e480139882c93f1cf62bcb032b802a01bd",
+  "fixtureSha256": "cea16c997b69088c9e0504ff00ec8747e57063d9a2f3d5a946163f836908fc4c",
+  "total": {
+    "cases": 33,
+    "top1": 15,
+    "top5": 25,
+    "top9": 25,
+    "queryMedianMs": 8.864,
+    "queryP95Ms": 19.488
+  },
+  "groups": {
+    "reported": {
+      "cases": 1,
+      "top1": 0,
+      "top5": 0,
+      "top9": 0,
+      "queryMedianMs": 12.224,
+      "queryP95Ms": 13.806
+    },
+    "one": {
+      "cases": 1,
+      "top1": 0,
+      "top5": 0,
+      "top9": 0,
+      "queryMedianMs": 5.498,
+      "queryP95Ms": 5.65
+    },
+    "three": {
+      "cases": 1,
+      "top1": 0,
+      "top5": 0,
+      "top9": 0,
+      "queryMedianMs": 17.327,
+      "queryP95Ms": 17.509
+    },
+    "partial": {
+      "cases": 2,
+      "top1": 1,
+      "top5": 2,
+      "top9": 2,
+      "queryMedianMs": 8.18,
+      "queryP95Ms": 8.521
+    },
+    "exact": {
+      "cases": 9,
+      "top1": 7,
+      "top5": 9,
+      "top9": 9,
+      "queryMedianMs": 6.906,
+      "queryP95Ms": 12.086
+    },
+    "initial": {
+      "cases": 5,
+      "top1": 1,
+      "top5": 2,
+      "top9": 2,
+      "queryMedianMs": 8.171,
+      "queryP95Ms": 16.62
+    },
+    "nasal": {
+      "cases": 2,
+      "top1": 0,
+      "top5": 2,
+      "top9": 2,
+      "queryMedianMs": 13.0,
+      "queryP95Ms": 14.198
+    },
+    "neighbor": {
+      "cases": 2,
+      "top1": 1,
+      "top5": 2,
+      "top9": 2,
+      "queryMedianMs": 12.536,
+      "queryP95Ms": 19.02
+    },
+    "omit": {
+      "cases": 3,
+      "top1": 1,
+      "top5": 2,
+      "top9": 2,
+      "queryMedianMs": 10.008,
+      "queryP95Ms": 10.888
+    },
+    "swap": {
+      "cases": 1,
+      "top1": 1,
+      "top5": 1,
+      "top9": 1,
+      "queryMedianMs": 7.647,
+      "queryP95Ms": 7.946
+    },
+    "sentence": {
+      "cases": 2,
+      "top1": 0,
+      "top5": 1,
+      "top9": 1,
+      "queryMedianMs": 20.69,
+      "queryP95Ms": 23.4
+    },
+    "near-miss": {
+      "cases": 3,
+      "top1": 2,
+      "top5": 3,
+      "top9": 3,
+      "queryMedianMs": 8.479,
+      "queryP95Ms": 20.038
+    },
+    "boundary": {
+      "cases": 1,
+      "top1": 1,
+      "top5": 1,
+      "top9": 1,
+      "queryMedianMs": 7.385,
+      "queryP95Ms": 7.976
+    }
+  }
+}

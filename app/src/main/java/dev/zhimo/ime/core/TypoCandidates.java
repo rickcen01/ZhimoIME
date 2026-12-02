@@ -42,20 +42,24 @@ public final class TypoCandidates {
             // while a shorthand analysis may have to invent an additional syllable.
             boolean reordered = localReorder(input, reading);
             boolean alignedEdit = reordered || neighborSubstitution(input, reading);
-            if (shorthand && !alignedEdit && repair.text.codePointCount(0, repair.text.length()) <
+            boolean structured = repair.repairKind == Candidate.PHONETIC || repair.repairKind == Candidate.REPETITION;
+            if (shorthand && !alignedEdit && !structured && repair.text.codePointCount(0, repair.text.length()) <
                     first.text.codePointCount(0, first.text.length())) continue;
 
             double lead = first == null ? Double.POSITIVE_INFINITY : repair.score - first.score;
             boolean exactWord = exact && first.tokens.length == 1;
             if (typedLatin && (!alignedEdit || lead < 1.5)) continue;
-            if (whole && lead < (exactWord ? 1.5 : -ALTERNATIVE_GAP)) continue;
+            // A legal but uncommon spelling can still have a competitive phonetic alternative.
+            // The exact dictionary word keeps the first slot, including in a genuine reduplication.
+            double minimumLead = exactWord ? (structured ? -0.7 : 1.5) : -ALTERNATIVE_GAP;
+            if (whole && lead < minimumLead) continue;
             if (head.isEmpty()) {
                 // An exact dictionary word remains first. For an exact multi-token phrase,
                 // changing an otherwise valid spelling needs stronger, aligned evidence.
                 double margin = word && !(shorthand && reordered) ? 2.5 : 1.0;
                 if (exact && !mixed) margin = 3.0;
                 boolean promote = first == null || (!literal && !typedLatin && !exactWord && lead > margin
-                        && (!exact || mixed || alignedEdit));
+                        && (!exact || mixed || alignedEdit || structured));
                 if (!promote) {
                     if (first.text.equals(repair.text)) continue;
                     head.add(first);

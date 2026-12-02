@@ -146,6 +146,36 @@ public final class CoreTests {
                 "old space-accepted defaults do not bury a plausible fast-typing repair");
         check(Personalizer.rank(noisy, List.of(previousDefault.used(2000, true)), "yiqiam", false, "work.app", 2000).get(0).personal,
                 "deliberate local alternative to a typo wins");
+        String repeatedCode = "liangxiliangxi";
+        MemoryEntry practice = new MemoryEntry("practice", "lian'xi", "练习", "work.app", 1, 1000, false, false)
+                .withCodes("lian'xi", "liangxi");
+        MemoryEntry chosenPractice = practice.used(2000, true);
+        Candidate mat = new Candidate("凉席凉席", "liang'xi'liang'xi", repeatedCode.length());
+        List<Candidate> mats = List.of(mat);
+        List<Candidate> fromSingle = Personalizer.rank(mats, List.of(chosenPractice), repeatedCode, false, "work.app", 2000);
+        Candidate practiceTwice = fromSingle.get(0);
+        check(practiceTwice.text.equals("练习练习") && practiceTwice.memoryId == null &&
+                practiceTwice.consumed == repeatedCode.length() && !practiceTwice.correction.isEmpty()
+                && MemoryCodes.canonical(repeatedCode, practiceTwice).equals("lian'xi'lian'xi")
+                && fromSingle.get(1) == mat, "a chosen alias can repeat without borrowing its source id or losing the literal alternative");
+        check(Personalizer.rank(mats, List.of(chosenPractice), repeatedCode + "liangxi", false, "work.app", 2000)
+                .get(0).text.equals("练习练习练习"), "three copies of a known alias");
+        check(Personalizer.rank(mats, List.of(practice), repeatedCode, false, "work.app", 2000).equals(mats)
+                && Personalizer.rank(mats, List.of(chosenPractice), repeatedCode, false, "chat.app", 2000).equals(mats),
+                "weak default selections and other apps cannot infer a repeated correction");
+        check(Personalizer.rank(mats, List.of(chosenPractice), repeatedCode, false, "", "work.app", 2000, false).equals(mats)
+                && Personalizer.rank(mats, List.of(chosenPractice), Personalizer.t9(repeatedCode), true, "work.app", 2000).equals(mats)
+                && Personalizer.rank(mats, List.of(chosenPractice), "liangxi'liangxi", false, "work.app", 2000).equals(mats),
+                "respect disabled correction, T9 and explicit boundaries");
+        for (String rejectedCode : List.of("liangxi", repeatedCode)) {
+            MemoryEntry hidden = new MemoryEntry("no", rejectedCode, rejectedCode.equals(repeatedCode) ? "练习练习" : "练习",
+                    "work.app", 0, 2000, false, false, 0, Collections.emptyList(), true);
+            check(Personalizer.rank(mats, List.of(hidden, chosenPractice), repeatedCode, false, "work.app", 2000)
+                    .equals(mats), "a rejected word or phrase cannot produce a new repeated suggestion");
+        }
+        MemoryEntry chosenMats = new MemoryEntry("mats", mat.pinyin, mat.text, "work.app", 2, 1000, false, false).used(2000, true);
+        check(Personalizer.rank(mats, List.of(chosenPractice, chosenMats), repeatedCode, false, "work.app", 2000)
+                .get(0).memoryId.equals("mats"), "a choice for the whole phrase beats a repeated single-word preference");
         Candidate anotherFix = new Candidate("一千", "yi'qian", 6).corrected("yiqian", 6);
         check(TypoCandidates.afterLocalRanking(List.of(ordinary, repaired, anotherFix)).equals(List.of(ordinary, repaired)),
                 "late automatic corrections stay out of regular candidate positions after local reordering");
@@ -161,6 +191,19 @@ public final class CoreTests {
         Candidate removesLatin = new Candidate("为的网络", "wei'di'wang'luo", 11, -25, new int[]{3, 4});
         check(TypoCandidates.merge("wifiwangluo", List.of(latin), new Candidate[]{removesLatin}).equals(List.of(latin)),
                 "a typed English token stays intact regardless of display capitalization");
+        String repeatedInput = "buchuobuchuo";
+        Candidate literalPhrase = new Candidate("不辍不辍", "bu'chuo'bu'chuo", repeatedInput.length(), -26, new int[]{1, 1});
+        Candidate repeatedRepair = new Candidate("不错不错", "bu'cuo'bu'cuo", repeatedInput.length(), -20, new int[]{2, 2}, Candidate.REPETITION);
+        List<Candidate> repeatedChoices = TypoCandidates.merge(repeatedInput, List.of(literalPhrase), new Candidate[]{repeatedRepair});
+        check(repeatedChoices.size() == 2 && repeatedChoices.get(0).text.equals("不错不错") && repeatedChoices.get(1) == literalPhrase,
+                "a supported repeated repair can outrank an uncommon phrase while keeping the literal choice");
+        check(MemoryCodes.canonical(repeatedInput, repeatedChoices.get(0)).equals("bu'cuo'bu'cuo"),
+                "learning records the repaired full reading separately from the typed keys");
+        Candidate normalWord = new Candidate("不辍", "bu'chuo", 6, -12, new int[]{1});
+        Candidate nearWord = new Candidate("不错", "bu'cuo", 6, -12.4, new int[]{2}, Candidate.PHONETIC);
+        List<Candidate> nearChoices = TypoCandidates.merge("buchuo", List.of(normalWord), new Candidate[]{nearWord});
+        check(nearChoices.size() == 2 && nearChoices.get(0) == normalWord && nearChoices.get(1).text.equals("不错"),
+                "close legal readings preserve the exact dictionary word as well as the phonetic alternative");
         MemoryEntry v2 = MemoryCodec.decode(MemoryCodec.encode(Arrays.asList(alias))).get(0);
         check(v2.selectedUses == 1 && v2.aliases.contains("64426"), "v2 memory persists aliases and deliberate choices");
         java.io.ByteArrayOutputStream legacyBytes = new java.io.ByteArrayOutputStream();
