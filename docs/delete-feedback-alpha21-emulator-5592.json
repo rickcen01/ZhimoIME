@@ -1,0 +1,39 @@
+{
+  "avd": "Zhimo_API26",
+  "mode": "delete-feedback-baseline",
+  "apkSha256": "5d88a7010fbcb8a3c69f682a8498cd503caab4b6336328c758832d31e073ea43",
+  "instrumentationSha256": "ff56ab44d9daad76c70b830c3fc24ade77967d7fffb3c9ea826c2d58c516a207",
+  "measurement": "Actual editor deletions and calls to AudioManager.playSoundEffect(int, float) from the IME main thread, measured using Android Binder tracing.",
+  "cases": [
+    {
+      "gesture": "tap",
+      "deleted": 1,
+      "systemSoundRequests": 1
+    },
+    {
+      "gesture": "release",
+      "deleted": 11,
+      "systemSoundRequests": 1
+    },
+    {
+      "gesture": "cancel",
+      "deleted": 11,
+      "systemSoundRequests": 1
+    },
+    {
+      "gesture": "slide out",
+      "deleted": 12,
+      "systemSoundRequests": 1
+    },
+    {
+      "gesture": "system sounds off",
+      "deleted": 11,
+      "systemSoundRequests": 0
+    },
+    {
+      "gesture": "sound off",
+      "deleted": 11,
+      "systemSoundRequests": 0
+    }
+  ]
+}

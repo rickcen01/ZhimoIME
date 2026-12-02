@@ -29,6 +29,16 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
             getUiAutomation().setServiceInfo(info);
             editor = startActivitySync(new Intent().setClassName("dev.zhimo.ime.test", "dev.zhimo.ime.TestEditorActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            if (mode.equals("delete-feedback") || mode.equals("delete-feedback-baseline")) {
+                deleteFeedback(mode.endsWith("-baseline"));
+                report.putString("stream", "PASS " + String.join(" / ", passed));
+                finish(-1, report); return;
+            }
+            if (mode.equals("profile-geometry")) {
+                profileGeometry();
+                report.putString("stream", "PASS " + String.join(" / ", passed));
+                finish(-1, report); return;
+            }
             if (mode.equals("fast-input") || mode.equals("repeat-input")) {
                 if (mode.equals("repeat-input")) repeatInput(); else fastInput();
                 report.putString("stream", "PASS " + String.join(" / ", passed));
@@ -313,6 +323,45 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         waitNode(label).getBoundsInScreen(result);
         return result;
     }
+    private void profileGeometry() {
+        runOnMainSync(() -> {
+            EditText field = editor.findViewById(101);
+            field.setSingleLine(false);
+            field.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+            field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NONE);
+        });
+        reset(101);
+        chooseProfile("讯飞习惯");
+        waitNode("Q");
+        SystemClock.sleep(350);
+        capture("profile-geometry");
+        if ("reference".equals(publicCode)) {
+            // Centres measured on a 1200 x 2670 portrait reference, independent of this IME's Views.
+            tap(68, 1862); tap(128, 2043); tap(246, 2224);
+            waitText(101, "qaz");
+            tap(1101, 2405); waitText(101, "qaz");
+            waitGone("清空拼音");
+            tap(384, 2405); tap(815, 2405); waitText(101, "qaz，。");
+            check(true, "Q, A, Z, raw Enter, comma and period accept the reference touch coordinates");
+            reset(101);
+            check(bounds("切换系统输入法").left < 200 && bounds("打开私人剪贴板").left > 800,
+                    "the input picker and private clipboard are available in the footer");
+            click("开启隐身");
+            check(!waitNode("打开私人剪贴板").isEnabled(), "incognito disables the footer clipboard");
+            click("关闭隐身");
+            click("打开私人剪贴板");
+            check(secureImeWindow(), "the footer opens the private clipboard in a secure window");
+            click("返回");
+        } else if ("viewport".equals(publicCode)) {
+            for (String letter : new String[]{"Q","A","Z"}) {
+                android.graphics.Rect key = bounds(letter);
+                tap(key.centerX(), key.centerY());
+            }
+            waitText(101, "qaz"); click("输入原始字母"); waitText(101, "qaz");
+            check(true, "visible letter centres commit the typed text on this viewport");
+        }
+        check(true, "captured idle QWERTY in the test editor");
+    }
     private void fastInput() {
         reset(101);
         fastCorrectionSetting(false);
@@ -439,7 +488,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             reset(101); chooseProfile(names[i]); String n = i >= 1 && i <= 3 ? "N" : "n";
             waitNode(n); capture("keyboard-profile-" + ids[i]);
             int space = bounds("空格或选择首候选").centerX(), lang = bounds("中/En").centerX();
-            check((space < lang) == (i == 1 || i == 2 || i == 3 || i == 5), names[i] + " language and space positions");
+            check((space < lang) == (i == 1 || i == 2 || i == 3), names[i] + " language and space positions");
             click(n); click(n.equals("N") ? "I" : "i"); type("hao"); waitText(101, "nihao");
             click("空格或选择首候选"); waitText(101, "你好");
             check(true, names[i] + " touch pinyin and selection");
@@ -999,6 +1048,61 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         editorType(android.text.InputType.TYPE_CLASS_PHONE); click("+"); click("1"); click("*"); click("#"); waitText(101, "+1*#");
         check(true, "phone keypad enters international prefix and dial symbols");
         editorType(cls);
+    }
+    private boolean keyboardSound(boolean enabled) {
+        click(find("工具") != null ? "工具" : "键盘工具"); click("设置"); waitNode("键盘设置");
+        for (int i = 0; i < 8 && find("按键音") == null; i++) swipe(540, 1750, 540, 680);
+        boolean previous = waitNode("按键音").isChecked();
+        if (previous != enabled) click("按键音");
+        if (waitNode("按键音").isChecked() != enabled) throw new AssertionError("Sound setting did not change");
+        click("返回"); reset(101); waitNode("删除");
+        return previous;
+    }
+    private void deleteFeedback(boolean baseline) throws Exception {
+        reset(101);
+        boolean previous = keyboardSound(true);
+        try {
+            DeleteAudioTrace audio = new DeleteAudioTrace(getUiAutomation(), editor);
+            for (String gesture : new String[]{"tap", "release", "cancel", "slide out", "system sounds off", "sound off"}) {
+                boolean systemMuted = gesture.equals("system sounds off"), appMuted = gesture.equals("sound off");
+                boolean tap = gesture.equals("tap"), slide = gesture.equals("slide out");
+                if (appMuted) keyboardSound(false);
+                String original = "0123456789012345678901234567890123456789";
+                runOnMainSync(() -> {
+                    EditText field = editor.findViewById(101);
+                    field.setText(original); field.setSelection(original.length());
+                });
+                android.graphics.Rect key = bounds("删除");
+                int x = key.centerX(), y = key.centerY();
+                audio.start();
+                int sounds;
+                try {
+                    if (systemMuted) audio.systemSounds(false);
+                    long down = SystemClock.uptimeMillis();
+                    points(down, MotionEvent.ACTION_DOWN, x, y);
+                    SystemClock.sleep(tap ? 30 : 1050);
+                    if (slide) {
+                        x = key.left - key.width();
+                        points(down, MotionEvent.ACTION_MOVE, x, y);
+                    } else {
+                        points(down, gesture.equals("cancel") ? MotionEvent.ACTION_CANCEL : MotionEvent.ACTION_UP, x, y);
+                    }
+                    SystemClock.sleep(180);
+                    String stopped = text(101);
+                    SystemClock.sleep(330);
+                    if (!stopped.equals(text(101))) throw new AssertionError("Deletion continued after " + gesture);
+                    if (slide) points(down, MotionEvent.ACTION_UP, x, y);
+                } finally {
+                    sounds = audio.stop();
+                    if (systemMuted) audio.systemSounds(true);
+                }
+                int deleted = original.length() - text(101).length();
+                check((tap ? deleted == 1 : deleted >= 3) && sounds == (appMuted || systemMuted ? 0 : baseline ? 1 : deleted),
+                        gesture + " deleted=" + deleted + " systemSoundRequests=" + sounds);
+            }
+        } finally {
+            keyboardSound(previous);
+        }
     }
     private void keyboardIcons() {
         String[] buttons = {"工具","打开私人剪贴板","空格或选择首候选","删除","下一项"};

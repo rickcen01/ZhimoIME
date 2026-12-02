@@ -18,6 +18,16 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (mode.equals("window-geometry")) {
+                String[] failure = {null};
+                runOnMainSync(() -> {
+                    try { WindowGeometryChecks.run(context); }
+                    catch (RuntimeException | AssertionError e) { failure[0] = e.toString(); }
+                });
+                if (failure[0] != null) throw new AssertionError(failure[0]);
+                report.putString("stream", "PASS measured IME window widths, one-hand, composing, open panels and symbol pagination");
+                finish(-1, report); return;
+            }
             if (mode.equals("sticker-manage")) {
                 report.putString("stream", StickerManagementChecks.run(this)); finish(-1, report); return;
             }

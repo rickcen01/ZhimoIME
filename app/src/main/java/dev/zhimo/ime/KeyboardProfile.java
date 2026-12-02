@@ -3,11 +3,11 @@ package dev.zhimo.ime;
 /** Original layouts informed by the products' public screenshots and controls. */
 enum KeyboardProfile {
     ZHIMO("zhimo", "知墨默认", "绿灰配色 · 宽空格 · 中英键在左侧", 0xff166b5a, 0xffe7ede4, 0xffcfdec9, 6, 22, 19, 51, false),
-    IFLYTEK("iflytek", "讯飞习惯", "蓝灰配色 · 符号在左 · 中英键在空格右侧", 0xff3479c5, 0xffe4eaf1, 0xffccd8e6, 5, 21, 20, 52, true),
-    SOGOU("sogou", "搜狗习惯", "紧凑键帽 · 数字符号分键 · 九键侧边重输", 0xff2868b2, 0xffe5e8ed, 0xffcbd2dc, 4, 22, 21, 50, true),
-    WETYPE("wetype", "微信习惯", "灰白键帽 · 中英键在右 · 简洁底栏", 0xff079b66, 0xffe2e3e8, 0xffbfc5cd, 7, 23, 20, 52, true),
-    GBOARD("gboard", "Gboard 习惯", "圆角键帽 · 空格两侧标点 · 蓝色确认键", 0xff315da8, 0xffe8edf5, 0xffd6e2f8, 15, 22, 20, 52, false),
-    SWIFTKEY("swiftkey", "SwiftKey 习惯", "编辑工具靠前 · 数符入口在左 · 双侧标点", 0xff365577, 0xffe4e8ed, 0xffc7d1df, 5, 21, 19, 50, false);
+    IFLYTEK("iflytek", "讯飞习惯", "灰白圆角键帽 · 空格两侧标点 · 右侧中英键", 0xff445a68, 0xffe5e6e8, 0xffcecfd1, 7, 20, 20, 52, true),
+    SOGOU("sogou", "搜狗习惯", "橙色动作键 · 数字符号分键 · 九键侧边重输", 0xffcf5400, 0xffe4e5eb, 0xffcacbd7, 5, 19, 21, 50, true),
+    WETYPE("wetype", "微信习惯", "灰白键帽 · 中英键在右 · 简洁底栏", 0xff078661, 0xffdddfe4, 0xffb7bcc4, 7, 21, 20, 50, true),
+    GBOARD("gboard", "Gboard 习惯", "圆角键帽 · 空格两侧标点 · 蓝色确认键", 0xff315da8, 0xffe8edf5, 0xffd6e2f8, 5, 20, 20, 50, false),
+    SWIFTKEY("swiftkey", "SwiftKey 习惯", "编辑工具靠前 · 数符入口在左 · 双侧标点", 0xff365577, 0xffe4e8ed, 0xffc7d1df, 3, 23, 19, 55, false);
 
     final String id, title, detail;
     final int accent, surface, function, radius, keySize, candidateSize, height;
@@ -18,7 +18,7 @@ enum KeyboardProfile {
         this.id = id; this.title = title; this.detail = detail; this.accent = accent;
         this.surface = surface; this.function = function; this.radius = radius;
         this.keySize = keySize; this.candidateSize = candidateSize; this.height = height; this.uppercase = uppercase;
-        this.font = "sogou".equals(id) ? "medium" : "system";
+        this.font = "system";
     }
     static KeyboardProfile from(String id) {
         for (KeyboardProfile profile : values()) if (profile.id.equals(id)) return profile;
@@ -34,8 +34,96 @@ enum KeyboardProfile {
             default: return .15f;
         }
     }
-    float horizontalInset() { return this == SOGOU ? 1.25f : this == WETYPE ? 2.5f : 2f; }
-    float verticalInset() { return this == SOGOU ? 2f : this == GBOARD || this == WETYPE ? 3.5f : 2.75f; }
+    // Portrait proportions measured on the publishers' QWERTY examples (docs/KEYBOARD_DESIGN.md).
+    float referenceRowRatio() {
+        switch (this) {
+            case SOGOU: case WETYPE: case GBOARD: return .144f;
+            case SWIFTKEY: return .161f;
+            default: return 0f;
+        }
+    }
+    float sidePaddingDp() {
+        switch (this) {
+            case SOGOU: return 2.5f;
+            case WETYPE: return 7f;
+            case SWIFTKEY: return 0f;
+            default: return 4f;
+        }
+    }
+    float topPaddingDp() { return this == ZHIMO || this == IFLYTEK ? 3f : 0f; }
+    float idleStripDp(boolean landscape) {
+        if (landscape) return 48f;
+        switch (this) {
+            case SOGOU: return 59f;
+            case WETYPE: return 54f;
+            case GBOARD: case SWIFTKEY: return 44f;
+            default: return 54f;
+        }
+    }
+    float rowExtraDp() {
+        switch (this) {
+            case SOGOU: case WETYPE: case GBOARD: return 2f;
+            case SWIFTKEY: return 3f;
+            default: return 5f;
+        }
+    }
+    float thirdSideWeight() { return 1.5f; }
+    float horizontalInset() {
+        switch (this) {
+            case SOGOU: case WETYPE: case SWIFTKEY: return 3.25f;
+            case GBOARD: return 3f;
+            default: return 2f;
+        }
+    }
+    float verticalInset() {
+        switch (this) {
+            case SOGOU: case WETYPE: return 6.25f;
+            case GBOARD: return 5.5f;
+            case SWIFTKEY: return 3.5f;
+            default: return 2.75f;
+        }
+    }
+    int radiusFor(String action) {
+        return this == GBOARD && ("NUMBER".equals(action) || "ENTER".equals(action)) ? 32 : radius;
+    }
+    boolean centeredHints() { return this == SOGOU || this == SWIFTKEY; }
+    boolean showLetterHints() { return this != WETYPE && this != GBOARD; }
+
+    // In units of one letter cell. Field-specific @ and slash keys keep a full cell.
+    float bottomWeight(String action, float fallback) {
+        switch (this) {
+            case SOGOU:
+                switch (action) {
+                    case "SYMBOL": return 1.35f;
+                    case "NUMBER": case "LANG": return 1.18f;
+                    case "SPACE": return 3.13f;
+                    case "ENTER": return 2.16f;
+                    default: return fallback;
+                }
+            case WETYPE:
+                switch (action) {
+                    case "NUMBER": case "ENTER": return 2f;
+                    case "LANG": return 1.33f;
+                    case "SPACE": return 3.67f;
+                    default: return fallback;
+                }
+            case GBOARD:
+                switch (action) {
+                    case "NUMBER": case "ENTER": return 1.45f;
+                    case "LANG": return 1f;
+                    case "SPACE": return 4.1f;
+                    default: return fallback;
+                }
+            case SWIFTKEY:
+                switch (action) {
+                    case "NUMBER": case "LANG": return 1f;
+                    case "SPACE": return 4.5f;
+                    case "ENTER": return 1.5f;
+                    default: return fallback;
+                }
+            default: return fallback;
+        }
+    }
     float spaceWeight() {
         switch (this) {
             case WETYPE: case SOGOU: return 3.6f;

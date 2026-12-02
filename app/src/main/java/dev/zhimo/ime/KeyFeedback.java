@@ -1,6 +1,5 @@
 package dev.zhimo.ime;
 
-import android.content.Context;
 import android.media.AudioManager;
 import android.os.Build;
 import android.provider.Settings;
@@ -29,12 +28,17 @@ final class KeyFeedback {
             else if (feel == 0 && Build.VERSION.SDK_INT >= 34) effect = HapticFeedbackConstants.SEGMENT_FREQUENT_TICK;
             keyboard.performHapticFeedback(effect);
         }
-        if (!prefs.sound() || audio == null || "HOLD".equals(action)
+        if (!"HOLD".equals(action)) playSound(action);
+    }
+
+    void playSound(String action) {
+        int volume = prefs.soundVolume();
+        if (!prefs.sound() || volume == 0 || audio == null
                 || audio.getRingerMode() != AudioManager.RINGER_MODE_NORMAL
                 || Settings.System.getInt(keyboard.getContext().getContentResolver(), Settings.System.SOUND_EFFECTS_ENABLED, 1) == 0) return;
         int sound = "BACKSPACE".equals(action) ? AudioManager.FX_KEYPRESS_DELETE
                 : "SPACE".equals(action) ? AudioManager.FX_KEYPRESS_SPACEBAR
-                : "ENTER".equals(action) || pick ? AudioManager.FX_KEYPRESS_RETURN : AudioManager.FX_KEYPRESS_STANDARD;
-        audio.playSoundEffect(sound, prefs.soundVolume() / 100f);
+                : "ENTER".equals(action) || "PICK".equals(action) ? AudioManager.FX_KEYPRESS_RETURN : AudioManager.FX_KEYPRESS_STANDARD;
+        audio.playSoundEffect(sound, volume / 100f);
     }
 }

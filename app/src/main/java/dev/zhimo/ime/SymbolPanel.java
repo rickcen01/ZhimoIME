@@ -21,7 +21,8 @@ final class SymbolPanel extends LinearLayout {
     private final Button previous, next;
     private final TextView pageNumber;
     private final boolean english;
-    private final int accent, surface, selected, columns, rows;
+    private final int accent, surface, selected;
+    private int columns, rows;
     private String group;
     private int page;
     private List<String> items;
@@ -71,6 +72,25 @@ final class SymbolPanel extends LinearLayout {
         select(groups.contains(initialGroup) ? initialGroup : "常用");
     }
     String group() { return group; }
+    @Override protected void onMeasure(int widthSpec, int heightSpec) {
+        if (MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY && MeasureSpec.getMode(heightSpec) == MeasureSpec.EXACTLY) {
+            int cell = MeasureSpec.getSize(heightSpec) / 4;
+            int cols = MeasureSpec.getSize(widthSpec) < Ui.dp(getContext(), 345) ? 5 : 6;
+            int gridRows = cell < Ui.dp(getContext(), 45) ? 2 : 3;
+            if (cols != columns || gridRows != rows) {
+                int firstItem = page * columns * rows;
+                columns = cols; rows = gridRows; page = firstItem / (columns * rows);
+                populate();
+            }
+            adjustHeight(getChildAt(0), Math.min(Ui.dp(getContext(), 38), cell - Ui.dp(getContext(), 5)));
+            adjustHeight(getChildAt(2), cell);
+        }
+        super.onMeasure(widthSpec, heightSpec);
+    }
+    private static void adjustHeight(View view, int height) {
+        LayoutParams params = (LayoutParams)view.getLayoutParams();
+        if (params.height != height) { params.height = height; view.setLayoutParams(params); }
+    }
     private void select(String name) {
         group = name; page = 0;
         items = name.equals(SymbolCatalog.RECENT) ? new java.util.ArrayList<>(recent) : SymbolCatalog.symbols(name, english);
