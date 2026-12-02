@@ -1,0 +1,10 @@
+{
+  "avd": "Zhimo_API26",
+  "apkSha256": "f6144abcb60e9f7a92ea2ddea8cac343f490e98cc9efa1ae271ad2d247398860",
+  "code": "chengxsf",
+  "text": "成像算法",
+  "checks": [
+    "incognito hides the community mixed-Pinyin candidate chengxsf",
+    "keyboard taps chengxsf and commits 成像算法 to the normal editor"
+  ]
+}

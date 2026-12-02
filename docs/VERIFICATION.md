@@ -17,7 +17,13 @@ Android 15 专用模拟器从公开归档下载抖音榜单，再开启飞行模
 | 漏一个字母 | 26/48 | 38/48 |
 | 相邻字母换位 | 34/48 | 38/48 |
 
-输入 `chengxsf` 得到「成像算法」、`shadni` 得到「闪迪」，两者从完整候选列表里缺席升至第四。另一组 7 个常用对照在两种配置下都进前五。这组实验衡量指定词库缺口的召回能力。索引就绪后，额外匹配时间的中位数为 0.273 ms，P95 为 1.699 ms，仅统计社区词库层。[逐条排名和方法](community-ranking-0.17.0-alpha26-api35.json) · [复现实验](../tools/evaluate_community_lexicon.py)
+输入 `chengxsf` 得到「成像算法」、`shadni` 得到「闪迪」，两者从完整候选列表里缺席升至第四。Android 8 的真实编辑框也验证了 `chengxsf`：隐身时展开列表未见「成像算法」，退出隐身后逐键输入，点选后编辑框收到完整文字。另一组 7 个常用对照在两种配置下都进前五。这组实验衡量指定词库缺口的召回能力。索引就绪后，额外匹配时间的中位数为 0.273 ms，P95 为 1.699 ms，仅统计社区词库层。[真实输入框记录](community-input-ui-0.17.0-alpha26-emulator-5592.json) · [逐条排名和方法](community-ranking-0.17.0-alpha26-api35.json) · [复现实验](../tools/evaluate_community_lexicon.py)
+
+## 双源词库下载
+
+Android 15 实际从 GitHub 和 GitLab 分别匿名取回清单与词包。两次都通过客户端大小、SHA-256 和 24,000 条记录的读取校验。发布后在 GitHub 运行了每周检查所用的同一工作流，执行成功。[工作流运行记录](https://github.com/rickcen01/ZhimoIME/actions/runs/46870108239)
+
+Android 8 经 GitHub、Android 15 经 GitLab，从公开 alpha25 一键覆盖更新到 alpha26。两次均验证系统安装确认、取消后重试、新版本显示与安装后 APK 摘要。[GitHub 覆盖安装](software-update-0.17.0-alpha26-emulator-5592-github.json) · [GitLab 覆盖安装](software-update-0.17.0-alpha26-emulator-5590-gitlab.json)
 
 ## Android 0.16.2-alpha25 验证
 
