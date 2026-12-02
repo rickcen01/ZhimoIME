@@ -34,7 +34,11 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 report.putString("stream", "PASS " + String.join(" / ", passed));
                 finish(-1, report); return;
             }
-            if (mode.equals("delete-feedback") || mode.equals("delete-feedback-baseline")) {
+            if (mode.equals("delete-pcm")) {
+                deletePcm();
+                report.putString("stream", "PASS rendered delete gestures\n"); finish(-1, report); return;
+            }
+            if (mode.equals("delete-feedback") || mode.equals("delete-feedback-baseline") || mode.equals("delete-feedback-local") || mode.equals("delete-feedback-zero")) {
                 deleteFeedback(mode.endsWith("-baseline"));
                 report.putString("stream", "PASS " + String.join(" / ", passed));
                 finish(-1, report); return;
@@ -1136,6 +1140,35 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         check(true, "phone keypad enters international prefix and dial symbols");
         editorType(cls);
     }
+    // Leave a quiet interval around each gesture for the emulator's guest-output PCM probe.
+    private void deletePcm() {
+        reset(101);
+        boolean originalSound = keyboardSound(true);
+        try {
+            for (String gesture : new String[]{"tap", "hold", "appMuted"}) {
+                if (gesture.equals("appMuted")) keyboardSound(false);
+                String original = "0123456789012345678901234567890123456789";
+                runOnMainSync(() -> {
+                    EditText field = editor.findViewById(101);
+                    field.setText(original); field.setSelection(original.length());
+                });
+                android.graphics.Rect key = bounds("删除");
+                SystemClock.sleep(650);
+                long start = System.currentTimeMillis();
+                long down = SystemClock.uptimeMillis();
+                points(down, MotionEvent.ACTION_DOWN, key.centerX(), key.centerY());
+                SystemClock.sleep(gesture.equals("tap") ? 35 : 1250);
+                points(down, MotionEvent.ACTION_UP, key.centerX(), key.centerY());
+                long end = System.currentTimeMillis();
+                SystemClock.sleep(600);
+                int removed = original.length() - text(101).length();
+                check(gesture.equals("tap") ? removed == 1 : removed >= 4,
+                        "pcm " + gesture + " deleted=" + removed + " startMs=" + start + " endMs=" + end);
+            }
+        } finally {
+            keyboardSound(originalSound);
+        }
+    }
     private boolean keyboardSound(boolean enabled) {
         openTools(); click("设置"); waitNode("键盘设置");
         for (int i = 0; i < 8 && find("按键音") == null; i++) swipe(540, 1750, 540, 680);
@@ -1150,12 +1183,22 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         boolean previous = keyboardSound(true);
         try {
             DeleteAudioTrace audio = new DeleteAudioTrace(getUiAutomation(), editor);
-            for (String gesture : new String[]{"tap", "release", "cancel", "slide out", "system sounds off", "sound off"}) {
+            boolean zero = mode.equals("delete-feedback-zero");
+            boolean local = mode.equals("delete-feedback-local") || zero;
+            String[] gestures = zero ? new String[]{"zero volume"} : local
+                    ? new String[]{"tap", "release", "cancel", "slide out", "composing", "silent ringer", "system sounds off", "sound off"}
+                    : new String[]{"tap", "release", "cancel", "slide out", "system sounds off", "sound off"};
+            for (String gesture : gestures) {
                 boolean systemMuted = gesture.equals("system sounds off"), appMuted = gesture.equals("sound off");
                 boolean tap = gesture.equals("tap"), slide = gesture.equals("slide out");
                 if (appMuted) keyboardSound(false);
-                String original = "0123456789012345678901234567890123456789";
-                runOnMainSync(() -> {
+                int ringer = audio.ringer();
+                boolean silentRinger = gesture.equals("silent ringer");
+                boolean composing = gesture.equals("composing");
+                String original = composing ? "nihaonihaonihaonihaonihaonihaonihao" : "0123456789012345678901234567890123456789";
+                if (composing) {
+                    reset(101); type(original); waitText(101, original); waitNode("展开候选");
+                } else runOnMainSync(() -> {
                     EditText field = editor.findViewById(101);
                     field.setText(original); field.setSelection(original.length());
                 });
@@ -1165,6 +1208,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 int sounds;
                 try {
                     if (systemMuted) audio.systemSounds(false);
+                    if (silentRinger) audio.ringer(android.media.AudioManager.RINGER_MODE_SILENT);
                     long down = SystemClock.uptimeMillis();
                     points(down, MotionEvent.ACTION_DOWN, x, y);
                     SystemClock.sleep(tap ? 30 : 1050);
@@ -1182,10 +1226,15 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 } finally {
                     sounds = audio.stop();
                     if (systemMuted) audio.systemSounds(true);
+                    if (silentRinger) audio.ringer(ringer);
                 }
                 int deleted = original.length() - text(101).length();
-                check((tap ? deleted == 1 : deleted >= 3) && sounds == (appMuted || systemMuted ? 0 : baseline ? 1 : deleted),
-                        gesture + " deleted=" + deleted + " systemSoundRequests=" + sounds);
+                if (composing) reset(101);
+                boolean muted = appMuted || systemMuted || zero || silentRinger;
+                int expected = muted ? 0 : local || baseline ? 1 : deleted;
+                int expectedTracks = local && !muted ? deleted - 1 : 0;
+                check((tap ? deleted == 1 : deleted >= 3) && sounds == expected && (!local || audio.trackStarts == expectedTracks),
+                        gesture + " deleted=" + deleted + " systemSoundRequests=" + sounds + " localTrackStarts=" + audio.trackStarts);
             }
         } finally {
             keyboardSound(previous);

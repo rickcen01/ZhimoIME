@@ -2,9 +2,10 @@
 
 Build the keyboard and instrumentation APKs, then run:
     python tools/test_delete_feedback.py --serial emulator-5592 --out delete-sound.json
-Pass --apk <alpha21.apk> --baseline to measure the old implementation on that same AVD.
-The emulator's ringer should be normal and Zhimo's sound volume above zero. The test
-exercises both sound switches and restores their previous values.
+Use --apk <alpha24.apk> --system-only for the previous system-effect implementation,
+or --apk <alpha21.apk> --baseline for the original single sound per hold.
+The fixture starts with normal ringer and nonzero Zhimo sound volume. It restores the
+sound controls after measuring tap/hold/cancel, composing text and muted cases.
 """
 import argparse
 import hashlib
@@ -21,6 +22,7 @@ def main():
     parser.add_argument('--serial', choices=['emulator-5592'], required=True)
     parser.add_argument('--apk', type=Path, default=ROOT / 'dist' / APK_NAME)
     parser.add_argument('--baseline', action='store_true', help='Check the original alpha21 behavior.')
+    parser.add_argument('--system-only', action='store_true', help='Check original alpha22 through alpha24 system effects.')
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     serial = args.serial
@@ -31,27 +33,51 @@ def main():
     qa_path = adb(serial, 'shell', 'pm', 'path', 'dev.zhimo.ime.test').decode().strip().removeprefix('package:')
     qa_digest = hashlib.sha256(adb(serial, 'exec-out', 'cat', qa_path)).hexdigest()
     assert qa_digest == hashlib.sha256((ROOT / 'dist/zhimo-instrumentation.apk').read_bytes()).hexdigest()
-    mode = 'delete-feedback-baseline' if args.baseline else 'delete-feedback'
+    mode = 'delete-feedback-baseline' if args.baseline else 'delete-feedback' if args.system_only else 'delete-feedback-local'
+    def run(mode_name, activity):
+        output = adb(serial, 'shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', mode_name,
+                     'dev.zhimo.ime.test/dev.zhimo.ime.' + activity).decode()
+        print(output.strip(), flush=True)
+        assert 'INSTRUMENTATION_CODE: -1' in output and 'INSTRUMENTATION_RESULT: stream=PASS' in output, output
+        return output.split('INSTRUMENTATION_RESULT: stream=PASS ', 1)[1].splitlines()[0]
+
     system_sounds = adb(serial, 'shell', 'settings', 'get', 'system', 'sound_effects_enabled').strip().decode()
+    # Android 8 ties silent ringer to Do Not Disturb. Allow this emulator's shell to
+    # restore normal ringer after the test and put the original approval list back.
+    policy_key = 'enabled_notification_policy_access_packages'
+    policies = adb(serial, 'shell', 'settings', 'get', 'secure', policy_key).strip().decode()
+    grant = mode == 'delete-feedback-local' and 'com.android.shell' not in policies.split(':')
     try:
+        if grant:
+            allowed = [] if policies in ('null', '') else policies.split(':')
+            adb(serial, 'shell', 'settings', 'put', 'secure', policy_key, ':'.join(allowed + ['com.android.shell']))
         adb(serial, 'shell', 'settings', 'put', 'system', 'sound_effects_enabled', '1')
-        output = adb(serial, 'shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', mode,
-                     'dev.zhimo.ime.test/dev.zhimo.ime.UiSmokeInstrumentation').decode()
+        result = run(mode, 'UiSmokeInstrumentation')
+        if mode == 'delete-feedback-local':
+            assert 'unloaded sample used one system playback request' in run('delete-audio-unloaded', 'SmokeInstrumentation')
+            try:
+                run('delete-audio-zero', 'SmokeInstrumentation')
+                result += ' / ' + run('delete-feedback-zero', 'UiSmokeInstrumentation')
+            finally:
+                run('delete-audio-restore', 'SmokeInstrumentation')
     finally:
+        if grant:
+            if policies == 'null':
+                adb(serial, 'shell', 'settings', 'delete', 'secure', policy_key)
+            else:
+                adb(serial, 'shell', 'settings', 'put', 'secure', policy_key, policies)
         if system_sounds == 'null':
             adb(serial, 'shell', 'settings', 'delete', 'system', 'sound_effects_enabled')
         else:
             adb(serial, 'shell', 'settings', 'put', 'system', 'sound_effects_enabled', system_sounds)
-    print(output.strip())
-    assert 'INSTRUMENTATION_CODE: -1' in output and 'INSTRUMENTATION_RESULT: stream=PASS' in output
-    result = output.split('INSTRUMENTATION_RESULT: stream=PASS ', 1)[1].splitlines()[0]
-    checks = re.findall(r'(tap|release|cancel|slide out|system sounds off|sound off) deleted=(\d+) systemSoundRequests=(\d+)', result)
-    assert len(checks) == 6
+    checks = re.findall(r'(tap|release|cancel|slide out|composing|zero volume|silent ringer|system sounds off|sound off) deleted=(\d+) systemSoundRequests=(\d+) localTrackStarts=(\d+)', result)
+    assert len(checks) == (9 if mode == 'delete-feedback-local' else 6)
     report = dict(avd=avd, mode=mode, apkSha256=digest, instrumentationSha256=qa_digest,
                   measurement='Actual editor deletions and calls to AudioManager.playSoundEffect(int, float) '
-                              'from the IME main thread, measured using Android Binder tracing.',
-                  cases=[dict(gesture=label, deleted=int(count), systemSoundRequests=int(sounds))
-                         for label, count, sounds in checks])
+                              'and IAudioTrack starts to audioserver from the IME process, measured using Android 8 Binder tracing.',
+                  cases=[dict(gesture=label, deleted=int(count), systemSoundRequests=int(sounds), localTrackStarts=int(starts))
+                         for label, count, sounds, starts in checks])
+    if mode == 'delete-feedback-local': report['unloadedSampleSystemFallback'] = True
     args.out.write_text(json.dumps(report, indent=2) + '\n', encoding='utf8')
 
 

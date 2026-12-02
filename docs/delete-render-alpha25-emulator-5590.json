@@ -1,0 +1,31 @@
+{
+  "apk": "ZhimoIME-0.16.2-alpha25.apk",
+  "apkSha256": "fdac6ba6629957caaec65ffe488879e42897159c201ebe08d1b87797fcdae8df",
+  "instrumentationSha256": "bed76be32fef321520c68aa0af5a720adc1f888ac0b401287873aea7159eb8c9",
+  "avd": "Zhimo_API35",
+  "capture": "EmulatorController.streamAudio",
+  "format": "48000 Hz mono PCM16",
+  "cases": [
+    {
+      "gesture": "tap",
+      "deleted": 1,
+      "audiblePulses": 1,
+      "matchedRepeatSamples": 0,
+      "peakPcm16": 4798
+    },
+    {
+      "gesture": "hold",
+      "deleted": 14,
+      "audiblePulses": 14,
+      "matchedRepeatSamples": 13,
+      "peakPcm16": 5080
+    },
+    {
+      "gesture": "appMuted",
+      "deleted": 14,
+      "audiblePulses": 0,
+      "matchedRepeatSamples": 0,
+      "peakPcm16": 0
+    }
+  ]
+}

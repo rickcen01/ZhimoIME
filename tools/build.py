@@ -135,8 +135,9 @@ def main():
         '--lib', android_jar, '--output', dex, jar, *([ocr_jar] if ocr_jar else []))
     unsigned = stage / 'unsigned.apk'
     with zipfile.ZipFile(linked) as base, zipfile.ZipFile(unsigned, 'w') as output:
-        for name in base.namelist():
-            zip_member(output, name, base.read(name), zipfile.ZIP_STORED if name == 'resources.arsc' else zipfile.ZIP_DEFLATED)
+        # Keep aapt2's storage choice so resources opened by file descriptor remain seekable.
+        for entry in base.infolist():
+            zip_member(output, entry.filename, base.read(entry), entry.compress_type)
         for file in dex.glob('*.dex'): zip_member(output, file.name, file.read_bytes())
         if not args.test_apk and not args.updater:
             for abi in args.abi:

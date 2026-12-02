@@ -54,7 +54,7 @@ public final class SettingsActivity extends Activity {
                     prefs.data.edit().putInt("feedbackStyle", which).apply();
                     feel.setText("触感方式  ·  " + feels[which]); d.dismiss();
                 }).setNegativeButton("取消", null).show());
-        toggle(layout, "按键音", "使用 Android 的按键、空格、退格和确认音，跟随系统音效设置。", "keySound", prefs.sound());
+        toggle(layout, "按键音", "点按使用系统键音，按住删除时每次连删播放短音。两者都跟随系统音效设置。", "keySound", prefs.sound());
         TextView volume = Ui.text(this, "按键音量  " + prefs.soundVolume() + "%", 15, Ui.INK, false);
         layout.addView(volume);
         SeekBar sound = new SeekBar(this); sound.setMax(100); sound.setProgress(prefs.soundVolume());

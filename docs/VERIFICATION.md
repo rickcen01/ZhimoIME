@@ -1,34 +1,17 @@
-# Android 0.16.1-alpha24 验证
+# Android 0.16.2-alpha25 验证
 
-## 打拼音时的候选栏
+## 连续退格与声音
 
-在 Android 8 的真实输入框检查六套预设。输入第一个拼音字母、继续输入、展开候选和出现联想时，候选栏都留给选词。九宫格另测首个数字、音节选择和展开。退格清空编码或关闭联想后，空闲工具栏重新出现，盾牌仍可在原位置开关隐身。另检查旧版保存过左端菜单的配置、异步查询尚未返回的空档以及旧词等待替换的状态。[候选与隐身专项](privacy-switch-alpha24-emulator-5592.json)
+在同一台 Android 8 专用模拟器上测量旧版 alpha24，单点一次退格有一次系统音效调用，一次长按删除 11 个字符，也向系统发出了 11 次音效请求。这项计数可以定位代码调用，但无法证明系统最后实际输出了几声。[alpha24 对照记录](delete-feedback-alpha24-as-baseline-emulator-5592.json)
 
-在合成编辑器重复点选首词「你好」12 次，文本框确认上屏 12 次。点选过程采样的 114 帧中，候选标题区空白 0 帧。反复输入和退格 24 次，采样的 86 帧中候选内容区空白 0 帧。[选词录屏测量](pick-frames-alpha24-emulator-5592.json) · [连续修改录屏测量](edit-frames-alpha24-emulator-5592.json)
+alpha25 的首下使用系统删除音，每次定时连删单独播放一个随包的 32 ms 声音样本。声道使用界面操作音类型，播放采用知墨的按键音量。发行包审计校验样本与源码逐字节相同并以可直接读取的格式打包。[按键反馈实现](../app/src/main/java/dev/zhimo/ime/KeyFeedback.java) · [构建审计](../tools/audit_apk.py) · [离线核心检查](core-tests-0.16.2-alpha25.txt)
 
-![Android 8 模拟器里输入 nihao 的讯飞习惯键盘，首候选在 Q 上方](screenshots/iflytek-candidates-alpha24.png)
+在 Android 15 专用模拟器从音频输出接口直接采样。旧版对照中一次长按删了 13 个字符，从波形可分出 11 个脉冲。这台模拟器上仍有声音。手机上整段安静的具体原因需要对应机型的测量。[alpha24 音频对照](delete-render-baseline-alpha24-emulator-5590.json)
 
-## 竖屏高度与按键
+在同一台 Android 15 模拟器上测试正式包，单点退格删 1 字，实际输出 1 声。长按删 14 字，音频中分出 14 次独立脉冲。首声为系统删除音，后续 13 声都与随包的 32 ms 波形匹配。关闭知墨按键音后长按删 14 字，输出 0 声。试听保留原始录取电平，截取的是长按后半段的连续短音。[输出测量记录](delete-render-alpha25-emulator-5590.json) · [试听实录](samples/delete-hold-alpha25.wav)
 
-讯飞使用用户提供的同分辨率截图。搜狗使用官方安卓 26 键皮肤设计标注，微信、Gboard 和 SwiftKey 使用厂商公开键面的可见尺寸。测试在 Android 15 模拟器上从实际渲染的截图测量键帽与顶部间距，并另测窄屏、横屏和窗口宽度变化。公开图片记录的是特定布局与主题。[原图、量法与各套差异](KEYBOARD_DESIGN.md) · [键帽与窗口测量](profile-geometry-alpha24.json)
+在 Android 8 实际输入框复核单点、连续删除、松手、滑出、取消和删除尚未上屏的拼音。系统静音、关闭系统触摸音、关闭知墨按键音和音量调为零时，长按仍能删除，音效请求和本地音轨启动均为零。样本未就绪时，也单独验证了一次系统删除音回退。[手势、静音与回退记录](delete-feedback-alpha25-emulator-5592.json)
 
-同一 1200 × 2670 像素模拟器使用手势导航。下表从输入法顶边量到屏幕底部，包含系统占用的 78 像素。SwiftKey 的整板高度变化很小，顶栏到 Q 键的距离从 154 变为 164 像素。
+## 以前的验证
 
-| 输入习惯 | alpha23 整板高度 | alpha24 整板高度 | alpha24 顶边到 Q 键帽 |
-| --- | ---: | ---: | ---: |
-| 搜狗 | 982 px | 933 px | 158 px |
-| 微信 | 966 px | 1026 px | 220 px |
-| Gboard | 933 px | 1011 px | 149 px |
-| SwiftKey | 1013 px | 1012 px | 164 px |
-
-切换到三键导航后，系统导航占用 156 像素。Gboard 空格底边到屏幕底端在两种模式下均为 206 像素，已扣除系统自己占用的空间。四套预设在 1200 像素宽时，上表引用的顶栏到 Q 键距离与缩放后的参考值相差均不足 1 像素。在 720 像素宽度也另行核对键帽与底部位置。
-
-## 构建与更新
-
-主机离线输入核心通过 124 项断言，Android 8 引擎和加密记忆通过 192 项。[引擎与记忆实测](verification-0.16.1-alpha24-emulator-5592/engine-vault.txt)
-
-单包提供 ARM64 和 x86_64。[主机测试记录](core-tests-0.16.1-alpha24.txt) · [APK 审计](apk-audit.json) · [更新清单](../updates/android-single.json)
-
-在 Android 8 上选 GitHub、Android 15 上选 GitLab，分别从公开发布的 alpha23 一键升级。两条路径都验证了取消后重试、一次系统安装确认、升级后显示最新版本，以及已安装 APK 的 SHA-256。[GitHub 更新实测](software-update-0.16.1-alpha24-emulator-5592-github.json) · [GitLab 更新实测](software-update-0.16.1-alpha24-emulator-5590-gitlab.json)
-
-上一版的所有文件访问授权、动图字节比对与隐身记忆专项仍可查阅。[alpha23 验证记录](https://github.com/rickcen01/ZhimoIME/blob/6d385887e45e0940f54815480ace8aac98c690a2/docs/VERIFICATION.md)
+六套键盘的候选栏、各厂商参考高度、原版对照图和逐帧录屏在 alpha24 归档中。alpha23 另有动图授权、收录和隐身词库的实测。[alpha24 键盘与候选栏](https://github.com/rickcen01/ZhimoIME/blob/0b9e521805ff94083754d1e5748dc9ac27bc0c59/docs/VERIFICATION.md) · [alpha23 动图与隐身](https://github.com/rickcen01/ZhimoIME/blob/6d385887e45e0940f54815480ace8aac98c690a2/docs/VERIFICATION.md)

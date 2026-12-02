@@ -279,7 +279,11 @@ final class KeyboardView extends LinearLayout {
         else base = Ui.dp(getContext(), profile.idleStripDp(layoutOrientation == 2));
         return Math.max(stripTextHeight, base);
     }
-    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); post(this::requestApplyInsets); }
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        feedback.prepareDeleteRepeat();
+        post(this::requestApplyInsets);
+    }
     private boolean iflyPortrait() {
         return profile == KeyboardProfile.IFLYTEK && getResources().getConfiguration().orientation != 2;
     }
@@ -945,7 +949,7 @@ final class KeyboardView extends LinearLayout {
     }
     private void repeatBackspace() {
         if (heldDelete == null) return;
-        feedback.playSound("BACKSPACE");
+        feedback.playDeleteRepeat();
         actions.key("BACKSPACE");
         if (heldDelete != null) handler.postDelayed(repeat, 65);
     }
@@ -1273,6 +1277,7 @@ final class KeyboardView extends LinearLayout {
     }
     @Override protected void onDetachedFromWindow() {
         stopRepeat(); if (clipboard != null) closePanel();
+        feedback.release();
         if (wordMenu != null) wordMenu.dismiss(); super.onDetachedFromWindow();
     }
 }

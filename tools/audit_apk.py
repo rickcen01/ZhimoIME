@@ -47,6 +47,11 @@ assert re.search(r'fullBackupContent[^\n]*=false', manifest), 'Legacy backup mus
 checked = []
 with zipfile.ZipFile(APK) as bundle:
     assert bundle.getinfo('resources.arsc').compress_type == zipfile.ZIP_STORED
+    if int(VERSION_CODE) >= 25:
+        tone = bundle.getinfo('res/raw/delete_tick.wav')
+        assert tone.compress_type == zipfile.ZIP_STORED, 'SoundPool requires an uncompressed raw resource'
+        packaged_tone = bundle.read(tone)
+        assert packaged_tone == (ROOT / 'app/src/main/res/raw/delete_tick.wav').read_bytes()
     dex = bundle.read('classes.dex')
     for excluded in [b'SmokeInstrumentation', b'TestEditorActivity', b'QaMedia;', b'QaShareReceiver;', b'UpdateSourceChecks;', b'UpgradeInstrumentation', b'Evaluation;', b'ClipboardChecks', b'java/net/Socket', b'ZhimoQA',
                      b'coerceToText', b'android/webkit/WebView']:
@@ -97,6 +102,9 @@ report = {'apk': APK.name, 'sha256': hashlib.sha256(APK.read_bytes()).hexdigest(
           'mediaProvider': {'authority': 'dev.zhimo.ime.media', 'exported': False, 'individualReadGrants': True}, 'abis': ['arm64-v8a', 'x86_64'],
           'modelSha256Verified': checked, 'testCodeExcluded': True, 'zipAlignment16KB': True,
           'nativeSegmentAlignment16KB': True}
+if int(VERSION_CODE) >= 25:
+    report['deleteRepeatSample'] = {'file': tone.filename, 'bytes': tone.file_size, 'stored': True,
+                                    'sha256': hashlib.sha256(packaged_tone).hexdigest()}
 # Only these two source files may open an HTTP connection. Keep editor and vault APIs out of download code.
 network = ROOT / 'app/src/main/java'
 preferences = (network/'dev/zhimo/ime/Prefs.java').read_text('utf8')

@@ -18,6 +18,41 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (mode.equals("delete-audio-zero") || mode.equals("delete-audio-restore")) {
+                android.content.SharedPreferences audio = new Prefs(context).data;
+                android.content.SharedPreferences saved = context.getSharedPreferences("qa.delete.original", 0);
+                if (mode.equals("delete-audio-zero")) {
+                    if (!saved.contains("volume")) saved.edit().putInt("volume", audio.getInt("soundVolume", -1)).commit();
+                    audio.edit().putInt("soundVolume", 0).commit();
+                } else if (saved.contains("volume")) {
+                    int previous = saved.getInt("volume", -1);
+                    android.content.SharedPreferences.Editor change = audio.edit();
+                    if (previous < 0) change.remove("soundVolume"); else change.putInt("soundVolume", previous);
+                    change.commit();
+                    saved.edit().clear().commit();
+                }
+                report.putString("stream", "PASS volume fixture " + mode); finish(-1, report); return;
+            }
+            if (mode.equals("delete-audio-unloaded")) {
+                Context fixture = new android.content.ContextWrapper(context) {
+                    @Override public android.content.SharedPreferences getSharedPreferences(String name, int flags) {
+                        return context.getSharedPreferences("qa.delete.fallback", MODE_PRIVATE);
+                    }
+                };
+                Prefs prefs = new Prefs(fixture);
+                prefs.data.edit().putBoolean("keySound", true).putInt("soundVolume", 35).commit();
+                try {
+                    DeleteAudioTrace trace = new DeleteAudioTrace(getUiAutomation(), context);
+                    trace.start();
+                    int requests;
+                    try {
+                        runOnMainSync(() -> new KeyFeedback(new android.view.View(context), prefs).playDeleteRepeat());
+                    } finally { requests = trace.stop(); }
+                    check(requests == 1 && trace.trackStarts == 0, "Unloaded repeat sample must use one system sound");
+                    report.putString("stream", "PASS unloaded sample used one system playback request");
+                } finally { prefs.data.edit().clear().commit(); }
+                finish(-1, report); return;
+            }
             if (mode.equals("privacy-settings")) {
                 android.app.Activity activity = startActivitySync(new android.content.Intent(context, SettingsActivity.class)
                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));

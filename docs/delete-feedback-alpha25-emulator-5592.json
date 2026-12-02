@@ -1,0 +1,64 @@
+{
+  "avd": "Zhimo_API26",
+  "mode": "delete-feedback-local",
+  "apkSha256": "fdac6ba6629957caaec65ffe488879e42897159c201ebe08d1b87797fcdae8df",
+  "instrumentationSha256": "8038e51890c330f149d126f6e8f153f6e14627897d3eda2d07cd1a2befee9ebb",
+  "measurement": "Actual editor deletions and calls to AudioManager.playSoundEffect(int, float) and IAudioTrack starts to audioserver from the IME process, measured using Android 8 Binder tracing.",
+  "cases": [
+    {
+      "gesture": "tap",
+      "deleted": 1,
+      "systemSoundRequests": 1,
+      "localTrackStarts": 0
+    },
+    {
+      "gesture": "release",
+      "deleted": 11,
+      "systemSoundRequests": 1,
+      "localTrackStarts": 10
+    },
+    {
+      "gesture": "cancel",
+      "deleted": 11,
+      "systemSoundRequests": 1,
+      "localTrackStarts": 10
+    },
+    {
+      "gesture": "slide out",
+      "deleted": 11,
+      "systemSoundRequests": 1,
+      "localTrackStarts": 10
+    },
+    {
+      "gesture": "composing",
+      "deleted": 8,
+      "systemSoundRequests": 1,
+      "localTrackStarts": 7
+    },
+    {
+      "gesture": "silent ringer",
+      "deleted": 10,
+      "systemSoundRequests": 0,
+      "localTrackStarts": 0
+    },
+    {
+      "gesture": "system sounds off",
+      "deleted": 11,
+      "systemSoundRequests": 0,
+      "localTrackStarts": 0
+    },
+    {
+      "gesture": "sound off",
+      "deleted": 10,
+      "systemSoundRequests": 0,
+      "localTrackStarts": 0
+    },
+    {
+      "gesture": "zero volume",
+      "deleted": 11,
+      "systemSoundRequests": 0,
+      "localTrackStarts": 0
+    }
+  ],
+  "unloadedSampleSystemFallback": true
+}
