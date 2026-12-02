@@ -1,4 +1,4 @@
-"""Measure the portrait iFly layout on the dedicated Android 15 QA emulator.
+"""Measure portrait keyboard geometry and navigation clearance on the dedicated Android 15 QA emulator.
 
 Target rectangles were measured from the supplied 1200 x 2670 reference.
 Only aggregate measurements and the synthetic editor's keyboard are retained.
@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import io
 import json
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -70,17 +71,30 @@ def measure(image):
                 maxErrorPx=np.max(differences, axis=0).tolist(), qGlyph=glyph_box, qHintCenterX=hint_x)
 
 
-def measure_other(image, reference):
+# Width, horizontal and vertical pitch, Q size, surface top to Q, bottom visible
+# clearance, and bottom-row cell weights from the product images (KEYBOARD_DESIGN).
+REFERENCES = {
+    "sogou": (2160, 214, 316, 198, 278, 284, 26, [1.5, 1.2, 1, 2.6, 1, 1.2, 1.5]),
+    "wetype": (890, 85.7, 128, 70, 97, 163, 58, [2, 1, 3.67, 1.33, 2]),
+    "gboard": (457, 44.6, 66, 37, 52, 57, 457 * 212 / 1230, [1.45, 1, 1, 4.1, 1, 1.45]),
+    "swiftkey": (220, 22, 35.3, 18, 31, 30, 4, [1, 1, 1, 4.5, 1, 1.5]),
+}
+
+
+def measure_other(image, name, nav_height):
     pixels = np.asarray(image.convert("RGB")).astype(np.int16)
     surface = pixels[image.height * 4 // 5, 0]
-    ink = (np.abs(pixels - surface).max(axis=2) > 10).astype(np.uint8)
+    diff = np.abs(pixels - surface).max(axis=2)
+    ink = (diff > 10).astype(np.uint8)
     ink[:image.height // 2] = 0
     _, _, stats, _ = cv2.connectedComponentsWithStats(ink)
+    scale = image.width / 1200
     caps = [tuple(map(int, box[:4])) for box in stats[1:]
-            if 70 < box[3] < 250 and 55 < box[2] < 680 and box[4] > 3500]
+            if 70 * scale < box[3] < 250 * scale and 55 * scale < box[2] < 680 * scale
+            and box[4] > 3500 * scale ** 2]
     rows = []
     for cap in sorted(caps, key=lambda r: r[1]):
-        if not rows or cap[1] - rows[-1][0][1] > 12:
+        if not rows or cap[1] - rows[-1][0][1] > 12 * scale:
             rows.append([])
         rows[-1].append(cap)
     for row in rows:
@@ -88,19 +102,46 @@ def measure_other(image, reference):
     first = next(i for i, row in enumerate(rows) if len(row) == 10)
     letters, home, _, bottom = rows[first:first + 4]
     pitch = (letters[-1][0] - letters[0][0]) / 9
-    vertical = float(np.median([r[1] for r in home]) - np.median([r[1] for r in letters]))
+    vertical = int(np.median([r[1] for r in home]) - np.median([r[1] for r in letters]))
     width, height = (float(np.median([r[i] for r in letters])) for i in (2, 3))
-    source_pitch, source_vertical, source_width, source_height, weights = reference
-    ratios = [vertical / pitch, width / pitch, height / pitch]
-    source = [v / source_pitch for v in (source_vertical, source_width, source_height)]
-    # Public product photos are scaled; compare ratios on this viewport.
-    assert max(abs(a - b) for a, b in zip(ratios, source)) < .10, (ratios, source)
+    source_width, source_pitch, source_vertical, cap_w, cap_h, top_gap, bottom_gap, weights = REFERENCES[name]
+    top = letters[0][1]
+    while top > 0 and diff[top - 1, 0] <= 10:
+        top -= 1
+    bottom_edge = max(y + h for _, y, _, h in bottom)
+    # The full Google reference includes the system gesture area in its clearance.
+    # The other images end at the keyboard; add the actual system navigation height once.
+    factor = image.width / source_width
+    expected_bottom = (max(nav_height, bottom_gap * factor) if name == "gboard"
+                       else nav_height + bottom_gap * factor)
+    actual = [pitch, vertical, width, height, letters[0][1] - top, image.height - bottom_edge]
+    expected = [v * factor for v in (source_pitch, source_vertical, cap_w, cap_h, top_gap)] + [expected_bottom]
+    # Raster boundaries, references rounded to the nearest pixel and the candidate font minimum.
+    errors = [round(abs(a - b), 2) for a, b in zip(actual, expected)]
+    assert max(errors) <= 5, (name, actual, expected, errors, nav_height)
     assert len(bottom) == len(weights), bottom
-    inset = pitch - width
-    shares = np.array([r[2] + inset for r in bottom])
+    shares = np.array([r[2] + pitch - width for r in bottom])
     assert np.max(np.abs(shares / shares.sum() - np.array(weights) / sum(weights))) <= .025, bottom
-    return dict(xPitch=round(pitch, 2), yPitch=vertical, keycap=[width, height],
-                bottomWidths=[r[2] for r in bottom], sourceRatios=[round(v, 3) for v in source])
+    return dict(panelTop=top, qTop=letters[0][1], topToQ=letters[0][1] - top,
+                xPitch=round(pitch, 2), yPitch=vertical, keycap=[width, height],
+                bottomWidths=[r[2] for r in bottom], lastCapBottom=bottom_edge,
+                bottomToScreen=image.height - bottom_edge, systemNav=nav_height, errorsPx=errors)
+
+
+def capture_profiles(shell, run):
+    output = shell("am", "instrument", "-w", "-r", "-e", "mode", "profiles",
+                   "dev.zhimo.ime.test/dev.zhimo.ime.UiSmokeInstrumentation")
+    assert "live profile scenarios" in output and "INSTRUMENTATION_CODE: -1" in output, output
+    state = shell("dumpsys", "window", "displays")
+    frame = re.search(r"type=navigationBars frame=\[0,(\d+)\]\[\d+,(\d+)\] visible=true", state)
+    assert frame, "Missing visible bottom navigation frame"
+    nav_height = int(frame[2]) - int(frame[1])
+    measurements = {}
+    for name in REFERENCES:
+        path = "/sdcard/Android/data/dev.zhimo.ime.test/files/keyboard-profile-" + name + ".png"
+        capture = Image.open(io.BytesIO(run("exec-out", "cat", path)))
+        measurements[name] = measure_other(capture, name, nav_height)
+    return measurements
 
 
 def main():
@@ -159,24 +200,22 @@ def main():
                 report["geometry"] = data
                 if args.keyboard_image:
                     image.crop((0, data["keyboardTop"], image.width, image.height)).save(args.keyboard_image)
-                output = shell("am", "instrument", "-w", "-r", "-e", "mode", "profiles",
-                               "dev.zhimo.ime.test/dev.zhimo.ime.UiSmokeInstrumentation")
-                assert "live profile scenarios" in output and "INSTRUMENTATION_CODE: -1" in output, output
-                report["otherProfiles"] = {}
-                references = {
-                    "sogou": (69.6, 101.3, 57, 77, [1.35, 1.18, 1, 3.13, 1.18, 2.16]),
-                    "wetype": (85.7, 128, 70, 97, [2, 1, 3.67, 1.33, 2]),
-                    "gboard": (44.6, 66, 37, 52, [1.45, 1, 1, 4.1, 1, 1.45]),
-                    "swiftkey": (22, 35.3, 18, 31, [1, 1, 1, 4.5, 1, 1.5]),
-                }
-                for name, reference in references.items():
-                    path = "/sdcard/Android/data/dev.zhimo.ime.test/files/keyboard-profile-" + name + ".png"
-                    capture = Image.open(io.BytesIO(run("exec-out", "cat", path)))
-                    report["otherProfiles"][name] = measure_other(capture, reference)
+                report["otherProfiles"] = capture_profiles(shell, run)
+                shell("cmd", "overlay", "enable-exclusive", "--category",
+                      "com.android.internal.systemui.navbar.threebutton")
+                time.sleep(1)
+                three_button = capture_profiles(shell, run)
+                assert three_button["gboard"]["systemNav"] > report["otherProfiles"]["gboard"]["systemNav"]
+                report["threeButtonProfiles"] = three_button
+                shell("cmd", "overlay", "enable-exclusive", "--category",
+                      "com.android.internal.systemui.navbar.gestural")
+                time.sleep(1)
                 output = shell("am", "instrument", "-w", "-r", "-e", "mode", "window-geometry",
                                "dev.zhimo.ime.test/dev.zhimo.ime.SmokeInstrumentation")
                 assert "PASS measured IME window widths" in output and "INSTRUMENTATION_CODE: -1" in output, output
                 report["resizedWindowDp"] = [400, 320, 280, 400]
+            elif size == "720x1500":
+                report["narrowProfiles"] = capture_profiles(shell, run)
     finally:
         for key, previous in attrs.items():
             shell("wm", key, previous.split("Override " + key + ": ")[-1] if "Override " in previous else "reset")

@@ -35,8 +35,7 @@ final class KeyboardView extends LinearLayout {
     private boolean lastNumbers, lastCaps, numericField, sensitiveField;
     private int emojiPage;
     private final TextView expandedTitle;
-    private final Button privateBadge, lockedSyllable, activeTools;
-    private final boolean toolsLeft;
+    private final Button lockedSyllable;
     private final TextView rawChoice;
     private KeyButton enterKey;
     private String candidateQuery = "";
@@ -79,7 +78,7 @@ final class KeyboardView extends LinearLayout {
         super(context); this.actions = actions; prefs = new Prefs(context); feedback = new KeyFeedback(this, prefs); setOrientation(VERTICAL);
         windowWidthPx = getResources().getDisplayMetrics().widthPixels;
         layoutOrientation = getResources().getConfiguration().orientation;
-        profile = prefs.profile(); toolsLeft = prefs.candidateToolsLeft(); font = prefs.font(); letterSize = prefs.keySize(); choiceSize = prefs.candidateSize();
+        profile = prefs.profile(); font = prefs.font(); letterSize = prefs.keySize(); choiceSize = prefs.candidateSize();
         keyFace = Typeface.create(font.equals("medium") ? "sans-serif-medium" : font.equals("light") ? "sans-serif-light" : "sans-serif", Typeface.NORMAL);
         boolean dark = Ui.dark(context);
         ink = dark ? 0xffeff2f1 : profile == KeyboardProfile.IFLYTEK ? Color.BLACK : 0xff202b30;
@@ -168,25 +167,19 @@ final class KeyboardView extends LinearLayout {
         rawChoice.setEllipsize(android.text.TextUtils.TruncateAt.END);
         rawChoice.setVisibility(GONE);
         candidateRow.addView(rawChoice, new LayoutParams(-2, -1));
-        activeTools = icon(small("⋯", "TOOLS"), R.drawable.key_tools);
-        activeTools.setContentDescription("键盘工具");
 
         LinearLayout choices = Ui.column(context);
         float fontScale = Math.max(1, getResources().getConfiguration().fontScale);
-        boolean compactStrip = ifly || profile == KeyboardProfile.GBOARD || profile == KeyboardProfile.SWIFTKEY;
+        boolean compactStrip = ifly || profile == KeyboardProfile.SOGOU || profile == KeyboardProfile.GBOARD || profile == KeyboardProfile.SWIFTKEY;
         int phoneticHeight = Math.round((compactStrip ? 15 : 21) * fontScale);
         choices.addView(statusBar, new LayoutParams(-1, Ui.dp(context, phoneticHeight)));
         choices.addView(candidateScroll, new LayoutParams(-1, 0, 1));
         candidateBar.addView(choices, new LayoutParams(0, -1, 1));
-        candidateBar.addView(activeTools, toolsLeft ? 0 : 1, new LayoutParams(Ui.dp(context, 40), -1));
         expandedTitle = Ui.text(context, "更多候选", 15, ink, true);
         expandedTitle.setGravity(Gravity.CENTER_VERTICAL);
         expandedTitle.setPadding(Ui.dp(context, 8), 0, 0, 0);
         choices.addView(expandedTitle, new LayoutParams(-1, 0, 1));
         expandedTitle.setVisibility(GONE);
-        privateBadge = small("隐身 ✓", "PRIVATE");
-        privateBadge.setTextColor(accent);
-        candidateBar.addView(icon(privateBadge, R.drawable.key_privacy), new LayoutParams(Ui.dp(context, 36), -1));
 
         expand = small("⌄", "EXPAND"); expand.setContentDescription("展开候选");
         candidateBar.addView(icon(expand, R.drawable.key_down), new LayoutParams(Ui.dp(context, 42), -1));
@@ -273,9 +266,17 @@ final class KeyboardView extends LinearLayout {
         return Math.max(320f * density, Math.min(414f * density, windowWidthPx));
     }
     private int referencePx(int reference) { return Math.round(reference * portraitWidthPx() / 1200f); }
+    private boolean measuredPortrait() {
+        return profile.portrait != null && layoutOrientation != android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+    }
+    private int profilePx(float sourcePx) {
+        return Math.round(sourcePx * portraitWidthPx() / profile.portrait.width);
+    }
     private int stripHeightPx() {
-        int base = iflyPortrait() ? referencePx(IflyKeyboardMetrics.TOOLBAR)
-                : Ui.dp(getContext(), profile.idleStripDp(getResources().getConfiguration().orientation == 2));
+        int base;
+        if (iflyPortrait()) base = referencePx(IflyKeyboardMetrics.TOOLBAR);
+        else if (measuredPortrait()) base = profilePx(profile.portrait.strip);
+        else base = Ui.dp(getContext(), profile.idleStripDp(layoutOrientation == 2));
         return Math.max(stripTextHeight, base);
     }
     @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); post(this::requestApplyInsets); }
@@ -285,17 +286,17 @@ final class KeyboardView extends LinearLayout {
     private int cellHeightPx() {
         if (iflyPortrait()) return referencePx(IflyKeyboardMetrics.ROW)
                 + Ui.dp(getContext(), keyHeight - profile.height);
-        if (profile.referenceRowRatio() > 0 && getResources().getConfiguration().orientation != 2) {
-            return Math.round(portraitWidthPx() * profile.referenceRowRatio()) + Ui.dp(getContext(), keyHeight - profile.height);
+        if (measuredPortrait()) {
+            return profilePx(profile.portrait.row) + Ui.dp(getContext(), keyHeight - profile.height);
         }
         return Ui.dp(getContext(), keyHeight + profile.rowExtraDp());
     }
     @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
-        if (changed && iflyPortrait() && isAttachedToWindow()) post(this::measureOutsideBottom);
+        if (changed && isAttachedToWindow()) post(this::measureOutsideBottom);
     }
     private void measureOutsideBottom() {
-        if (!isAttachedToWindow() || !iflyPortrait() || getDisplay() == null) return;
+        if (!isAttachedToWindow() || getDisplay() == null) return;
         int screenBottom;
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             android.view.WindowManager manager = getContext().getSystemService(android.view.WindowManager.class);
@@ -313,39 +314,40 @@ final class KeyboardView extends LinearLayout {
         int inset = Math.max(0, Math.min(Ui.dp(getContext(), 76),
                 Math.min(width / 6, width - Ui.dp(getContext(), 280))));
         String hand = prefs.hand();
-        int pad = iflyPortrait() ? referencePx(IflyKeyboardMetrics.SIDE) : Ui.dp(getContext(), profile.sidePaddingDp());
-        int bottom = Ui.dp(getContext(), prefs.bottomSpace()) + navigationBottom;
+        int pad = iflyPortrait() ? referencePx(IflyKeyboardMetrics.SIDE)
+                : measuredPortrait() ? profilePx(profile.portrait.side) : Ui.dp(getContext(), profile.sidePaddingDp());
+        int navInside = Math.max(0, navigationBottom - outsideBottom);
+        int boardFoot = Ui.dp(getContext(), prefs.bottomSpace());
+        if (measuredPortrait())
+            boardFoot = Math.max(0, profilePx(profile.portrait.foot) + Ui.dp(getContext(), prefs.bottomSpace() - 6));
+        int bottom = boardFoot + navInside;
         if (iflyPortrait()) {
             // OEMs may put the navigation area inside the IME window or below it.
             // Count only the part of the reference foot that the window still needs.
             int foot = referencePx(IflyKeyboardMetrics.FOOT) + Ui.dp(getContext(), prefs.bottomSpace() - 6);
-            bottom = Math.max(navigationBottom, foot - outsideBottom);
+            bottom = Math.max(navInside, foot - outsideBottom);
+        } else if (measuredPortrait() && profile == KeyboardProfile.GBOARD) {
+            bottom = Math.max(navInside, boardFoot - outsideBottom);
         }
         if (footBar != null) {
-            int owned = bottom - navigationBottom;
+            int owned = bottom - navInside;
             boolean show = iflyPortrait() && owned >= Ui.dp(getContext(), 28);
             footBar.setVisibility(show ? VISIBLE : GONE);
             toolbarClip.setVisibility(show ? GONE : VISIBLE);
             if (show) {
                 LayoutParams lp = (LayoutParams) footBar.getLayoutParams();
                 if (lp.height != owned) { lp.height = owned; footBar.setLayoutParams(lp); }
-                bottom = navigationBottom;
+                bottom = navInside;
             }
         }
         setPadding(pad + ("right".equals(hand) ? inset : 0), iflyPortrait() ? 0 : Ui.dp(getContext(), profile.topPaddingDp()),
                 pad + ("left".equals(hand) ? inset : 0), bottom);
-        // Predictions disappear as soon as incognito opens. Align both rows so a second tap
-        // at the same point still hits the shield after the candidate bar becomes the toolbar.
         int column = profile == KeyboardProfile.IFLYTEK
                 ? Math.round(keyboardWidthPx() / (footBar.getVisibility() == VISIBLE ? 6f : 7f))
                 : Math.min(Ui.dp(getContext(), 48), Math.max(Ui.dp(getContext(), 36), keyboardWidthPx() / 7));
         int last = profile == KeyboardProfile.IFLYTEK ? column : Ui.dp(getContext(), 40);
-        columnWidth(privacy, column); columnWidth(privateBadge, column);
+        columnWidth(privacy, column);
         columnWidth(hide, last); columnWidth(expand, last);
-        int toolWidth = Math.min(Ui.dp(getContext(), 48), Math.max(Ui.dp(getContext(), 30), keyboardWidthPx() / 10));
-        if (activeTools != null && activeTools.getLayoutParams().width != toolWidth) {
-            LayoutParams lp = (LayoutParams)activeTools.getLayoutParams(); lp.width = toolWidth; activeTools.setLayoutParams(lp);
-        }
         if (expanded) updateExpanded();
     }
     private static void columnWidth(View view, int width) {
@@ -371,7 +373,7 @@ final class KeyboardView extends LinearLayout {
         return Math.max(1, width - getPaddingLeft() - getPaddingRight());
     }
     boolean matchesStyle(Prefs current) {
-        return profile == current.profile() && toolsLeft == current.candidateToolsLeft() && letterSize == current.keySize()
+        return profile == current.profile() && letterSize == current.keySize()
                 && choiceSize == current.candidateSize() && font.equals(current.font());
     }
     int surfaceColor() { return surface; }
@@ -698,8 +700,7 @@ final class KeyboardView extends LinearLayout {
         String comma = chinese ? "，" : ",", period = chinese ? "。" : ".";
         String[] commands;
         switch (profile) {
-            case IFLYTEK: commands = new String[]{"SYMBOL","NUMBER",comma,"SPACE",period,"LANG","ENTER"}; break;
-            case SOGOU: commands = new String[]{"SYMBOL","NUMBER",comma,"SPACE","LANG","ENTER"}; break;
+            case IFLYTEK: case SOGOU: commands = new String[]{"SYMBOL","NUMBER",comma,"SPACE",period,"LANG","ENTER"}; break;
             case WETYPE: commands = new String[]{"NUMBER",comma,"SPACE","LANG","ENTER"}; break;
             case GBOARD: commands = new String[]{"NUMBER",comma,"LANG","SPACE",period,"ENTER"}; break;
             case SWIFTKEY: commands = new String[]{"NUMBER","LANG",comma,"SPACE",period,"ENTER"}; break;
@@ -747,7 +748,6 @@ final class KeyboardView extends LinearLayout {
         if (!android.text.TextUtils.equals(status.getText(), label)) status.setText(label);
         updateEnterKey(composing, t9Layout && !rawCode.isEmpty() && rawCode.matches("[2-9']+"));
         privacySwitch(privacy);
-        privacySwitch(privateBadge);
         literal.setVisibility(composing ? VISIBLE : GONE);
         boolean predicting = !composing && !candidates.isEmpty();
         clear.setText(predicting ? "×" : "清空");
@@ -757,7 +757,7 @@ final class KeyboardView extends LinearLayout {
         undo.setVisibility(canUndo ? VISIBLE : GONE);
         // Reserve the same height from the idle Chinese layout through composing
         // and undo, so the editor viewport doesn't jump at the first/last key.
-        statusBar.setVisibility(composing || canUndo || !label.isEmpty() ? VISIBLE : GONE);
+        statusBar.setVisibility(composing || predicting || canUndo || !label.isEmpty() ? VISIBLE : GONE);
         idleUndo.setVisibility(canUndo ? VISIBLE : GONE);
         boolean reportStatus = !composing && !privateMode && candidates.isEmpty() && !label.isEmpty();
         idleStatus.setText(reportStatus ? label : ""); idleStatus.setVisibility(reportStatus ? VISIBLE : GONE);
@@ -1019,8 +1019,10 @@ final class KeyboardView extends LinearLayout {
         void innerGutter(boolean left) { innerSide = left ? 1 : -1; updateInsets(); }
         private void updateInsets() {
             if (face == null) return;
-            int gap = iflyPortrait() ? referencePx(IflyKeyboardMetrics.GAP_X) : Ui.dp(getContext(), profile.horizontalInset());
-            int inset = iflyPortrait() ? referencePx(IflyKeyboardMetrics.GAP_Y) : Ui.dp(getContext(), profile.verticalInset());
+            int gap = iflyPortrait() ? referencePx(IflyKeyboardMetrics.GAP_X)
+                    : measuredPortrait() ? profilePx(profile.portrait.insetX) : Ui.dp(getContext(), profile.horizontalInset());
+            int inset = iflyPortrait() ? referencePx(IflyKeyboardMetrics.GAP_Y)
+                    : measuredPortrait() ? profilePx(profile.portrait.insetY) : Ui.dp(getContext(), profile.verticalInset());
             int extra = innerSide * (iflyPortrait() ? referencePx(17) : Ui.dp(getContext(), 4));
             if (lastGap == gap && lastInset == inset && lastExtra == extra) return;
             lastGap = gap; lastInset = inset; lastExtra = extra;

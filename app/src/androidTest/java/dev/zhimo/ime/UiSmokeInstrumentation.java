@@ -207,7 +207,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             capture("keyboard-idle");
             type("nihao"); waitNode("你好，候选"); capture("keyboard-pinyin");
             check(bounds("q").top == idleKeyTop, "composition does not move the QWERTY key row (" + idleKeyTop + " to " + bounds("q").top + ")");
-            check(Math.abs(bounds("键盘工具").centerY() - idleToolbarCenter) <= 1,
+            check(Math.abs(bounds("展开候选").centerY() - idleToolbarCenter) <= 1,
                     "candidate toolbar keeps its vertical position when composition starts");
             key(KeyEvent.KEYCODE_SPACE); waitText(101, "你好"); check(text(101).equals("你好"), "full pinyin commits Chinese");
             type("zhongguo"); key(KeyEvent.KEYCODE_SPACE); waitText(101, "你好中国");
@@ -345,6 +345,11 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             toggleAt("开启隐身", "关闭隐身", true);
             toggleAt("关闭隐身", "开启隐身", false);
             check(true, name + " toggles at the same touch position");
+            type("n"); waitText(101, "n"); waitNode("清空拼音");
+            check(candidateControlsOnly(), name + " hides tools and privacy from the first letter");
+            type("ihao"); waitNihao();
+            check(candidateControlsOnly(), name + " keeps the completed spelling free of shortcuts");
+            click("清空拼音"); waitNode("开启隐身");
         }
         chooseProfile("讯飞习惯");
         click("工具");
@@ -352,16 +357,28 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         toggleAt("工具面板，关闭隐身", "工具面板，开启隐身", false);
         click("返回");
         check(true, "the tools tile remains open and switches both ways");
-        type("xigua"); waitNode("西瓜，候选");
-        toggleAt("开启隐身", "关闭隐身", true); waitText(101, "xigua");
-        toggleAt("关闭隐身", "开启隐身", false); waitText(101, "xigua");
-        click("西瓜，候选"); waitText(101, "西瓜");
-        check(true, "toggling on and off retains and commits the existing spelling");
-        reset(101); type("fanqie"); click("番茄，候选"); waitText(101, "番茄");
-        waitDescription("，联想");
         toggleAt("开启隐身", "关闭隐身", true);
+        type("xigua"); waitNode("西瓜，候选");
+        click("展开候选"); waitNode("收起候选");
+        check(candidateControlsOnly(), "expanded private spelling has no menu or shield");
+        click("收起候选");
+        click("西瓜，候选"); waitText(101, "西瓜");
         toggleAt("关闭隐身", "开启隐身", false);
-        check(true, "dismissed predictions leave the shield under the same finger");
+        check(true, "private spelling commits and restores the active shield at idle");
+        reset(101); type("fanqie"); click("番茄，候选"); waitText(101, "番茄");
+        waitDescription("，联想"); check(candidateControlsOnly(), "next-word suggestions have no menu or shield");
+        click("关闭联想"); waitText(101, "番茄"); waitNode("开启隐身"); waitNode("工具");
+        check(true, "dismissing suggestions restores the toolbar and preserves committed text");
+        switchLayout("26 → 9");
+        click("mno"); waitText(101, "番茄6"); waitNode("清空拼音");
+        check(candidateControlsOnly(), "nine-key composition hides shortcuts from the first digit");
+        click("ghi"); click("ghi"); click("abc"); click("mno"); waitNihao();
+        click("展开候选"); waitNode("收起候选");
+        check(candidateControlsOnly(), "nine-key expanded candidates contain no shortcuts");
+        click("收起候选"); click("删除"); waitText(101, "番茄6442");
+        check(candidateControlsOnly(), "deleting within a spelling keeps the candidate strip");
+        click("清空拼音"); waitText(101, "番茄"); waitNode("开启隐身");
+        switchLayout("9 → 26");
         focus(103);
         String off = "开启隐身，此输入框始终受保护", on = "关闭隐身，此输入框始终受保护";
         toggleAt(off, on, true);
@@ -381,6 +398,10 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         click("返回"); reset(101);
         toggleAt("关闭隐身", "开启隐身", false);
         check(true, "keyboard and settings share the global switch");
+    }
+    private boolean candidateControlsOnly() {
+        return find("工具") == null && find("键盘工具") == null
+                && find("开启隐身") == null && find("关闭隐身") == null;
     }
     private void profileGeometry() {
         runOnMainSync(() -> {
@@ -467,7 +488,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         check(true, "the original ordinary candidate can still be selected");
     }
     private void fastCorrectionSetting(boolean enabled) {
-        click(find("工具") != null ? "工具" : "键盘工具"); click("设置");
+        openTools(); click("设置");
         waitNode("键盘设置");
         String option = "离线拼音纠错";
         for (int i = 0; i < 9 && find(option) == null; i++) swipe(540, 1750, 540, 680);
@@ -477,8 +498,15 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         reset(101);
     }
     private void switchLayout(String label) {
-        if (find(label) == null) click("键盘工具");
+        if (find(label) == null) leavePredictions();
         click(label);
+    }
+    private void leavePredictions() {
+        if (find("关闭联想") != null) click("关闭联想");
+    }
+    private void openTools() {
+        leavePredictions();
+        click("工具");
     }
     private void focus(int id) {
         waitForIdleSync();
@@ -488,7 +516,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 ((InputMethodManager) editor.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(field, InputMethodManager.SHOW_IMPLICIT);
             });
             SystemClock.sleep(160);
-            if (find("工具") != null || find("键盘工具") != null) return;
+            if (find("工具") != null || find("展开候选") != null || find("收起候选") != null) return;
         }
         throw new AssertionError("Keyboard did not open for field " + id);
     }
@@ -537,7 +565,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         SystemClock.sleep(140);
     }
     private void chooseProfile(String name) {
-        click(find("工具") != null ? "工具" : "键盘工具"); click("输入习惯"); click(name);
+        openTools(); click("输入习惯"); click(name);
     }
     private void profiles() {
         String[] names = {"知墨默认","讯飞习惯","搜狗习惯","微信习惯","Gboard 习惯","SwiftKey 习惯"};
@@ -559,9 +587,9 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             check(true, names[i] + " nine-key re-entry and selection");
             reset(101); switchLayout("9 → 26");
         }
-        reset(101); type("niha"); chooseProfile("微信习惯"); waitText(101, "niha"); click("O");
+        reset(101); type("niha"); click("清空拼音"); chooseProfile("微信习惯"); type("niha"); click("O");
         click("空格或选择首候选"); waitText(101, "你好");
-        check(true, "profile switch preserves live composition and editor");
+        check(true, "after clearing a spelling the toolbar switches profile in the same editor");
         reset(101); longClick("123"); click("！"); waitText(101, "！"); click("返回");
         check(find("N") != null, "compact bottom row retains long-press symbols and Chinese return mode");
         click("123"); click("符"); click("？"); waitText(101, "！？"); click("返回");
@@ -809,7 +837,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         });
         return result.get();
     }
-    private void openClips() { click(find("工具") == null ? "键盘工具" : "工具"); click("私人剪贴板"); }
+    private void openClips() { openTools(); click("私人剪贴板"); }
     private boolean secureImeWindow() {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(new ParcelFileDescriptor.AutoCloseInputStream(
                 getUiAutomation().executeShellCommand("dumpsys window windows"))))) {
@@ -985,7 +1013,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         if (find("En/中") != null) click("En/中");
         type("nihao");
         android.graphics.Rect first = new android.graphics.Rect(); waitNihao().getBoundsInScreen(first);
-        check(first.contains(bounds("Q").centerX(), first.centerY()) && bounds("键盘工具").left >= first.right,
+        check(first.contains(bounds("Q").centerX(), first.centerY()) && candidateControlsOnly(),
                 "candidate starts at Q at this viewport width");
         click("输入原始字母"); waitText(101, "nihao"); click("符");
         click("全部符号分类");
@@ -1018,8 +1046,8 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         if (find("En/中") != null) click("En/中");
         type("nihao"); waitNihao();
         android.graphics.Rect q = bounds("Q"), first = new android.graphics.Rect(); waitNihao().getBoundsInScreen(first);
-        check(first.left <= q.centerX() && first.right > q.centerX() && bounds("键盘工具").left > first.right,
-                "iFlytek first candidate covers Q with tools on the right");
+        check(first.left <= q.centerX() && first.right > q.centerX() && candidateControlsOnly(),
+                "iFlytek first candidate covers Q with no menu or privacy shortcut");
         capture("keyboard-iflytek-composing");
         click("输入原始字母"); waitText(101, "nihao"); waitNode("下一项");
         check(text(101).equals("nihao"), "soft return commits raw pinyin once and restores editor action");
@@ -1109,7 +1137,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         editorType(cls);
     }
     private boolean keyboardSound(boolean enabled) {
-        click(find("工具") != null ? "工具" : "键盘工具"); click("设置"); waitNode("键盘设置");
+        openTools(); click("设置"); waitNode("键盘设置");
         for (int i = 0; i < 8 && find("按键音") == null; i++) swipe(540, 1750, 540, 680);
         boolean previous = waitNode("按键音").isChecked();
         if (previous != enabled) click("按键音");

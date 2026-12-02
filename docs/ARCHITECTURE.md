@@ -1,4 +1,4 @@
-# Android 架构与选择（0.16.0-alpha23）
+# Android 架构与选择（0.16.1-alpha24）
 
 从需求、技术选型和具体输入示例读起，可看[设计初衷与实现](DESIGN.md)。下面记录当前安卓实现的线程、数据流和隐私边界。
 
@@ -75,7 +75,7 @@ Android 宿主为独立实现，没有整体复制上游前端，因此不存在
 
 Android 通过 `BIND_INPUT_METHOD` 绑定输入法服务。文字选区与文字分享由系统交付，用户确认后写入本机加密库。图片分享向接收方临时授予单个内容 URI 的读取权限。系统文件选择器另有仅展示表情库的只读入口。自动收存、收存敏感复制和清除系统副本可独立控制。SQLite 保存剪贴索引，每条正文和附件单独分块加密，导出的表情 ZIP 只包含用户保存在图库中的文件。[剪贴板边界](PRIVATE_CLIPBOARD.md) · [表情文件与授权](STICKERS.md)
 
-密码、可见密码、网页密码、数字/电话/日期、邮箱/网址和宿主禁止学习标志触发保守策略；这些场景不读取个人候选、不自动学习。密码默认 ASCII，数字使用直接数字键盘。全局隐身可在键盘直接切换，设置页同步显示手动状态；敏感字段的禁止学习策略始终独立生效。切换保留组合中的拼音并刷新候选，一段输入经过隐身后会继续禁止学习，直至这段组合结束。敏感模式的键盘与记忆管理窗口设置 `FLAG_SECURE`。
+密码、可见密码、网页密码、数字/电话/日期、邮箱/网址和宿主禁止学习标志触发保守策略；这些场景不读取个人候选、不自动学习。密码默认 ASCII，数字使用直接数字键盘。全局隐身可从空闲键盘的盾牌和设置页切换，两处同步。敏感字段的禁止学习策略始终独立生效。打拼音时收起工具和隐身按钮。外部设置变化会保留组合中的拼音并刷新候选，一段输入经过隐身后会继续禁止学习，直至这段组合结束。敏感模式的键盘与记忆管理窗口设置 `FLAG_SECURE`。
 
 这些规则遵循 Android 官方 [IME 接口](https://developer.android.com/develop/ui/views/touch-and-input/creating-input-method)、[EditorInfo](https://developer.android.com/reference/android/view/inputmethod/EditorInfo)、[密码学建议](https://developer.android.com/privacy-and-security/cryptography) 和 [备份规则](https://developer.android.com/identity/data/autobackup)。不能把 Android 没有提供的「通用验证码识别」写成已实现，也不能承诺保护已被控制的操作系统或阻止宿主应用处理上屏文字。
 

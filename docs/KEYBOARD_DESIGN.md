@@ -4,20 +4,20 @@
 
 讯飞习惯使用用户提供的同机截图作标尺。第二张是讯飞，第一张是旧版知墨。两张均为 1200 × 2670，笔记编辑器上方的圆形工具条属于宿主应用；只从输入法自己的工具栏开始计量。模拟器对照时应同时检查 Q、A、Z 和空格的可见键帽、各排落点，以及底部系统手势区域。个人笔记截图只用于测量。
 
-搜狗、微信、Gboard、SwiftKey 分别采用产品方发布的安卓 QWERTY 键面。下表取原图中一排连续键帽的中心间距、每行到下一行的纵向间距，以及 Q 的纯色键帽外接矩形。横向节距在一排中取平均，边缘的抗锯齿与阴影约有 1–2 px 误差。图片中编辑器、手机边框和宣传文字都排除在键盘宽度之外。
+搜狗、微信、Gboard、SwiftKey 按产品方公开参考图中的键盘宽度换算竖屏默认尺寸。下表列出原图中的像素。上边界从键盘面板开始，底部距离从第四排可见键帽底边开始。搜狗采用安卓皮肤模板；微信采用腾讯发布的拼写检查和组词键面；两款英文键盘采用厂商的安卓参考图。
 
-| 参考图与样式 | 横向键距 | 纵向行距 | Q 键帽（宽 × 高） | 知墨的具体调整 |
-| --- | ---: | ---: | ---: | --- |
-| 搜狗，应用宝展示第 4 张，浅色中文 | 69.6 px | 101.3 px | 57 × 77 px | 数字与副符号居中，逗号位于空格左边，动作键较宽且为橙色。[开发者原图](https://pp.myapp.com/ma_pic2/0/shot_6866_4_1796174454/0) |
-| 微信，Google Play 展示第 3 张，浅色中文 | 85.7 px | 128 px | 70 × 97 px | 字母键面简洁，首尾两键约等宽，按同图比例设置五键底行。[腾讯原图](https://play-lh.googleusercontent.com/n2sbxn3Av020YFpNV2EDQvq-w9s8o34SAK4VSmrkXNjXoAe1VAbZyXzt-lnmOFO2vyVkRWuo4mwcs9e_SSSHvg=w1280) |
-| Gboard，Google Play 展示第 7 张，深色拉丁字母 | 44.6 px | 66 px | 37 × 52 px | 普通字母用小圆角，两端的数符和动作键用胶囊造型，逗号和语言键均在空格左边。[Google 原图](https://play-lh.googleusercontent.com/QGOmlXM2StkqaPnemI6Lc2XTro1pXXaOhs1_AJW_bqoH_msht7vRc89089Vj2q_PX4zLbT-WvKhCWSPSbOE2GQ=w1280) |
-| SwiftKey，微软调整大小帮助首图，深色拉丁字母 | 22 px | 35.3 px | 18 × 31 px | 行距相对更高，数字居中，空格和相邻标点对准参考落点，左侧保留知墨语言切换。[微软安卓操作说明与原图](https://support.microsoft.com/en-gb/swiftkey-keyboard/how-to-resize-microsoft-swiftkey-keyboard) |
+| 预设与参考状态 | 面板宽度 | 水平键距 / 垂直行距 | Q 键帽宽 × 高 | 面板顶到 Q 键帽 | 底部测量 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 搜狗，安卓 26 键模板 | 2160 | 214 / 316 | 198 × 278 | 284 | 至模板底边 26。模板高 1692，其中顶部 156 属于 VPA 扩展区，普通键盘高 1536。底行七键，逗号和句号分列空格两侧。[官方安卓设计规范](https://open.shouji.sogou.com/instructions/) · [标注图](https://img.shouji.sogou.com/wapdl/hole/202104/14/2021041418313586224085.png) |
+| 微信，安卓拼写检查 | 890 | 85.7 / 128 | 70 × 97 | 163 | 至面板底边 58。同系列的拼音组词画面有相同的四排行距和面板边界。[腾讯原图](https://play-lh.googleusercontent.com/n2sbxn3Av020YFpNV2EDQvq-w9s8o34SAK4VSmrkXNjXoAe1VAbZyXzt-lnmOFO2vyVkRWuo4mwcs9e_SSSHvg=w1280) |
+| Gboard，安卓深色拉丁键盘 | 457 | 44.6 / 66 | 37 × 52 | 57 | Google 的完整安卓设备图可见屏幕宽 1230，空格键底到屏幕底约 212，包含手势导航区。仅底部留白使用这张完整图。[键面原图](https://play-lh.googleusercontent.com/QGOmlXM2StkqaPnemI6Lc2XTro1pXXaOhs1_AJW_bqoH_msht7vRc89089Vj2q_PX4zLbT-WvKhCWSPSbOE2GQ=w1280) · [完整设备图](https://www.gstatic.com/marketing-cms/assets/images/2a/99/f4e6f0bf4c90973f45676397f83f/carousel-2-googletranslate.webp) |
+| SwiftKey，安卓深色拉丁键盘 | 220 | 22 / 35.3 | 18 × 31 | 30 | 以单层候选栏为起点。展开额外工具栏时为 59。底行到键盘示例图底边可见 4，图中没有系统导航。[微软尺寸示例](https://support.microsoft.com/en-gb/swiftkey-keyboard/how-to-resize-microsoft-swiftkey-keyboard) · [工具栏显示与收起](https://support.microsoft.com/en-us/swiftkey-keyboard/how-do-i-access-toolbar-in-microsoft-swiftkey-keyboard) |
 
-这些预设的竖屏默认行距由屏宽换算，横屏单独限高。不同主题、语言、系统字体、OEM 导航区以及用户自己调整过的键盘尺寸都会改变原版键面。两张英文键面的主要参照是字母、动作键与标点的相对落点。知墨仍提供离线中文组词。微信和 Gboard 参考键面隐藏了字母上的提示字符，知墨在这两套习惯里保留上滑或长按输入副字符的操作。
+顶栏、行高、键帽间隙和底部留白采用同一竖屏测量尺度。窄窗和大屏限制缩放范围，横屏单独限高。改变个别预设的键高或全局底部留白时，在参考值上叠加用户调节量。系统导航在键盘窗口内和窗外的分配随设备而变，知墨测量窗外已占用的区域，将剩余空间留给系统。系统大字号优先容纳拼音和候选的两行文字。两款英文键面的参考保留各自的字母与操作键落点，中文候选由知墨自己的离线引擎提供。
 
 ## 0.9 的候选、英文大写和数字面板
 
-六套中文全键盘都默认把首候选放在 Q 上方，工具键靠右。已经在某套习惯中手动指定的候选栏位置会沿用。上屏后点联想栏的 × 只收起联想；想重新选词，可点「撤销选词」。英文 Shift 单击保持大写，再点切回小写。
+六套中文全键盘都把首候选放在 Q 上方。自 alpha24 起，拼音、九键和联想候选行只显示当前选词操作。菜单和隐身按钮在空闲工具栏内。上屏后点联想栏的 × 只收起联想；想重新选词，可点「撤销选词」。英文 Shift 单击保持大写，再点切回小写。
 
 从字母键盘点 123，数字按 1–3、4–6、7–9 排成三列，0 位于 2、5、8 正下方。两侧放运算符和退格等操作键。数值、电话和日期输入框仍根据 Android 声明的字段类型显示相应符号。SwiftKey 也将数字行和独立数字面板作为不同的使用方式。[SwiftKey 键盘与数字面板设置](https://support.microsoft.com/en-gb/swiftkey-keyboard/how-do-i-turn-the-number-row-on-off-in-microsoft-swiftkey-keyboard) · [Android 字段类型](https://developer.android.com/reference/android/text/InputType)
 
@@ -33,7 +33,7 @@
 
 ![Android 15 上的讯飞习惯组词与离线符号面板](screenshots/keyboard-composition-symbols.png)
 
-讯飞的安卓开发者页面列出 16.0.4，2026-11-20 更新。已下载并对照该版五张公开展示图，其中 26 键展示了独立工具栏、数字提示和上下错位的字母行。展示图主要演示语音和技能坞。组词时 Q 上方放首候选，是按使用者这次明确选择确定的。知墨的「输入习惯 → 候选栏左端」也可把工具图标调回左端，按预设分别保存。单手键盘和窄屏都以键盘可用宽度计算工具格。[讯飞开发者上架与展示图](https://sj.qq.com/appdetail/com.iflytek.inputmethod) · [讯飞小米商店页](https://m.app.mi.com/details?id=com.iflytek.inputmethod)
+讯飞的安卓开发者页面列出 16.0.4，2026-11-20 更新。已下载并对照该版五张公开展示图，其中 26 键展示了独立工具栏、数字提示和上下错位的字母行。展示图主要演示语音和技能坞。组词时 Q 上方放首候选。旧版可指定候选栏左端的工具位置，alpha24 将这部分空间交给候选词。单手键盘和窄屏都以键盘可用宽度计算工具格。[讯飞开发者上架与展示图](https://sj.qq.com/appdetail/com.iflytek.inputmethod) · [讯飞小米商店页](https://m.app.mi.com/details?id=com.iflytek.inputmethod)
 
 百度与 QQ 拼音的官方帮助都说明了中文状态下回车直接输入英文的习惯。Fcitx5 的拼音模块把普通回车和数字小键盘回车都列入提交原文的默认按键。在知墨，`nihao` 加空格得到「你好」，加回车得到 `nihao`。按下回车直接提交原编码，保留 `GitHub` 这类大小写拼写和显式分隔符，略过候选学习。九键对应提交原始数字。组合结束后，动作键恢复当前编辑器提供的搜索、发送、下一项或换行。搜索框中需要再次按回车才会发起搜索。[百度拼音帮助](https://www.baidu.com/search/shurufa_help.html) · [QQ 拼音帮助](https://skin.qq.pinyin.cn/help/pinyin05.html) · [Fcitx5 拼音回车绑定](https://github.com/fcitx/fcitx5-chinese-addons/blob/4836e698890ec093dc8fe94506f1e2311ede171b/im/pinyin/pinyin.h#L275) · [Android InputConnection](https://developer.android.com/reference/android/view/inputmethod/InputConnection)
 
@@ -58,7 +58,7 @@ Fcitx5 Android 的横排候选适配器复用条目控件并提供稳定 ID。�
 | HeliBoard 的 KeyDetector 为边缘键保留额外热区，PointerTracker 在手指跨过边界一定距离后才改键，也处理多指按下和抬起的先后。握持姿势会影响落点，已有手机输入实验分别研究了双拇指、单拇指和食指。 | 使用 Android 设备提供的触摸容差。落在边界附近的小幅抖动保留原键，明确移到邻键则在松手时改选。第二根手指落下时先结束前一个字母，避免后来按下却先抬起的键抢先上屏。无须记录触摸轨迹。[KeyDetector](https://github.com/HeliBorg/HeliBoard/blob/106386356f0ff5b13ab6617bca4d1cea4d9513e6/app/src/main/java/helium314/keyboard/keyboard/KeyDetector.java) · [PointerTracker](https://github.com/HeliBorg/HeliBoard/blob/106386356f0ff5b13ab6617bca4d1cea4d9513e6/app/src/main/java/helium314/keyboard/keyboard/PointerTracker.java) · [Azenkot 与 Zhai 的触摸研究](https://research.google/pubs/touch-behavior-with-different-postures-on-soft-smartphone-keyboards/) |
 | Fcitx5 Android 为点击、长按、滑动设独立判定，空格和回车可使用不同音效。SwiftKey 提供可见的长按副符号，Gboard 用横滑空格移动光标。 | 向上滑动或长按输入角标。普通触摸在落指时给系统触感，设置里可关闭预览、关闭上滑、调整副字符长按时长或启用系统按键音。九键的角标直接上屏为数字。横滑空格按跨过的距离移动光标。[Fcitx5 手势实现](https://github.com/fcitx5-android/fcitx5-android/blob/0f4ef1d597e399f72e6e1e7a684e990259eded60/app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/CustomGestureView.kt) · [功能键定义](https://github.com/fcitx5-android/fcitx5-android/blob/0f4ef1d597e399f72e6e1e7a684e990259eded60/app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyDefPreset.kt) · [SwiftKey 副符号](https://support.microsoft.com/en-us/swiftkey-keyboard/how-do-i-turn-on-off-symbols-on-my-keyboard-1) · [Gboard 手势](https://support.google.com/gboard/answer/2842292) |
 
-在默认字号的竖屏上，工具图标和组词信息共用 54 dp 高的区域。输入拼音后，上方显示原编码，下方显示候选，首选加粗，展开后以较小字号显示读音。原版工具栏与状态栏合计 76 dp。输入首键时，屏幕上的字母仍在原位置。系统大字号可增加顶栏高度。
+工具栏和候选栏占用同一块顶部区域，高度随所选布局和字号确定。输入拼音后，上方显示原编码，下方显示候选，首选加粗，展开后以较小字号显示读音。输入首键时，屏幕上的字母仍在原位置。系统大字号可增加顶栏高度。
 
 ### 同一屏幕上的键位测量
 
@@ -94,7 +94,7 @@ Fcitx5 Android 的横排候选适配器复用条目控件并提供稳定 ID。�
 |---|---|---|
 | [知墨默认](screenshots/keyboard-profile-zhimo.png) | 123、符、中英、空格、逗号、确认 | 九键侧栏直接输入逗号和句号 |
 | [讯飞习惯](screenshots/keyboard-profile-iflytek.png) | 符、123、逗号、空格、句号、中英、确认 | 九键右栏为删除、分词、句号 |
-| [搜狗习惯](screenshots/keyboard-profile-sogou.png) | 符、123、逗号、空格、中英、确认 | 九键右栏一键重输，副符号居中 |
+| [搜狗习惯](screenshots/keyboard-profile-sogou.png) | 符、123、逗号、空格、句号、中英、确认 | 九键右栏一键重输，副符号居中 |
 | [微信习惯](screenshots/keyboard-profile-wetype.png) | 123、逗号、空格、中英、确认 | 五键底行，中文大写键面与绿色确认键 |
 | [Gboard 习惯](screenshots/keyboard-profile-gboard.png) | ?123、逗号、中英、空格、句号、确认 | 双侧标点与胶囊动作键 |
 | [SwiftKey 习惯](screenshots/keyboard-profile-swiftkey.png) | 123⁺、中英、逗号、空格、句号、确认 | 工具旁直接打开编辑面板 |

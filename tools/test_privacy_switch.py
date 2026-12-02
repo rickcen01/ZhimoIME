@@ -37,7 +37,9 @@ def main():
     assert '番茄' in vault and '西瓜' not in vault, vault
     checks = [line.split('stream=PASS ', 1)[1] for line in ui.splitlines()
               if line.startswith('INSTRUMENTATION_STATUS: stream=PASS ')]
-    assert len(checks) >= 10, checks
+    assert sum('hides tools and privacy from the first letter' in check for check in checks) == 6, checks
+    assert 'nine-key expanded candidates contain no shortcuts' in checks, checks
+    assert 'next-word suggestions have no menu or shield' in checks, checks
     report = dict(version=VERSION, apkSha256=digest, instrumentationSha256=hashlib.sha256(qa.read_bytes()).hexdigest(),
                   avd='Zhimo_API26', checks=checks, settingsRefreshVerified=True, normalWordLearned=True, protectedWordAbsent=True)
     args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + chr(10), encoding='utf8')

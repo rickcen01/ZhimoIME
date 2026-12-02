@@ -1,0 +1,20 @@
+{
+  "apk": "ZhimoIME-0.16.1-alpha24.apk",
+  "sha256": "8d2790b763423dcc36891d97712ac397a1f28135abda107b7c6394b000f6c887",
+  "serial": "emulator-5592",
+  "screenPx": [
+    1080,
+    2160
+  ],
+  "regionPx": [
+    464,
+    1469,
+    777,
+    1556
+  ],
+  "sampledFrames": 86,
+  "blankFrames": 0,
+  "longestBlankRun": 0,
+  "inkThreshold": 12,
+  "edits": 24
+}

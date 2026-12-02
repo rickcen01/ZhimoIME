@@ -52,16 +52,30 @@ final class WindowGeometryChecks {
         }
 
         prefs.applyProfile(KeyboardProfile.IFLYTEK); prefs.hand("full");
+        // Existing installations could pin the old menu to the left edge.
+        prefs.put(KeyboardProfile.IFLYTEK.setting("candidateToolsLeft"), true);
         KeyboardView board = new KeyboardView(context, actions);
         board.renderLayout("zh", false, false, "换行", false, false, false, 1);
         Candidate word = new Candidate("你好", "ni'hao", 5);
+        board.state("n", false, Collections.emptyList(), -1, true, true, false,
+                Collections.emptyList(), "", "n");
+        require(board, "原样输入 n"); noCandidateShortcuts(board);
+        board.state("nihao", false, Collections.singletonList(word), -1, true, true, false,
+                Collections.emptyList(), "", "nihao");
+        check(!require(board, "你好，候选").isEnabled(), "stale cell while waiting for the next revision");
+        noCandidateShortcuts(board);
         board.state("nihao", false, Collections.singletonList(word), 1, false, true, false,
                 Collections.emptyList(), "", "nihao");
         measure(board, 400);
+        noCandidateShortcuts(board);
         require(board, "展开候选").performClick(); measure(board, 320);
         require(board, "收起候选").performClick();
         require(board, "输入原始字母"); require(board, "你好，候选");
+        board.state("联想", false, Collections.singletonList(word.predicted()), 2, false, false, true,
+                Collections.emptyList(), "", "");
+        require(board, "关闭联想"); noCandidateShortcuts(board);
         board.state("", false, Collections.emptyList(), 2, false, false, false, Collections.emptyList(), "", "");
+        require(board, "开启隐身");
         require(board, "工具").performClick();
         View openPanel = require(board, "返回"); measure(board, 400);
         check(openPanel == require(board, "返回"), "open panel survives resize");
@@ -82,6 +96,10 @@ final class WindowGeometryChecks {
         board.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         board.layout(0, 0, width, board.getMeasuredHeight());
+    }
+    private static void noCandidateShortcuts(KeyboardView board) {
+        for (String label : new String[]{"工具", "键盘工具", "开启隐身", "关闭隐身"})
+            check(find(board, label) == null, "unexpected shortcut in candidate strip: " + label);
     }
     private static View require(View root, String label) {
         View found = find(root, label);

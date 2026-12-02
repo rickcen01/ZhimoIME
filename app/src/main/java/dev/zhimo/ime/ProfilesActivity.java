@@ -21,7 +21,7 @@ public final class ProfilesActivity extends Activity {
     private final SeekBar[] sizes = new SeekBar[2];
     private final TextView[] labels = new TextView[2];
     private Prefs prefs;
-    private Button weight, candidateStart;
+    private Button weight;
     private String exportText, pendingImport;
     private Uri importing;
 
@@ -53,13 +53,7 @@ public final class ProfilesActivity extends Activity {
         Ui.gap(body, 16); LinearLayout type = Ui.card(body);
         type.addView(Ui.text(this, "字体", 18, Ui.INK, true)); Ui.gap(type, 10);
         sizeControl(type, 0); sizeControl(type, 1);
-        candidateStart = Ui.button(this, "", false);
-        candidateStart.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("候选栏左端")
-                .setSingleChoiceItems(new String[]{"首候选，工具在右侧", "工具图标，首候选在其右侧"}, prefs.candidateToolsLeft() ? 1 : 0, (dialog, choice) -> {
-                    prefs.put(prefs.profile().setting("candidateToolsLeft"), choice == 1);
-                    refresh(); dialog.dismiss();
-                }).setNegativeButton("取消", null).show());
-        weight = Ui.button(this, "", false); type.addView(weight); type.addView(candidateStart);
+        weight = Ui.button(this, "", false); type.addView(weight);
         weight.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("键盘字重")
                 .setSingleChoiceItems(WEIGHT_NAMES, weightIndex(), (d, i) -> { prefs.font(WEIGHTS[i]); refresh(); d.dismiss(); })
                 .setNegativeButton("取消", null).show());
@@ -91,7 +85,6 @@ public final class ProfilesActivity extends Activity {
         }
         sizes[0].setProgress(prefs.keySize() - 18); sizes[1].setProgress(prefs.candidateSize() - 16);
         showSize(0, prefs.keySize()); showSize(1, prefs.candidateSize());
-        candidateStart.setText("候选栏左端  ·  " + (prefs.candidateToolsLeft() ? "工具图标" : "首候选"));
         weight.setText("字重  ·  " + WEIGHT_NAMES[weightIndex()]);
     }
     private void sizeControl(LinearLayout parent, int index) {
