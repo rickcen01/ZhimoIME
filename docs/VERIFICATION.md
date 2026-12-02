@@ -23,3 +23,5 @@ Android 8 模拟器使用实际键盘逐套测试知墨默认、讯飞、搜狗�
 ## 安装包
 
 正式签名的安装包支持 ARM64 与 x86_64。已核对随包模型、权限清单、签名证书和 16 KiB 对齐。[更新清单](../updates/android-single.json) · [上一版键帽尺寸与连续删除的实测](https://github.com/rickcen01/ZhimoIME/blob/65b376e981ecb7368e7b0663945e825601c3a6fe/docs/VERIFICATION.md)
+
+在 Android 15 选 GitLab，在 Android 8 选 GitHub，分别从已发布的 alpha22 经「一键更新」覆盖到 alpha23。两边均验证了取消后重试、一次系统安装确认、安装后显示最新版本，并校验已装 APK 的 SHA-256。Android 15 更新完成后，所有文件访问仍为系统默认的未授权状态。[GitLab 更新实测](software-update-0.16.0-alpha23-emulator-5590-gitlab.json) · [GitHub 更新实测](software-update-0.16.0-alpha23-emulator-5592-github.json)
