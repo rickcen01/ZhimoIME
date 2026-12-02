@@ -1,37 +1,25 @@
-# Android 0.15.1-alpha22 验证
+# Android 0.16.0-alpha23 验证
 
-## 讯飞习惯的 26 键竖屏布局
+## 所有文件访问与动图路径
 
-同一台手机的两张 1200 × 2670 截图分别提供了旧版知墨与讯飞的浅色键面。用键帽纯色区的外接矩形比较大小和落点。宿主笔记应用的编辑工具条不计入键盘高度。发布包的几何检查使用 Android 15 模拟器、520 dpi、手势导航、默认键盘尺寸和默认系统字号，输入框使用多行文本。原始手机截图仅用于本机测量。
+安装包的清单正式声明 `android.permission.MANAGE_EXTERNAL_STORAGE`，查找页仅能从知墨应用内打开。Android 11 及以上点「所有文件访问权限 · 未开启/已开启」会进入系统授权设置，返回后刷新状态。点「搜索共享存储」进入同一授权流程时，用户同意后才接着执行搜索。原来的「选择要比较的目录」使用系统文件选择器。权限的范围是本机共享存储，聊天应用在 `Android/data` 下的专属目录继续受 Android 保护。[APK 权限审计](apk-audit.json) · [Android 官方权限说明](https://developer.android.com/training/data-storage/manage-all-files)
 
-| 项目 | 用户图中的旧知墨 | 用户图中的讯飞 | 知墨 alpha22 |
-| --- | ---: | ---: | ---: |
-| 键盘上边缘 y | 1659 | 1641 | 1641 |
-| Q 键帽顶部 y | 1854 | 1784 | 1784 |
-| A 键帽顶部 y | 2039 | 1965 | 1965 |
-| Z 键帽顶部 y | 2224 | 2146 | 2146 |
-| 空格键帽顶部 y | 2414 | 2327 | 2327 |
-| Q 键帽高度 | 167 | 155 | 155 |
-| 空格键帽宽度 | 449 | 295 | 296 |
+在 Android 15 模拟器测试系统设置页的拒绝、授予和撤销。对 Download 里由另一个进程写入的无扩展名两帧 GIF 实际搜索、显示路径、收录并导出，按 SHA-256 核对导出原件。检查共享的 Android/media 下改名的动态 WebP 和 APNG、静态 PNG、Android/data 与 Android/obb、搜索取消、隐身和权限撤销。收录前替换文件也必须重新搜索。[共享存储专项记录](sticker-shared-search-0.16.0-alpha23-emulator-5590.json) · [重跑工具](../tools/test_sticker_shared_search.py)
 
-35 个键帽逐一比较，新版每个键帽的左边缘最多相差 1 px，顶边均吻合，宽度最多相差 2 px，高度最多相差 1 px。直接在讯飞原图的 Q、A、Z、回车、逗号、句号中心坐标注入真实触摸，编辑器收到了 `qaz，。`。工具栏和底部自有区域根据系统已经占用的导航空间计算。底部私人剪贴板在隐身时禁用，打开时使用安全窗口。[模拟器实拍键面](screenshots/iflytek-geometry-alpha22.png) · [逐键坐标与视口记录](profile-geometry-alpha22.json) · [重跑工具](../tools/test_profile_geometry.py)
+在系统中关闭所有文件访问后，另测单目录方式。选择目录、记录基线，再由外部进程放入两帧 GIF，可从比较结果找到完整路径。对命中的子目录授予长期访问后，后续新增的动图会在打开表情库时收录。两种方式导出的动图都与原件逐字节一致。[单目录实测](sticker-path-ui-0.16.0-alpha23-emulator-5590.json)
 
-## 其他预设与系统差异
+## 手动隐身开关
 
-搜狗、微信、Gboard、SwiftKey 各用一张对应产品的安卓 QWERTY 原图，度量普通字母键的宽高、横向键距和纵向行距。尺寸比较以键距为单位。默认主题和语言不同会改变个别键面，例如知墨有本地剪贴板和隐身入口。字体通过设备的 Android 字体栈绘制，系统手势条由 Android 绘制，实际视听触感由手机的字体、扬声器、系统音效主题等共同决定。[原图、来源与比例](KEYBOARD_DESIGN.md)
+Android 8 模拟器使用实际键盘逐套测试知墨默认、讯飞、搜狗、微信、Gboard 和 SwiftKey。每套都在相同触点依次开启、关闭隐身，另检查工具面板与候选栏。上屏后由联想切回普通工具栏时，可以在原触点关掉隐身。全局偏好同步到已经显示的设置页。在密码框或由应用声明禁止学习的输入框里切换，只改变手动偏好，字段保护持续生效。
 
-六套预设的 26 键和九宫格均在实际编辑框中完成输入与选词。在 720 × 1500 窄屏和 1800 × 840 横屏核对了讯飞字母触点。另向同一键盘视图依次分配 400、320、280、400 dp 可用宽度，检查行高、单手布局、组词状态、正在显示的工具面板和符号分页。[视口与尺寸记录](profile-geometry-alpha22.json)
+输入 `xigua` 期间点开再关隐身，点选「西瓜」完成上屏。重启进程检查加密词库，正常选词的「番茄」已学会，经过隐身的「西瓜」没有写入。专项覆盖 12 项真实键盘场景，另外验证了设置页的状态同步。[隐身专项记录](privacy-switch-alpha23-emulator-5592.json) · [重跑工具](../tools/test_privacy_switch.py)
 
-## 连续删除反馈
+主机核心通过 124 项断言，Android 8 引擎和加密记忆通过 192 项。另通过键盘窗口改宽、单手、组词、已打开的面板和符号翻页测试。[主机核心](core-tests-0.16.0-alpha23.txt) · [引擎与记忆](verification-0.16.0-alpha23-emulator-5592/engine-vault.txt) · [键盘窗口变化](verification-0.16.0-alpha23-emulator-5592/window-geometry.txt)
 
-Android 8 模拟器的专用测试编辑框预置文本。以实际触摸长按退格，同时计数编辑框删掉的字符和输入法主线程发给 Android 音频服务的播放请求。测试通过系统服务跟踪计数。音轨音色和扬声器响度应以具体手机为准。[重跑工具](../tools/test_delete_feedback.py)
+## 键帽尺寸和触点
 
-同样长按 1.05 秒，两版都删了 11 个字符，旧版请求播放 1 次，新版 11 次。轻点仍为 1 次。松手、取消触摸或向外滑出后，再观察 510 毫秒，字符数与请求数均稳定。分别关闭知墨按键音和系统音效后，两项均删了 11 个字符、请求播放 0 次。[旧版对照](delete-feedback-alpha21-emulator-5592.json) · [新版六种手势及设置](delete-feedback-alpha22-emulator-5592.json)
+在 Android 15 模拟器按参考截图的 1200 × 2670 像素复测讯飞布局。35 个键帽与参考值相比，左边缘最多差 1 像素，上边缘一致，宽度最多差 2 像素，高度最多差 1 像素。另测六套布局、窄屏、横屏和已打开键盘的窗口改宽。[本版键帽与触点实测](profile-geometry-alpha23.json)
 
-主机输入核心通过 124 项断言，Android 8 引擎与加密记忆通过 192 项。Android 15 另外实测了 14 项组词、回车及符号操作。[输入核心](core-tests-0.15.1-alpha22.txt) · [引擎与记忆](verification-0.15.1-alpha22-emulator-5592/engine-vault.txt) · [组词与符号](verification-0.15.1-alpha22-emulator-5590/composition-symbols.txt)
+## 安装包
 
-## 发布包
-
-APK 包含 ARM64 与 x86_64 引擎。已核对签名证书、权限、模型摘要及 16 KiB 对齐。[APK 审计](apk-audit.json) · [更新清单](../updates/android-single.json) · [上一版拼音纠错的完整验证](https://github.com/rickcen01/ZhimoIME/blob/388c24abb862c87408c6e5ce2b542ad0b34e1cc7/docs/VERIFICATION.md)
-
-Android 8 使用 GitHub，Android 15 使用 GitLab，均从公开 alpha21 在应用内升级至 alpha22。两次测试都验证了取消系统安装后成功重试、只安装一个 APK 以及安装包摘要。[GitHub 更新记录](software-update-0.15.1-alpha22-emulator-5592-github.json) · [GitLab 更新记录](software-update-0.15.1-alpha22-emulator-5590-gitlab.json)
+正式签名的安装包支持 ARM64 与 x86_64。已核对随包模型、权限清单、签名证书和 16 KiB 对齐。[更新清单](../updates/android-single.json) · [上一版键帽尺寸与连续删除的实测](https://github.com/rickcen01/ZhimoIME/blob/65b376e981ecb7368e7b0663945e825601c3a6fe/docs/VERIFICATION.md)

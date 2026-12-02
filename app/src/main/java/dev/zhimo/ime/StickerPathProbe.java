@@ -33,12 +33,20 @@ final class StickerPathProbe {
     static final class Match {
         final String path, format, sha256;
         final Uri folder, document;
+        final java.nio.file.Path file;
         Match(String path, String format, String sha256, Uri folder, Uri document) {
+            this(path, format, sha256, folder, document, null);
+        }
+        Match(java.nio.file.Path file, String format, String sha256, Uri folder) {
+            this(file.toString(), format, sha256, folder, null, file);
+        }
+        private Match(String path, String format, String sha256, Uri folder, Uri document, java.nio.file.Path file) {
             this.path = path;
             this.format = format;
             this.sha256 = sha256;
             this.folder = folder;
             this.document = document;
+            this.file = file;
         }
     }
 

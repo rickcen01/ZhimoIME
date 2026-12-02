@@ -1,4 +1,4 @@
-# Android 架构与选择（0.15.1-alpha22）
+# Android 架构与选择（0.16.0-alpha23）
 
 从需求、技术选型和具体输入示例读起，可看[设计初衷与实现](DESIGN.md)。下面记录当前安卓实现的线程、数据流和隐私边界。
 
@@ -71,11 +71,11 @@ Android 宿主为独立实现，没有整体复制上游前端，因此不存在
 
 ## 隐私边界
 
-主 APK 声明十项权限。网络和网络状态用于下载公开热词及版本信息，开机广播用于恢复已启用的定时任务，安装来源权限用于发起系统安装确认。屏幕收录另外声明 `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_MEDIA_PROJECTION` 和 `POST_NOTIFICATIONS`。使用屏幕收录时向 Android 请求屏幕共享，短时前台服务仅在本次授权范围内取样。Android 13 及以上用户可选择是否允许完成提醒，收录后也可从磁贴返回裁剪页。缓存动图收录在用户启用时请求图片读取权限。Android 12L 及更早版本使用 READ_EXTERNAL_STORAGE，Android 13 起使用 READ_MEDIA_IMAGES，Android 14 起支持系统授予的所选照片范围。表情文件在本机识别与去重。[主包权限审计](apk-audit.json) · [屏幕收录的数据流](SCREEN_COLLECTION.md)
+主 APK 声明十一项权限。网络和网络状态用于下载公开热词及版本信息，开机广播用于恢复已启用的定时任务，安装来源权限用于发起系统安装确认。屏幕收录另外声明 `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_MEDIA_PROJECTION` 和 `POST_NOTIFICATIONS`。使用屏幕收录时向 Android 请求屏幕共享，短时前台服务仅在本次授权范围内取样。Android 13 及以上用户可选择是否允许完成提醒，收录后也可从磁贴返回裁剪页。缓存动图收录在用户启用时请求图片读取权限。Android 12L 及更早版本使用 READ_EXTERNAL_STORAGE，Android 13 起使用 READ_MEDIA_IMAGES，Android 14 起支持系统授予的所选照片范围。Android 11 及以上的手动共享存储动图搜索可使用 MANAGE_EXTERNAL_STORAGE 特殊访问权限。用户在查找页主动发起搜索，在系统设置中授予或撤销；指定目录比较继续使用系统目录选择器。知墨在本机识别动图、显示路径并去重。[主包权限审计](apk-audit.json) · [屏幕收录的数据流](SCREEN_COLLECTION.md)
 
 Android 通过 `BIND_INPUT_METHOD` 绑定输入法服务。文字选区与文字分享由系统交付，用户确认后写入本机加密库。图片分享向接收方临时授予单个内容 URI 的读取权限。系统文件选择器另有仅展示表情库的只读入口。自动收存、收存敏感复制和清除系统副本可独立控制。SQLite 保存剪贴索引，每条正文和附件单独分块加密，导出的表情 ZIP 只包含用户保存在图库中的文件。[剪贴板边界](PRIVATE_CLIPBOARD.md) · [表情文件与授权](STICKERS.md)
 
-密码、可见密码、网页密码、数字/电话/日期、邮箱/网址和宿主禁止学习标志触发保守策略；这些场景不读取个人候选、不自动学习。密码默认 ASCII，数字使用直接数字键盘。全局隐身可覆盖普通字段。敏感模式的键盘与记忆管理窗口设置 `FLAG_SECURE`。
+密码、可见密码、网页密码、数字/电话/日期、邮箱/网址和宿主禁止学习标志触发保守策略；这些场景不读取个人候选、不自动学习。密码默认 ASCII，数字使用直接数字键盘。全局隐身可在键盘直接切换，设置页同步显示手动状态；敏感字段的禁止学习策略始终独立生效。切换保留组合中的拼音并刷新候选，一段输入经过隐身后会继续禁止学习，直至这段组合结束。敏感模式的键盘与记忆管理窗口设置 `FLAG_SECURE`。
 
 这些规则遵循 Android 官方 [IME 接口](https://developer.android.com/develop/ui/views/touch-and-input/creating-input-method)、[EditorInfo](https://developer.android.com/reference/android/view/inputmethod/EditorInfo)、[密码学建议](https://developer.android.com/privacy-and-security/cryptography) 和 [备份规则](https://developer.android.com/identity/data/autobackup)。不能把 Android 没有提供的「通用验证码识别」写成已实现，也不能承诺保护已被控制的操作系统或阻止宿主应用处理上屏文字。
 

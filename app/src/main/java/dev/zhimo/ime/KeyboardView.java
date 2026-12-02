@@ -51,7 +51,7 @@ final class KeyboardView extends LinearLayout {
     private final LinearLayout footBar;
     private boolean previewVisible;
     private final android.graphics.Rect previewBounds = new android.graphics.Rect();
-    private final Button privacy, layout, expand, clear, literal, undo;
+    private final Button privacy, hide, layout, expand, clear, literal, undo;
     private final LinearLayout syllableRow, candidateGrid;
     private final ScrollView candidatePanel;
     private final Prefs prefs;
@@ -66,7 +66,7 @@ final class KeyboardView extends LinearLayout {
     private String mode = "";
     private boolean lastShift, lastT9, chineseLayout, t9Layout, shownBusy, shownComposing;
     private int keyHeight;
-    private boolean expanded, lastAscii, privateDisplay;
+    private boolean expanded, lastAscii, privateDisplay, manualPrivacy;
     private int fieldType;
     private String symbolGroup = "常用";
     private SymbolPanel symbolPanel;
@@ -113,11 +113,11 @@ final class KeyboardView extends LinearLayout {
         Button[] shortcuts;
         switch (profile) {
             case IFLYTEK: shortcuts = new Button[]{tools, layout, emoji, edit}; break;
-            case SOGOU: shortcuts = new Button[]{tools, emoji, layout, privacy, edit}; break;
-            case WETYPE: shortcuts = new Button[]{tools, edit, layout, emoji, privacy}; break;
-            case GBOARD: shortcuts = new Button[]{tools, emoji, edit, privacy, layout}; break;
-            case SWIFTKEY: shortcuts = new Button[]{tools, edit, emoji, layout, privacy}; break;
-            default: shortcuts = new Button[]{tools, emoji, edit, layout, privacy};
+            case SOGOU: shortcuts = new Button[]{tools, emoji, layout, edit}; break;
+            case WETYPE: shortcuts = new Button[]{tools, edit, layout, emoji}; break;
+            case GBOARD: shortcuts = new Button[]{tools, emoji, edit, layout}; break;
+            case SWIFTKEY: shortcuts = new Button[]{tools, edit, emoji, layout}; break;
+            default: shortcuts = new Button[]{tools, emoji, edit, layout};
         }
         boolean ifly = profile == KeyboardProfile.IFLYTEK;
         icon(tools, ifly ? R.drawable.key_apps : R.drawable.key_tools); icon(emoji, R.drawable.key_smile);
@@ -127,17 +127,14 @@ final class KeyboardView extends LinearLayout {
         for (int i = 1; i < shortcuts.length; i++) toolbar.addView(shortcuts[i], new LayoutParams(0, -1, 1));
         toolbarClip = icon(small("剪贴板", "CLIP_OPEN"), R.drawable.key_clip);
         toolbarClip.setContentDescription("打开私人剪贴板"); toolbar.addView(toolbarClip, new LayoutParams(0, -1, 1));
-        if (ifly) {
-            toolbar.addView(privacy, new LayoutParams(0, -1, 1));
-            privacy.setVisibility(GONE);
-        }
         idleStatus = Ui.text(context, "", 12, accent, false); idleStatus.setSingleLine(true);
         idleStatus.setEllipsize(android.text.TextUtils.TruncateAt.END);
         toolbar.addView(idleStatus, new LayoutParams(0, -1, 1)); idleStatus.setVisibility(GONE);
         idleUndo = small("撤销选词", "UNDO"); toolbar.addView(idleUndo, new LayoutParams(Ui.dp(context, 62), -1));
         idleUndo.setVisibility(GONE);
-        toolbar.addView(icon(small("⌄", "HIDE"), R.drawable.key_down),
-                ifly ? new LayoutParams(0, -1, 1) : new LayoutParams(Ui.dp(context, 40), -1));
+        hide = icon(small("⌄", "HIDE"), R.drawable.key_down);
+        toolbar.addView(privacy, new LayoutParams(Ui.dp(context, 36), -1));
+        toolbar.addView(hide, new LayoutParams(Ui.dp(context, 40), -1));
         if (ifly && !dark) {
             for (int i = 0; i < toolbar.getChildCount(); i++)
                 if (toolbar.getChildAt(i) instanceof Button) ((Button)toolbar.getChildAt(i)).setTextColor(0xff5c5c5c);
@@ -190,7 +187,7 @@ final class KeyboardView extends LinearLayout {
         privateBadge = small("隐身 ✓", "PRIVATE");
         privateBadge.setTextColor(accent);
         candidateBar.addView(icon(privateBadge, R.drawable.key_privacy), new LayoutParams(Ui.dp(context, 36), -1));
-        privateBadge.setVisibility(GONE);
+
         expand = small("⌄", "EXPAND"); expand.setContentDescription("展开候选");
         candidateBar.addView(icon(expand, R.drawable.key_down), new LayoutParams(Ui.dp(context, 42), -1));
         candidateBar.setVisibility(GONE);
@@ -328,7 +325,7 @@ final class KeyboardView extends LinearLayout {
             int owned = bottom - navigationBottom;
             boolean show = iflyPortrait() && owned >= Ui.dp(getContext(), 28);
             footBar.setVisibility(show ? VISIBLE : GONE);
-            updateIflyShortcuts(privateDisplay);
+            toolbarClip.setVisibility(show ? GONE : VISIBLE);
             if (show) {
                 LayoutParams lp = (LayoutParams) footBar.getLayoutParams();
                 if (lp.height != owned) { lp.height = owned; footBar.setLayoutParams(lp); }
@@ -337,21 +334,37 @@ final class KeyboardView extends LinearLayout {
         }
         setPadding(pad + ("right".equals(hand) ? inset : 0), iflyPortrait() ? 0 : Ui.dp(getContext(), profile.topPaddingDp()),
                 pad + ("left".equals(hand) ? inset : 0), bottom);
+        // Predictions disappear as soon as incognito opens. Align both rows so a second tap
+        // at the same point still hits the shield after the candidate bar becomes the toolbar.
+        int column = profile == KeyboardProfile.IFLYTEK
+                ? Math.round(keyboardWidthPx() / (footBar.getVisibility() == VISIBLE ? 6f : 7f))
+                : Math.min(Ui.dp(getContext(), 48), Math.max(Ui.dp(getContext(), 36), keyboardWidthPx() / 7));
+        int last = profile == KeyboardProfile.IFLYTEK ? column : Ui.dp(getContext(), 40);
+        columnWidth(privacy, column); columnWidth(privateBadge, column);
+        columnWidth(hide, last); columnWidth(expand, last);
         int toolWidth = Math.min(Ui.dp(getContext(), 48), Math.max(Ui.dp(getContext(), 30), keyboardWidthPx() / 10));
         if (activeTools != null && activeTools.getLayoutParams().width != toolWidth) {
             LayoutParams lp = (LayoutParams)activeTools.getLayoutParams(); lp.width = toolWidth; activeTools.setLayoutParams(lp);
         }
         if (expanded) updateExpanded();
     }
-    private void updateIflyShortcuts(boolean privateMode) {
-        if (footBar == null) return;
-        boolean hasFoot = footBar.getVisibility() == VISIBLE;
-        toolbarClip.setVisibility(hasFoot ? GONE : VISIBLE);
-        privacy.setVisibility(hasFoot || privateMode ? VISIBLE : GONE);
-        privacy.setEnabled(!sensitiveField);
-        privacy.setAlpha(sensitiveField ? .65f : 1f);
-        privacy.setContentDescription(sensitiveField ? "敏感输入框，隐身保护已启用" : privateMode ? "关闭隐身" : "开启隐身");
-        if (!Ui.dark(getContext()) && !privateMode) privacy.setTextColor(0xff5c5c5c);
+    private static void columnWidth(View view, int width) {
+        LayoutParams params = (LayoutParams) view.getLayoutParams();
+        if (params.width != width) { params.width = width; view.setLayoutParams(params); }
+    }
+    private void privacySwitch(Button button) {
+        String label = manualPrivacy ? "隐身 ✓" : sensitiveField ? "本框受保护" : "隐身";
+        String action = manualPrivacy ? "关闭隐身" : "开启隐身";
+        String description = (((KeyButton) button).tile ? "工具面板，" : "") + action
+                + (sensitiveField ? "，此输入框始终受保护" : "");
+        if (!android.text.TextUtils.equals(label, button.getText())) button.setText(label);
+        if (!android.text.TextUtils.equals(description, button.getContentDescription()))
+            button.setContentDescription(description);
+        button.setSelected(manualPrivacy);
+        int normal = profile == KeyboardProfile.IFLYTEK && !Ui.dark(getContext()) ? 0xff5c5c5c : ink;
+        button.setTextColor(manualPrivacy ? accent : normal);
+        icon(button, manualPrivacy ? R.drawable.key_privacy :
+                sensitiveField ? R.drawable.key_protected_field : R.drawable.key_privacy_off);
     }
     private int keyboardWidthPx() {
         int width = windowWidthPx;
@@ -430,9 +443,14 @@ final class KeyboardView extends LinearLayout {
         if (symbolPanel != null) { symbolPanel = null; mode = ""; }
     }
     void preparePrivacy(boolean privateMode, boolean sensitive) {
-        if (privateDisplay != privateMode || sensitiveField != sensitive) {
+        boolean manual = prefs.incognito();
+        if (privateDisplay != privateMode || sensitiveField != sensitive || manualPrivacy != manual) {
             keys.cancelPress(); clearSymbolSession();
-            privateDisplay = privateMode; sensitiveField = sensitive;
+            privateDisplay = privateMode; sensitiveField = sensitive; manualPrivacy = manual;
+            // Keep the tool tile at the same location while refreshing dependent controls.
+            if (panel.equals("tools") || panel.equals("edit")) {
+                String previous = panel; panel = ""; showPanel(previous);
+            }
         }
     }
     private void numericKeys(String enterLabel) {
@@ -492,7 +510,7 @@ final class KeyboardView extends LinearLayout {
             else if (action.startsWith("HAND:")) { prefs.hand(action.substring(5)); closePanel(); applyKeyboardPadding(); }
             else if (action.startsWith("EMOJI_PAGE:")) { emojiPage = Integer.parseInt(action.substring(11)); showPanel("emoji"); }
             else {
-                if (action.equals("LAYOUT") || action.equals("PRIVATE") || action.equals("HOME")
+                if (action.equals("LAYOUT") || (action.equals("PRIVATE") && !panel.equals("tools")) || action.equals("HOME")
                         || action.equals("SETTINGS") || action.equals("MEMORY")) closePanel();
                 actions.key(action);
             }
@@ -728,9 +746,8 @@ final class KeyboardView extends LinearLayout {
                boolean composing, boolean canUndo, List<String> syllables, String prefix, String rawCode) {
         if (!android.text.TextUtils.equals(status.getText(), label)) status.setText(label);
         updateEnterKey(composing, t9Layout && !rawCode.isEmpty() && rawCode.matches("[2-9']+"));
-        privacy.setText(privateMode ? "隐身 ✓" : "隐身");
-        privacy.setTextColor(privateMode ? accent : ink); privacy.setContentDescription(privacy.getText());
-        privateBadge.setVisibility(privateMode ? VISIBLE : GONE);
+        privacySwitch(privacy);
+        privacySwitch(privateBadge);
         literal.setVisibility(composing ? VISIBLE : GONE);
         boolean predicting = !composing && !candidates.isEmpty();
         clear.setText(predicting ? "×" : "清空");
@@ -744,8 +761,6 @@ final class KeyboardView extends LinearLayout {
         idleUndo.setVisibility(canUndo ? VISIBLE : GONE);
         boolean reportStatus = !composing && !privateMode && candidates.isEmpty() && !label.isEmpty();
         idleStatus.setText(reportStatus ? label : ""); idleStatus.setVisibility(reportStatus ? VISIBLE : GONE);
-        privacy.setSelected(privateMode);
-        updateIflyShortcuts(privateMode);
         boolean clipActive = !prefs.incognito() && (!sensitiveField || prefs.sensitiveClips());
         toolbarClip.setEnabled(clipActive); toolbarClip.setAlpha(clipActive ? 1f : .4f);
         if (footClip != null) { footClip.setEnabled(clipActive); footClip.setAlpha(clipActive ? 1f : .4f); }
@@ -1025,6 +1040,13 @@ final class KeyboardView extends LinearLayout {
             super.onSizeChanged(w, h, oldW, oldH);
             if (edge != 0) setPadding(edge < 0 ? w / 3 : 0, 0, edge > 0 ? w / 3 : 0, 0);
         }
+        @Override public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo node) {
+            super.onInitializeAccessibilityNodeInfo(node);
+            if ("PRIVATE".equals(command)) {
+                node.setCheckable(true);
+                node.setChecked(manualPrivacy);
+            }
+        }
         @Override protected void onDraw(Canvas canvas) {
             if (glyph != null) {
                 if (tile && getHeight() < Ui.dp(getContext(), 39)) { super.onDraw(canvas); return; }
@@ -1214,6 +1236,7 @@ final class KeyboardView extends LinearLayout {
                 int image = toolIcon(commands[i]);
                 if (image != 0) { ((KeyButton)button).tile = true; icon(button, image); button.setTextSize(12); }
             }
+            if (commands[i].equals("PRIVATE")) privacySwitch(button);
             if (privateDisplay && commands[i].equals("MEMORY") || commands[i].startsWith("CLIP_") && (prefs.incognito() || sensitiveField && !prefs.sensitiveClips())
                     || sensitiveField && commands[i].equals("EDIT_SELECT_ALL")) { button.setEnabled(false); button.setAlpha(.45f); }
             if (panel.equals("emoji")) button.setTextSize(24);

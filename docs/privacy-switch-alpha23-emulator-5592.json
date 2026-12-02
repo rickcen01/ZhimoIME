@@ -1,0 +1,23 @@
+{
+  "version": "0.16.0-alpha23",
+  "apkSha256": "838ad60b237003f3ddf3d33f4bd21c4dbde0980b0948033be9e71cb584667e91",
+  "instrumentationSha256": "8826ebbb2b9262c511a513a10879e4fb03d222e0abd54615b5f3abf1215738cf",
+  "avd": "Zhimo_API26",
+  "checks": [
+    "知墨默认 toggles at the same touch position",
+    "讯飞习惯 toggles at the same touch position",
+    "搜狗习惯 toggles at the same touch position",
+    "微信习惯 toggles at the same touch position",
+    "Gboard 习惯 toggles at the same touch position",
+    "SwiftKey 习惯 toggles at the same touch position",
+    "the tools tile remains open and switches both ways",
+    "toggling on and off retains and commits the existing spelling",
+    "dismissed predictions leave the shield under the same finger",
+    "password protection survives switching global incognito off",
+    "no-personalized-learning input keeps its independent protection",
+    "keyboard and settings share the global switch"
+  ],
+  "settingsRefreshVerified": true,
+  "normalWordLearned": true,
+  "protectedWordAbsent": true
+}

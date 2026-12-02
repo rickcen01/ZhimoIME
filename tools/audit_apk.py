@@ -27,6 +27,10 @@ def checked_manifest(package):
     return tree
 
 manifest = checked_manifest(copy)
+if int(VERSION_CODE) >= 23:
+    activities = [part.split('E:', 1)[0] for part in manifest.split('E: activity (')[1:]]
+    lookup = next(part for part in activities if '.StickerPathActivity"' in part)
+    assert re.search(r'exported[^\n]*=false', lookup), 'Shared storage search must be launched inside Zhimo'
 if int(VERSION_CODE) >= 18:
     declarations = [part.split('E:', 1)[0] for part in manifest.split('E: uses-permission (')[1:]]
     legacy_read = next(p for p in declarations if 'android.permission.READ_EXTERNAL_STORAGE' in p)

@@ -8,6 +8,19 @@ import android.widget.*;
 /** Preferences use the same persisted values as the live keyboard controls. */
 public final class SettingsActivity extends Activity {
     private Prefs prefs;
+    private Switch incognito;
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener privacyListener = (values, key) -> {
+        if ("incognito".equals(key)) incognito.setChecked(prefs.incognito());
+    };
+    @Override protected void onStart() {
+        super.onStart();
+        prefs.data.registerOnSharedPreferenceChangeListener(privacyListener);
+        incognito.setChecked(prefs.incognito());
+    }
+    @Override protected void onStop() {
+        prefs.data.unregisterOnSharedPreferenceChangeListener(privacyListener);
+        super.onStop();
+    }
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved); prefs = new Prefs(this);
         LinearLayout body = Ui.page(this);
@@ -74,7 +87,7 @@ public final class SettingsActivity extends Activity {
         Ui.gap(body, 16);
         LinearLayout memory = section(body, "本地记忆");
         toggle(memory, "本地选词学习", "按应用记住你的用词偏好，可在记忆库逐条管理。", "learning", prefs.learning());
-        toggle(memory, "全局隐身模式", "在任何应用中暂停个人记忆读写。", "incognito", prefs.incognito());
+        incognito = toggle(memory, "全局隐身模式", "与键盘盾牌同步。开启后暂停个人记忆和剪贴板自动收存；密码等受保护输入框始终暂停学习。", "incognito", prefs.incognito());
         Ui.gap(body, 16);
         LinearLayout clipboard = section(body, "私人剪贴板");
         clipboard.addView(Ui.text(this, "选中文字，在键盘「编辑」点「私密复制」或「私密剪切」。在「工具 → 私人剪贴板」可粘贴、置顶和删除。保存的文字长期留在这台设备，卸载或清除应用数据后会移除。", 14, Ui.INK, false));
@@ -93,15 +106,17 @@ public final class SettingsActivity extends Activity {
     private LinearLayout section(LinearLayout body, String title) {
         LinearLayout section = Ui.card(body); section.addView(Ui.text(this, title, 18, Ui.INK, true)); Ui.gap(section, 12); return section;
     }
-    private void toggle(LinearLayout parent, String title, String detail, String key, boolean checked) {
+    private Switch toggle(LinearLayout parent, String title, String detail, String key, boolean checked) {
         Switch toggle = new Switch(this); toggle.setText(title); toggle.setTextColor(Ui.color(this, Ui.INK)); toggle.setTextSize(16);
         toggle.setContentDescription(title);
         toggle.setMinHeight(Ui.dp(this, 48)); toggle.setChecked(checked); parent.addView(toggle);
         parent.addView(Ui.text(this, detail, 13, Ui.MUTED, false)); Ui.gap(parent, 12);
         toggle.setOnCheckedChangeListener((v, value) -> {
+            if ("incognito".equals(key) && prefs.incognito() == value) return;
             prefs.put(key, value);
             if (key.equals("learning") || key.equals("incognito")) MemoryVault.get(this).invalidatePending();
         });
+        return toggle;
     }
     private void slider(LinearLayout parent, boolean height) {
         TextView label = Ui.text(this, (height ? "按键高度  " : "底部留白  ") + (height ? prefs.height() : prefs.bottomSpace()), 15, Ui.INK, false);

@@ -1,12 +1,13 @@
 {
-  "apk": "ZhimoIME-0.15.1-alpha22.apk",
-  "sha256": "b0f60545a2ed4d8a1896bf554397959336d6e1ede8f0f45075c355f608ad21c8",
-  "bytes": 56894339,
+  "apk": "ZhimoIME-0.16.0-alpha23.apk",
+  "sha256": "838ad60b237003f3ddf3d33f4bd21c4dbde0980b0948033be9e71cb584667e91",
+  "bytes": 56894499,
   "requestedPermissions": [
     "android.permission.ACCESS_NETWORK_STATE",
     "android.permission.FOREGROUND_SERVICE",
     "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
     "android.permission.INTERNET",
+    "android.permission.MANAGE_EXTERNAL_STORAGE",
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.READ_EXTERNAL_STORAGE",
     "android.permission.READ_MEDIA_IMAGES",

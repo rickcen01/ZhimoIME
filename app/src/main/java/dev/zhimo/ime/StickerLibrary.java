@@ -97,7 +97,7 @@ final class StickerLibrary {
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
     }
-    private static String hex(byte[] bytes) {
+    static String hex(byte[] bytes) {
         StringBuilder out=new StringBuilder(64); for(byte b:bytes) out.append(Character.forDigit((b&255)>>>4,16)).append(Character.forDigit(b&15,16)); return out.toString();
     }
     static String extension(String mime) { return mime.equals("image/jpeg") ? "jpg" : mime.substring("image/".length()); }
@@ -156,13 +156,17 @@ final class StickerLibrary {
         return importStream(input, name, false, null);
     }
     synchronized int importMatch(StickerPathProbe.Match match, BooleanSupplier permitted) throws Exception {
-        MediaUris.external(context,match.document);
+        if (!permitted.getAsBoolean()) throw new InterruptedIOException("收录已停止");
+        boolean shared = match.file != null;
+        if (!shared) MediaUris.external(context,match.document);
         MessageDigest sha=MessageDigest.getInstance("SHA-256");
-        String name=MediaUris.name(context,match.document,"表情");
-        try(InputStream raw=context.getContentResolver().openInputStream(match.document)) {
+        String name=shared ? match.file.getFileName().toString() : MediaUris.name(context,match.document,"表情");
+        try(InputStream raw=shared ? StickerSharedSearch.open(context, match.file)
+                : context.getContentResolver().openInputStream(match.document)) {
             if(raw==null) throw new IOException("文件无法读取");
             return importStream(new java.security.DigestInputStream(raw,sha),name,false,commit->{
                 if(!permitted.getAsBoolean()) throw new InterruptedIOException("收录已停止");
+                if(shared) StickerSharedSearch.requireAccess(context);
                 if(!hex(sha.digest()).equals(match.sha256)) throw new IOException("文件内容已变化，请重新查看变化");
                 commit.run(); return true;
             });

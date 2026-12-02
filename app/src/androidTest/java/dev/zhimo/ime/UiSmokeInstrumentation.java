@@ -29,6 +29,11 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
             getUiAutomation().setServiceInfo(info);
             editor = startActivitySync(new Intent().setClassName("dev.zhimo.ime.test", "dev.zhimo.ime.TestEditorActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            if (mode.equals("privacy-toggle")) {
+                privacyToggle();
+                report.putString("stream", "PASS " + String.join(" / ", passed));
+                finish(-1, report); return;
+            }
             if (mode.equals("delete-feedback") || mode.equals("delete-feedback-baseline")) {
                 deleteFeedback(mode.endsWith("-baseline"));
                 report.putString("stream", "PASS " + String.join(" / ", passed));
@@ -220,13 +225,13 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             check(text(101).startsWith("谢谢"), "external cursor move cancels old composition");
             type("nihaoshijie"); focus(102); type("xiexie"); key(KeyEvent.KEYCODE_SPACE); waitText(102, "谢谢");
             check(text(102).equals("谢谢"), "focus change rejects stale commit");
-            focus(103); waitNode("隐身 ✓"); type("abc"); key(KeyEvent.KEYCODE_SPACE);
+            focus(103); waitNode("本框受保护"); type("abc"); key(KeyEvent.KEYCODE_SPACE);
             key(KeyEvent.KEYCODE_DEL); key(KeyEvent.KEYCODE_DEL);
             waitText(103, "ab");
             check(text(103).equals("ab"), "password uses direct ASCII and deletion");
             check(find("你好，个人记忆") == null, "password hides personal candidates");
             focus(104); type("shurufa"); key(KeyEvent.KEYCODE_SPACE); waitText(104, "输入法");
-            check(text(104).equals("输入法") && find("隐身 ✓") != null, "no-learning flag retains public Chinese input");
+            check(text(104).equals("输入法") && find("本框受保护") != null, "no-learning flag retains public Chinese input");
             focus(105); type("beijing"); click("空格或选择首候选"); waitText(105, "北京"); click("搜索");
             AtomicReference<String> hint = new AtomicReference<>(); runOnMainSync(() -> hint.set(((EditText) editor.findViewById(105)).getHint().toString()));
             check(hint.get().equals("搜索动作已收到"), "enter dispatches search action");
@@ -322,6 +327,60 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         android.graphics.Rect result = new android.graphics.Rect();
         waitNode(label).getBoundsInScreen(result);
         return result;
+    }
+    private void toggleAt(String before, String after, boolean checkedAfter) {
+        android.graphics.Rect pos = bounds(before);
+        AccessibilityNodeInfo initial = waitNode(before);
+        if (!initial.isCheckable() || initial.isChecked() == checkedAfter)
+            throw new AssertionError("Wrong switch state: " + before);
+        tap(pos.centerX(), pos.centerY());
+        AccessibilityNodeInfo current = waitNode(after);
+        if (!current.isCheckable() || current.isChecked() != checkedAfter || !bounds(after).contains(pos.centerX(), pos.centerY()))
+            throw new AssertionError("Switch moved or did not toggle: " + after);
+    }
+    private void privacyToggle() {
+        reset(101);
+        for (String name : new String[]{"知墨默认", "讯飞习惯", "搜狗习惯", "微信习惯", "Gboard 习惯", "SwiftKey 习惯"}) {
+            chooseProfile(name);
+            toggleAt("开启隐身", "关闭隐身", true);
+            toggleAt("关闭隐身", "开启隐身", false);
+            check(true, name + " toggles at the same touch position");
+        }
+        chooseProfile("讯飞习惯");
+        click("工具");
+        toggleAt("工具面板，开启隐身", "工具面板，关闭隐身", true);
+        toggleAt("工具面板，关闭隐身", "工具面板，开启隐身", false);
+        click("返回");
+        check(true, "the tools tile remains open and switches both ways");
+        type("xigua"); waitNode("西瓜，候选");
+        toggleAt("开启隐身", "关闭隐身", true); waitText(101, "xigua");
+        toggleAt("关闭隐身", "开启隐身", false); waitText(101, "xigua");
+        click("西瓜，候选"); waitText(101, "西瓜");
+        check(true, "toggling on and off retains and commits the existing spelling");
+        reset(101); type("fanqie"); click("番茄，候选"); waitText(101, "番茄");
+        waitDescription("，联想");
+        toggleAt("开启隐身", "关闭隐身", true);
+        toggleAt("关闭隐身", "开启隐身", false);
+        check(true, "dismissed predictions leave the shield under the same finger");
+        focus(103);
+        String off = "开启隐身，此输入框始终受保护", on = "关闭隐身，此输入框始终受保护";
+        toggleAt(off, on, true);
+        toggleAt(on, off, false);
+        check(secureImeWindow(), "password protection survives switching global incognito off");
+        focus(104); waitNode(off);
+        type("xigua"); key(KeyEvent.KEYCODE_SPACE); waitText(104, "西瓜");
+        check(secureImeWindow(), "no-personalized-learning input keeps its independent protection");
+        chooseProfile("知墨默认");
+        reset(101);
+        click("工具"); click("设置"); waitNode("键盘设置");
+        for (int i = 0; i < 10 && find("全局隐身模式") == null; i++) swipe(540, 1750, 540, 680);
+        if (waitNode("全局隐身模式").isChecked()) throw new AssertionError("unexpected global setting");
+        click("全局隐身模式");
+        if (!waitNode("全局隐身模式").isChecked()) throw new AssertionError("setting did not switch on");
+        for (int i = 0; i < 10 && find("返回") == null; i++) swipe(540, 680, 540, 1750);
+        click("返回"); reset(101);
+        toggleAt("关闭隐身", "开启隐身", false);
+        check(true, "keyboard and settings share the global switch");
     }
     private void profileGeometry() {
         runOnMainSync(() -> {

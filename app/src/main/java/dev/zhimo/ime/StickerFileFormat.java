@@ -4,8 +4,10 @@ import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.EOFException;
 import java.io.IOException;
-import java.io.InputStream;
+import java.io.FilterInputStream;
 import java.io.RandomAccessFile;
+import java.nio.channels.Channels;
+import java.nio.channels.SeekableByteChannel;
 
 /** Reads the structure of local image containers without decoding pixels or trusting their names. */
 final class StickerFileFormat {
@@ -27,13 +29,18 @@ final class StickerFileFormat {
     /** Zero for incomplete or unsupported input, one for a still, actual frame count for animation.
      * The caller retains the file and must seek before reading it again. */
     static int frameCount(RandomAccessFile file) throws IOException {
-        long length = file.length();
+        return frameCount(file.getChannel());
+    }
+
+    static int frameCount(SeekableByteChannel file) throws IOException {
+        long length = file.size();
         if (length < HEADER_BYTES || length > MAX_BYTES) return 0;
-        file.seek(0);
+        file.position(0);
+        DataInputStream raw = new DataInputStream(Channels.newInputStream(file));
         byte[] header = new byte[HEADER_BYTES];
-        file.readFully(header);
+        raw.readFully(header);
         if (!supportedHeader(header, header.length)) return 0;
-        file.seek(0);
+        file.position(0);
         Cursor in = new Cursor(file, length);
         try {
             switch (header[0] & 255) {
@@ -41,8 +48,8 @@ final class StickerFileFormat {
                 case 'R': return webp(in);
                 case 0x89: return png(in);
                 default:
-                    file.seek(length - 2);
-                    return file.readUnsignedShort() == 0xffd9 ? 1 : 0;
+                    file.position(length - 2);
+                    return raw.readUnsignedShort() == 0xffd9 ? 1 : 0;
             }
         } catch (EOFException truncated) { return 0; }
     }
@@ -181,13 +188,11 @@ final class StickerFileFormat {
     private static final class Cursor {
         final DataInputStream stream;
         long left;
-        Cursor(RandomAccessFile file, long length) {
+        Cursor(SeekableByteChannel file, long length) {
             left = length;
-            stream = new DataInputStream(new BufferedInputStream(new InputStream() {
-                @Override public int read() throws IOException { return file.read(); }
-                @Override public int read(byte[] b, int off, int n) throws IOException { return file.read(b, off, n); }
+            stream = new DataInputStream(new BufferedInputStream(new FilterInputStream(Channels.newInputStream(file)) {
                 @Override public long skip(long n) throws IOException {
-                    file.seek(file.getFilePointer() + n);
+                    file.position(file.position() + n);
                     return n;
                 }
             }));

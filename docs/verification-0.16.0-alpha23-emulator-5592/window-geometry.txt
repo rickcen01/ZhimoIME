@@ -1,0 +1,2 @@
+INSTRUMENTATION_RESULT: stream=PASS measured IME window widths, one-hand, composing, open panels and symbol pagination
+INSTRUMENTATION_CODE: -1

@@ -18,6 +18,29 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (mode.equals("privacy-settings")) {
+                android.app.Activity activity = startActivitySync(new android.content.Intent(context, SettingsActivity.class)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                String[] failed = {null};
+                runOnMainSync(() -> {
+                    Prefs prefs = new Prefs(context);
+                    boolean previous = prefs.incognito();
+                    try {
+                        java.util.ArrayList<android.view.View> controls = new java.util.ArrayList<>();
+                        activity.getWindow().getDecorView().findViewsWithText(controls, "全局隐身模式",
+                                android.view.View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                        android.widget.Switch setting = (android.widget.Switch) controls.get(0);
+                        prefs.put("incognito", !previous);
+                        check(setting.isChecked() != previous, "already visible setting reflects external preference changes");
+                        setting.performClick();
+                        check(prefs.incognito() == previous, "tapping the synchronized setting reverses the preference");
+                    } catch (RuntimeException | AssertionError ex) { failed[0] = ex.toString(); }
+                    finally { prefs.put("incognito", previous); activity.finish(); }
+                });
+                if (failed[0] != null) throw new AssertionError(failed[0]);
+                report.putString("stream", "PASS global setting refreshes and reverses the current keyboard preference");
+                finish(-1, report); return;
+            }
             if (mode.equals("window-geometry")) {
                 String[] failure = {null};
                 runOnMainSync(() -> {
@@ -36,6 +59,10 @@ public final class SmokeInstrumentation extends Instrumentation {
             }
             if (mode.equals("sticker-path")) {
                 report.putString("stream",StickerPathProbeChecks.run(context)); finish(-1,report); return;
+            }
+            if (mode.equals("sticker-shared-allowed") || mode.equals("sticker-shared-denied")) {
+                report.putString("stream", StickerSharedSearchChecks.run(context, mode.endsWith("-allowed")));
+                finish(-1, report); return;
             }
             if (mode.equals("sticker-auto-verify")) {
                 StickerLibrary lib=StickerLibrary.get(context);

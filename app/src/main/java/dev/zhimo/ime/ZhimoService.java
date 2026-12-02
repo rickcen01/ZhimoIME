@@ -56,7 +56,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     private final T9Composer t9 = new T9Composer();
     private int[] contextTokens = new int[0];
     private String phraseText = "", phraseCode = "", phraseOriginal = "";
-    private boolean phraseExplicit;
+    private boolean phraseExplicit, privateSpelling;
     private LastCommit lastCommit;
     private final ExecutorService editorWorker = Executors.newSingleThreadExecutor();
     private final ExecutorService clipboardWorker = Executors.newSingleThreadExecutor();
@@ -84,14 +84,14 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     private static final class LastCommit {
         String text, code, prefix, phraseText, phraseCode, phraseOriginal;
         int[] context;
-        boolean phraseExplicit;
+        boolean phraseExplicit, privateSpelling;
         volatile boolean revoked;
         volatile List<MemoryVault.Receipt> receipts = Collections.emptyList();
     }
     private void resetContext() { contextTokens = new int[0]; lastCommit = null; }
     private void resetPhrase() { phraseText = phraseCode = phraseOriginal = ""; phraseExplicit = false; }
-    private void appendContext(Candidate candidate) {
-        if (privateMode() || !prefs.predictions() || candidate.tokens.length == 0) { contextTokens = new int[0]; return; }
+    private void appendContext(Candidate candidate, boolean protectedInput) {
+        if (protectedInput || !prefs.predictions() || candidate.tokens.length == 0) { contextTokens = new int[0]; return; }
         int[] all = new int[contextTokens.length + candidate.tokens.length];
         System.arraycopy(contextTokens, 0, all, 0, contextTokens.length);
         System.arraycopy(candidate.tokens, 0, all, contextTokens.length, candidate.tokens.length);
@@ -182,14 +182,19 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (!destroyed && level >= TRIM_MEMORY_RUNNING_LOW) worker.execute(() -> { if (engine != null) engine.trimCaches(); });
     }
     private boolean privateMode() { return sensitive || prefs.incognito(); }
+    // A spelling that crossed a privacy boundary stays excluded from learning through its final pick or undo.
+    private boolean protectedComposition() { return privateMode() || (!buffer.isEmpty() && privateSpelling); }
     private void updateNavigationColor() {
         if (keyboard != null && getWindow() != null && getWindow().getWindow() != null)
             getWindow().getWindow().setNavigationBarColor(keyboard.surfaceColor());
     }
     private void updateSecureWindow() {
         if (getWindow() == null || getWindow().getWindow() == null) return;
-        if (privateMode() || keyboard != null && keyboard.clipboardPanel() != null) getWindow().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        else getWindow().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        android.view.Window window = getWindow().getWindow();
+        boolean required = protectedComposition() || keyboard != null && keyboard.clipboardPanel() != null;
+        int flag = WindowManager.LayoutParams.FLAG_SECURE;
+        if (((window.getAttributes().flags & flag) != 0) != required)
+            window.setFlags(required ? flag : 0, flag);
     }
     private void advanceQuery() {
         gate.advance();
@@ -221,7 +226,17 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if ("incognito".equals(key) || "learning".equals(key)) {
             cancelClipboardJob(); if (keyboard != null && keyboard.clipboardPanel() != null) keyboard.closePanel();
             vault.invalidatePending();
-            if (active) { cancelComposition(); updateSecureWindow(); }
+            if (active) {
+                if ("incognito".equals(key)) {
+                    editorRead = null; focusSerial++; deferredKeys.clear();
+                    invalidate(); resetContext(); resetPhrase();
+                    privateSpelling = !buffer.isEmpty();
+                    updateSecureWindow();
+                    requestCandidates();
+                    return;
+                }
+                cancelComposition(); updateSecureWindow();
+            }
         } else if ("t9".equals(key) && active) cancelComposition();
         else if (("predictions".equals(key) || "correction".equals(key) || "hotwords".equals(key) || "hotRevision".equals(key)) && active) {
             if (!prefs.predictions()) resetContext();
@@ -234,10 +249,11 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         // A new ticket disables the still-painted cells. Swap them directly for
         // the remainder or next-word results, including across a successful pick.
         final long ticket = gate.current(); final String code = buffer.toLowerCase(Locale.ROOT), app = scope;
-        final boolean numeric = code.matches("[2-9']+"), allowMemory = !privateMode() && prefs.learning();
+        final boolean protectedInput = protectedComposition();
+        final boolean numeric = code.matches("[2-9']+"), allowMemory = !protectedInput && prefs.learning();
         final String prefix = numeric ? t9.prefix() : "";
-        final int[] context = privateMode() || !prefs.predictions() ? new int[0] : contextTokens.clone();
-        final boolean prediction = code.isEmpty(), correct = prefs.correction(), hot = prefs.hotwords() && !privateMode();
+        final int[] context = protectedInput || !prefs.predictions() ? new int[0] : contextTokens.clone();
+        final boolean prediction = code.isEmpty(), correct = prefs.correction(), hot = prefs.hotwords() && !protectedInput;
         if (!active || (prediction && (context.length == 0 || !mode.equals("zh")))) {
             candidates = Collections.emptyList(); render(); return;
         }
@@ -278,7 +294,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             return;
         }
         if (key.startsWith("FORGET:")) {
-            if (!privateMode() && prefs.learning()) {
+            if (!protectedComposition() && prefs.learning()) {
                 String id = key.substring(7);
                 if (candidates.stream().noneMatch(c -> id.equals(c.memoryId))) return;
                 learningWorker.execute(() -> { vault.remove(id); main.post(() -> { if (active && !destroyed) requestCandidates(); }); });
@@ -388,7 +404,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         boolean digit = key.length() == 1 && key.charAt(0) >= '2' && key.charAt(0) <= '9';
         if (mode.equals("zh") && (letter || upperLetter || (prefs.t9() && digit) || key.equals("'"))) {
             if (buffer.length() >= 80 || (key.equals("'") && (buffer.isEmpty() || buffer.endsWith("'")))) return;
-            if (buffer.isEmpty()) { resetPhrase(); t9.clear(); lastCommit = null; }
+            if (buffer.isEmpty()) { resetPhrase(); t9.clear(); lastCommit = null; privateSpelling = privateMode(); }
             pendingSuffix = null; buffer += key; composing(); requestCandidates();
         } else {
             String text = letter && shift && mode.equals("en") ? key.toUpperCase(Locale.ROOT) : key;
@@ -525,7 +541,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         return select(candidate, ticket, true);
     }
     @Override public void reject(Candidate candidate, long ticket) {
-        if (!active || privateMode() || !prefs.learning() || !gate.accepts(ticket) || !candidates.contains(candidate)
+        if (!active || protectedComposition() || !prefs.learning() || !gate.accepts(ticket) || !candidates.contains(candidate)
                 || candidate.correction.isEmpty() || candidate.consumed != buffer.length()) return;
         final String original = buffer, app = scope;
         final long stamp = vault.generation();
@@ -545,9 +561,11 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         String original = buffer.substring(0, candidate.consumed), consumed = original.toLowerCase(Locale.ROOT), remainder = buffer.substring(candidate.consumed);
         while (remainder.startsWith("'")) remainder = remainder.substring(1);
         String suffix = pendingSuffix;
-        boolean learn = !privateMode() && prefs.learning(); String app = scope;
+        boolean protectedInput = protectedComposition();
+        boolean learn = !protectedInput && prefs.learning(); String app = scope;
         long memoryTicket = vault.generation();
         LastCommit record = new LastCommit();
+        record.privateSpelling = protectedInput;
         record.text = candidate.text; record.code = original; record.prefix = t9.prefix(); record.context = contextTokens.clone();
         record.phraseText = phraseText; record.phraseCode = phraseCode; record.phraseOriginal = phraseOriginal; record.phraseExplicit = phraseExplicit;
         String canonical = MemoryCodes.canonical(consumed, candidate);
@@ -562,7 +580,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             }
         } finally { ic.endBatchEdit(); }
         if (!committed) return false;
-        appendContext(candidate);
+        appendContext(candidate, protectedInput);
         phraseText += candidate.text; phraseCode += (phraseCode.isEmpty() ? "" : "'") + canonical; phraseOriginal += consumed;
         phraseExplicit |= explicit;
         final String aggregateText = phraseText, aggregateCode = phraseCode, aggregateOriginal = phraseOriginal;
@@ -609,7 +627,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             try {
                 if (!ic.deleteSurroundingText(record.text.length(), 0)) return;
                 selection.deleteBefore(record.text.length()); revokeLearning(record);
-                buffer = record.code; contextTokens = record.context; t9.restore(record.prefix, buffer);
+                buffer = record.code; privateSpelling = record.privateSpelling || privateMode(); contextTokens = record.context; t9.restore(record.prefix, buffer);
                 phraseText = record.phraseText; phraseCode = record.phraseCode; phraseOriginal = record.phraseOriginal; phraseExplicit = record.phraseExplicit;
                 lastCommit = null; composing();
             } finally { ic.endBatchEdit(); }
@@ -730,15 +748,16 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     }
     private void render() {
         if (keyboard == null) return;
+        updateSecureWindow();
         String status = failed ? "词库暂不可用，请重启输入法"
                 : !ready ? "正在准备离线词库…"
                 : privateMode() ? "隐身输入" : "";
         if (!buffer.isEmpty()) status = buffer;
         if (!t9.prefix().isEmpty() && !buffer.isEmpty()) status = t9.prefix() + buffer.substring(Math.min(buffer.length(), t9.consumed()));
         if (buffer.isEmpty() && !candidates.isEmpty() && (candidates.get(0).prediction || contextTokens.length > 0)) status = "联想";
-        keyboard.preparePrivacy(privateMode(), sensitive);
+        keyboard.preparePrivacy(protectedComposition(), sensitive);
         keyboard.renderLayout(mode, prefs.t9(), shift, enterLabel, forceAscii || previousMode.equals("en"), capsLock, numericField, fieldType);
-        keyboard.state(status, privateMode(), candidates, candidatesRevision, candidatesRevision < 0 && (!buffer.isEmpty() || !candidates.isEmpty()),
+        keyboard.state(status, protectedComposition(), candidates, candidatesRevision, candidatesRevision < 0 && (!buffer.isEmpty() || !candidates.isEmpty()),
                 !buffer.isEmpty(), lastCommit != null && buffer.isEmpty(), t9.options(buffer, candidatesRevision >= 0 ? candidates : Collections.emptyList()), t9.prefix(), buffer);
     }
     private static String actionLabel(EditorInfo info) {

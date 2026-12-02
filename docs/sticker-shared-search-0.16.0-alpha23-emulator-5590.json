@@ -1,0 +1,24 @@
+{
+  "version": "0.16.0-alpha23",
+  "emulator": "Zhimo_API35",
+  "apkSha256": "838ad60b237003f3ddf3d33f4bd21c4dbde0980b0948033be9e71cb584667e91",
+  "instrumentationSha256": "8826ebbb2b9262c511a513a10879e4fb03d222e0abd54615b5f3abf1215738cf",
+  "grant": "dedicated Android Settings UI",
+  "deniedSearchBlocked": true,
+  "safPickerWithoutAllFiles": true,
+  "manageAccessAloneDoesNotSearch": true,
+  "sharedSource": "extensionless two-frame GIF written by an external process in Download",
+  "changedSourceRefused": true,
+  "exportedSha256": "754c4bbdaec55cf3779e2d4b2c480f97def6354b18798b4ada0bfa3c1c971078",
+  "exportByteIdentical": true,
+  "androidDataAndObbExcluded": true,
+  "cancelledSearchBlocked": true,
+  "incognitoBlocked": true,
+  "revokedSearchBlocked": true,
+  "staleResultsHiddenAfterRevocation": true,
+  "publicAndroidMediaFormats": [
+    "WebP",
+    "APNG"
+  ],
+  "staticPngExcluded": true
+}
