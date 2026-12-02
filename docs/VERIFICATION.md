@@ -6,6 +6,8 @@
 
 Android 8 的正式包从公开发布源下载分片。点击暂停后留下一个已校验的 8 MiB 分片；重启进程后继续下载，该分片的修改时间保持不变。再次重启后重新核对整库 SHA-256，查到「白颈长尾雉」。在设置里移除扩展库后，数据库与分片缓存均被清理，原有小词库仍能查到「大语言模型」。[分阶段实测记录](extended-download-0.18.0-alpha27-api26.json)
 
+GitHub 与 GitLab 两端已分别匿名下载全部 17 个分片并核对长度和摘要。用于每周检查扩展词库的工作流也在发布后运行成功。[GitHub 数据发布](https://github.com/rickcen01/ZhimoIME/releases/tag/lexicon-1796024275) · [GitLab 数据标签](https://gitlab.com/rickcen01/ZhimoIME/-/tags/lexicon-1796024275) · [工作流记录](https://github.com/rickcen01/ZhimoIME/actions/runs/46874073167)
+
 ## 安卓实际候选
 
 在 Android 15 专用模拟器上，从扩展库固定抽取 48 个同时不在原生单词表与内置社区词库中的词。对同一目标分别输入完整拼音、首个音节全拼加其余首字母、漏键、相邻换位和锁住首音节的九宫格编码。两组均保留基础解码器和 24,000 条精选词库，开启扩展库的一组额外查询磁盘索引。表中统计目标词进入前五的次数。
@@ -20,7 +22,11 @@ Android 8 的正式包从公开发布源下载分片。点击暂停后留下一�
 
 在真实编辑框逐键输入 `jiangfyhdcm`，可以点选「江枫渔火对愁眠」并完整上屏。同样的简写在隐身模式下未显示这条扩展词。原有 7 个常用词对照在两组中全部进入前五。[编辑器上屏记录](extended-input-0.18.0-alpha27-api35.json)
 
-该模拟器上打开已安装索引用了 16 ms。两个补充词库合计查询耗时中位数 2.658 ms、P95 9.807 ms，计时排除了原生解码与绘制。抽样专门覆盖旧词表缺口；日常输入的命中率取决于实际语料。[逐项原始排名及耗时](extended-ranking-0.18.0-alpha27-api35.json) · [可复现测评](../tools/evaluate_community_lexicon.py) · [179 项离线回归](core-tests-0.18.0-alpha27.txt)
+该模拟器上打开已安装索引用了 10 ms。两个补充词库合计查询耗时中位数 1.579 ms、P95 5.258 ms，计时排除了原生解码与绘制。抽样专门覆盖旧词表缺口；日常输入的命中率取决于实际语料。[逐项原始排名及耗时](extended-ranking-0.18.0-alpha27-api35.json) · [可复现测评](../tools/evaluate_community_lexicon.py) · [179 项离线回归](core-tests-0.18.0-alpha27.txt)
+
+## 单包覆盖升级
+
+Android 8 通过 GitHub、Android 15 通过 GitLab，分别从已发布的 alpha26 升至 alpha27。两次都验证了取消后重新安装、一次系统安装确认、界面上的新版本号与安装后文件的 SHA-256。[GitHub 实测](software-update-0.18.0-alpha27-emulator-5592-github.json) · [GitLab 实测](software-update-0.18.0-alpha27-emulator-5590-gitlab.json)
 
 ## Android 0.17.0-alpha26 验证
 

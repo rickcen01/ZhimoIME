@@ -1,11 +1,11 @@
 {
   "entries": 24000,
-  "loadMs": 572,
+  "loadMs": 369,
   "extendedEntries": 2136698,
   "extendedBytes": 312111104,
-  "openMs": 16,
-  "rankP50us": 2658,
-  "rankP95us": 9807,
+  "openMs": 10,
+  "rankP50us": 1579,
+  "rankP95us": 5258,
   "rows": [
     {
       "group": "control",
@@ -1739,8 +1739,8 @@
   ],
   "avd": "Zhimo_API35",
   "installedSha256": {
-    "dev.zhimo.ime": "94db0d93f1312dd09c4e45fdc47a8709c3de5423a775747cb8d0ba8d1e908823",
-    "dev.zhimo.ime.test": "1eefcd68e33129491b14262579c22b0941ab887104e23b590cad8b51c5aaef64"
+    "dev.zhimo.ime": "c53aa9a700191cf7747fdc22f8feeff7ab047a8ec37b84a7bfb6e959ae24a164",
+    "dev.zhimo.ime.test": "28aff574e0b2444bff37a6455c13fbbc550b77524478fe849dc68d02e842f176"
   },
   "seed": 20261202,
   "sampledReadings": 48,
