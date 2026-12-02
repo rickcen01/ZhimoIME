@@ -62,6 +62,7 @@ def fixtures():
         shutil.copytree(ROOT / name, project / name, dirs_exist_ok=True)
     (project / 'updates').mkdir(exist_ok=True)
     shutil.copy2(ROOT / 'updates/community-lexicon.json', project / 'updates/community-lexicon.json')
+    shutil.copy2(ROOT / 'updates/extended-lexicon.json', project / 'updates/extended-lexicon.json')
     if not args.live:
         # Only this unpublished fixture gets a loopback transport. The downloaded
         # APKs are the actual production binaries, checked and installed by Android.

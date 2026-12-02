@@ -332,3 +332,6 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 知墨对数据做了选词、按音节去声调、重复读音合并和词频限幅。改编词包以相同的 CC BY 4.0 许可提供。
 许可及免责声明 https://creativecommons.org/licenses/by/4.0/legalcode
 该版词库的上游提交、日期和文件校验值见 assets/community-lexicon.json，下载版清单随词包更新。
+
+可下载的大词库沿用 amzxyz 与万象拼音贡献者的 CC BY 4.0 授权，筛选和合并万象简体基础、多音及专业领域词表，去声调并生成 SQLite 索引。
+原表清单、提交及 SHA-256 见 https://github.com/rickcen01/ZhimoIME/blob/main/updates/extended-lexicon.json 。

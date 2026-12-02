@@ -1,6 +1,6 @@
 # 知墨输入法 · Android
 
-一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.17.0-alpha26**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
+一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.18.0-alpha27**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
 
 知墨的出发点是让键盘记住你常选的词，同时把每次敲下的拼音留在手机上。全拼、九宫格、纠错和个人记忆都在本机工作。想用新梗或获取新版时，可以用知墨内置的下载功能获取社区拼音词库、公开热榜与签名安装包。
 
@@ -18,7 +18,7 @@
 
 ## 安装试用
 
-GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.17.0-alpha26.apk/raw?ref=android-v0.17.0-alpha26) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.17.0-alpha26/ZhimoIME-0.17.0-alpha26.apk)
+GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.18.0-alpha27.apk/raw?ref=android-v0.18.0-alpha27) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.18.0-alpha27/ZhimoIME-0.18.0-alpha27.apk)
 
 打开「我的表情包 → 自动收录 → 收录微信和抖音动图」，授权后即可收录两款应用新写入、且系统允许知墨读取的动画。Android 10 及以上从系统共享图片库收录，聊天应用的私有缓存受系统保护。已有的动图可以在「查找动图目录」里手动搜索共享存储。点击权限状态可直接进入系统页面开启或撤销“所有文件访问”，使用系统目录选择器只需同意读取选中的目录。[表情包指南](docs/STICKERS.md)
 
@@ -65,6 +65,12 @@ APK 使用本地开发证书签名，属于预览版本。词库、统计语言�
 ### 社区词库与本地纠错
 
 知墨内置 24,000 条来自万象拼音的词语和读音，包含日常用词、短视频和技术词汇。词库在手机上匹配全拼、混拼、首拼、九宫格及部分误键。默认启用，在「热词词库与更新 → 社区拼音词库」可关闭、手动更新或启用每周自动检查。页面会显示本机词条数及上游版本日期。检查更新先访问 GitHub，连接失败时尝试 GitLab。两个来源均只接收固定文件下载请求。[词包与来源](updates/community-lexicon.json) · [万象词库许可范围](https://github.com/amzxyz/rime-wanxiang-data/blob/92b32292f36285a8ddf98efcfb8b371fddc0b225/LICENSE-SCOPE.md)
+
+### 百万词条扩展库
+
+在「热词词库与更新 → 百万词条扩展库」点「下载或继续下载扩展库」。首版有 **2,132,740 个不同词语**，按不同读音计算共 **2,136,698 条**。它来自万象 2026 年 11 月 30 日快照的 12 张原表，涵盖基础词、地名、人名、物种、医学、药品、化学与诗词。例如「六氟磷酸锂」「白颈长尾雉」都有完整读音。读音、全拼和九宫格编码共用同一份词条统计。[来源与许可](third_party/wanxiang/README.md) · [其他百万及千万级数据对照](docs/research/large-lexicons.md)
+
+首次下载约 **131.0 MiB**，解压后的只读索引约 **297.7 MiB**。首次安装建议预留 **445 MiB** 可用空间。升级扩展库时要额外保留旧索引，校验完成后才切换。下载可暂停，下次继续使用已经校验的分片。键盘通过手机上的索引检索，断网也能查词。页面可关闭查词、移除扩展库或检查新版。每周检查开关也适用于已安装并启用的扩展库。[当前清单与分片摘要](updates/extended-lexicon.json)
 
 ### 抖音热榜第三候选
 

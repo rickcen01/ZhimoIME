@@ -110,6 +110,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         else registerReceiver(screenOff, off);
         worker.setRemoveOnCancelPolicy(true); prefs.data.registerOnSharedPreferenceChangeListener(this);
         warmCommunityWords();
+        warmLargeWords();
         worker.execute(() -> {
             boolean ok = false, hasGru = false;
             try { engine = new NativeEngine(); ok = engine.initialize(this); hasGru = ok && engine.hasGru(); }
@@ -131,6 +132,16 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                     requestCandidates();
             });
         }, "community-dictionary-load").start();
+    }
+    private void warmLargeWords() {
+        if (!prefs.largeWords()) return;
+        learningWorker.execute(() -> {
+            LargeWords store = LargeWords.get(this);
+            store.restore();
+            if (store.available() != null) main.post(() -> {
+                if (!destroyed && active && prefs.largeWords() && !buffer.isEmpty() && !protectedComposition()) requestCandidates();
+            });
+        });
     }
     @Override public View onCreateInputView() {
         keyboard = new KeyboardView(this, this); render(); return keyboard;
@@ -235,6 +246,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     }
     @Override public void onSharedPreferenceChanged(SharedPreferences shared, String key) {
         if ("communityWords".equals(key)) warmCommunityWords();
+        if ("largeWords".equals(key)) warmLargeWords();
         if ("autoStickerCapture".equals(key)) autoClipboard.invalidateStickerCapture();
         if ("autoClip".equals(key) || "sensitiveClips".equals(key) || "incognito".equals(key)) autoClipboard.configure(protectedClipField);
         if (keyboard != null && !keyboard.matchesStyle(prefs)) {
@@ -256,7 +268,8 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             }
         } else if ("t9".equals(key) && active) cancelComposition();
         else if (("predictions".equals(key) || "correction".equals(key) || "hotwords".equals(key) || "hotRevision".equals(key)
-                || "communityWords".equals(key) || "communityRevision".equals(key)) && active) {
+                || "communityWords".equals(key) || "communityRevision".equals(key)
+                || "largeWords".equals(key) || "largeRevision".equals(key)) && active) {
             if (!prefs.predictions()) resetContext();
             requestCandidates();
         }
@@ -273,6 +286,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         final int[] context = protectedInput || !prefs.predictions() ? new int[0] : contextTokens.clone();
         final boolean prediction = code.isEmpty(), correct = prefs.correction(), hot = prefs.hotwords() && !protectedInput;
         final boolean community = !prediction && !protectedInput && prefs.communityWords();
+        final boolean large = !prediction && !protectedInput && prefs.largeWords();
         if (!active || (prediction && (context.length == 0 || !mode.equals("zh")))) {
             candidates = Collections.emptyList(); render(); return;
         }
@@ -296,7 +310,12 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                     result = Personalizer.rank(result, memories, code, numeric, prefix, app, now, correct, rejected);
                 }
                 if (correct && !numeric && !prediction && (hot || allowMemory)) result = TypoCandidates.afterLocalRanking(result);
-                if (community) result = CommunityWords.get(this).available().rank(result, code, numeric, prefix, correct, rejected);
+                if (community || large) {
+                    LargeLexicon disk = large ? LargeWords.get(this).available() : null;
+                    CommunityLexicon local = community ? CommunityWords.get(this).available() : CommunityLexicon.EMPTY;
+                    result = local.rank(result, code, numeric, prefix, correct, rejected, disk == null ? null :
+                            (hits, raw, flat, digits, locked, repair) -> disk.query(hits, raw, flat, digits, locked, repair, () -> gate.accepts(ticket)));
+                }
                 if (board != null && board.isDouyinBoard()) result = board.rank(result, code, numeric, prefix, now);
             } catch (RuntimeException error) { result = Collections.emptyList(); }
             final List<Candidate> choices = result;

@@ -1,0 +1,1794 @@
+{
+  "entries": 24000,
+  "loadMs": 572,
+  "extendedEntries": 2136698,
+  "extendedBytes": 312111104,
+  "openMs": 16,
+  "rankP50us": 2658,
+  "rankP95us": 9807,
+  "rows": [
+    {
+      "group": "control",
+      "input": "zhibo",
+      "target": "直播",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "control",
+      "input": "qingxujiazhi",
+      "target": "情绪价值",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "control",
+      "input": "jushenzhineng",
+      "target": "具身智能",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "control",
+      "input": "dikongjj",
+      "target": "低空经济",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "control",
+      "input": "dyymx",
+      "target": "大语言模型",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "control",
+      "input": "jushenzhienng",
+      "target": "具身智能",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "control",
+      "input": "dayuyanmoxng",
+      "target": "大语言模型",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "naipi",
+      "target": "奶啤",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "naip",
+      "target": "奶啤",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "omission",
+      "input": "napi",
+      "target": "奶啤",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "napii",
+      "target": "奶啤",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "62474",
+      "target": "奶啤",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "full",
+      "input": "jiangfengyuhuoduichoumian",
+      "target": "江枫渔火对愁眠",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "jiangfyhdcm",
+      "target": "江枫渔火对愁眠",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "jiangfengyuhoduichoumian",
+      "target": "江枫渔火对愁眠",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "jiangfengyuhouduichoumian",
+      "target": "江枫渔火对愁眠",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "5426433649848638424686426",
+      "target": "江枫渔火对愁眠",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "shangdengbingdingding",
+      "target": "上等兵丁丁",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "mixed",
+      "input": "shangdbdd",
+      "target": "上等兵丁丁",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "shangdengbngdingding",
+      "target": "上等兵丁丁",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "transpose",
+      "input": "shangdengbnigdingding",
+      "target": "上等兵丁丁",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "t9",
+      "input": "742643364246434643464",
+      "target": "上等兵丁丁",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "full",
+      "input": "wumen",
+      "target": "吴门",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "mixed",
+      "input": "wum",
+      "target": "吴门",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "omission",
+      "input": "wuen",
+      "target": "吴门",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "wuemn",
+      "target": "吴门",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "98636",
+      "target": "吴门",
+      "before": 6,
+      "after": 6
+    },
+    {
+      "group": "full",
+      "input": "huangjinquan",
+      "target": "黄金券",
+      "before": 5,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "huangjq",
+      "target": "黄金券",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "omission",
+      "input": "huangjnquan",
+      "target": "黄金券",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "huangjniquan",
+      "target": "黄金券",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "482645467826",
+      "target": "黄金券",
+      "before": 8,
+      "after": 4
+    },
+    {
+      "group": "full",
+      "input": "suoyishengyuxian",
+      "target": "所以圣与贤",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "suoysyx",
+      "target": "所以圣与贤",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "suoyishegyuxian",
+      "target": "所以圣与贤",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "suoyishegnyuxian",
+      "target": "所以圣与贤",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "t9",
+      "input": "7869474364989426",
+      "target": "所以圣与贤",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "daijialiangcun",
+      "target": "戴家梁村",
+      "before": 5,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "daijlc",
+      "target": "戴家梁村",
+      "before": 0,
+      "after": 5
+    },
+    {
+      "group": "omission",
+      "input": "daijialangcun",
+      "target": "戴家梁村",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "daijialaingcun",
+      "target": "戴家梁村",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "32454254264286",
+      "target": "戴家梁村",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "sanxiangting",
+      "target": "三向听",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "sanxt",
+      "target": "三向听",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "omission",
+      "input": "sanxiagting",
+      "target": "三向听",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "sanxiagnting",
+      "target": "三向听",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "t9",
+      "input": "726942648464",
+      "target": "三向听",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "zhengshile",
+      "target": "正视了",
+      "before": 4,
+      "after": 4
+    },
+    {
+      "group": "mixed",
+      "input": "zhengsl",
+      "target": "正视了",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "omission",
+      "input": "zhenghile",
+      "target": "正视了",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "zhenghsile",
+      "target": "正视了",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "9436474453",
+      "target": "正视了",
+      "before": 5,
+      "after": 4
+    },
+    {
+      "group": "full",
+      "input": "yinshengzhifu",
+      "target": "银盛支付",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "yinszf",
+      "target": "银盛支付",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "omission",
+      "input": "yinshegzhifu",
+      "target": "银盛支付",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "yinshegnzhifu",
+      "target": "银盛支付",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "9467436494438",
+      "target": "银盛支付",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "ershoujian",
+      "target": "二手件",
+      "before": 4,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "ersj",
+      "target": "二手件",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "omission",
+      "input": "ershojian",
+      "target": "二手件",
+      "before": 5,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "ershojuian",
+      "target": "二手件",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "3774685426",
+      "target": "二手件",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "zhayaodeyanghuaji",
+      "target": "炸药的氧化剂",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "zhaydyhj",
+      "target": "炸药的氧化剂",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "zhayaodeanghuaji",
+      "target": "炸药的氧化剂",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "zhayaodeaynghuaji",
+      "target": "炸药的氧化剂",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "t9",
+      "input": "94292633926448254",
+      "target": "炸药的氧化剂",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "tazihujiedao",
+      "target": "塔子湖街道",
+      "before": 6,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "tazhjd",
+      "target": "塔子湖街道",
+      "before": 0,
+      "after": 5
+    },
+    {
+      "group": "omission",
+      "input": "tazihuiedao",
+      "target": "塔子湖街道",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "tazihuijedao",
+      "target": "塔子湖街道",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "829448543326",
+      "target": "塔子湖街道",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "duofangyuniaoshoucaomuzhiming",
+      "target": "多方于鸟兽草木之名",
+      "before": 5,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "duofynscmzm",
+      "target": "多方于鸟兽草木之名",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "duofangyuniaosoucaomuzhiming",
+      "target": "多方于鸟兽草木之名",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "transpose",
+      "input": "duofangyuniaosohucaomuzhiming",
+      "target": "多方于鸟兽草木之名",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "t9",
+      "input": "38632649864267468226689446464",
+      "target": "多方于鸟兽草木之名",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "cuishizouqunlong",
+      "target": "催诗走群龙",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "cuiszql",
+      "target": "催诗走群龙",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "cuishizoqunlong",
+      "target": "催诗走群龙",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "cuishizoquunlong",
+      "target": "催诗走群龙",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "2847449687865664",
+      "target": "催诗走群龙",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "nidengdai",
+      "target": "你等待",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "nidd",
+      "target": "你等待",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "omission",
+      "input": "nidegdai",
+      "target": "你等待",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "nidegndai",
+      "target": "你等待",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "t9",
+      "input": "643364324",
+      "target": "你等待",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "lansu",
+      "target": "烂俗",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "lans",
+      "target": "烂俗",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "omission",
+      "input": "lasu",
+      "target": "烂俗",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "lasnu",
+      "target": "烂俗",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "52678",
+      "target": "烂俗",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "jiangdiyueanliu",
+      "target": "江堤阅暗流",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "jiangdyal",
+      "target": "江堤阅暗流",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "jiangdiueanliu",
+      "target": "江堤阅暗流",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "jiangdiuyeanliu",
+      "target": "江堤阅暗流",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "t9",
+      "input": "542643498326548",
+      "target": "江堤阅暗流",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "jinzhixinjian",
+      "target": "禁止新建",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "jinzxj",
+      "target": "禁止新建",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "omission",
+      "input": "jinzhiinjian",
+      "target": "禁止新建",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "jinzhiixnjian",
+      "target": "禁止新建",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "t9",
+      "input": "5469449465426",
+      "target": "禁止新建",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "qumafuguilai",
+      "target": "驱马复归来",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "qumfgl",
+      "target": "驱马复归来",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "qumafuuilai",
+      "target": "驱马复归来",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "qumafuugilai",
+      "target": "驱马复归来",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "786238484524",
+      "target": "驱马复归来",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "cangyahuxiangbi",
+      "target": "苍崖忽相逼",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "cangyhxb",
+      "target": "苍崖忽相逼",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "cangyahxiangbi",
+      "target": "苍崖忽相逼",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "cangyahxuiangbi",
+      "target": "苍崖忽相逼",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "226492489426424",
+      "target": "苍崖忽相逼",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "qinglvshipin",
+      "target": "情侣视频",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "qinglsp",
+      "target": "情侣视频",
+      "before": 4,
+      "after": 5
+    },
+    {
+      "group": "omission",
+      "input": "qinglvhipin",
+      "target": "情侣视频",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "qinglvhsipin",
+      "target": "情侣视频",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "t9",
+      "input": "746458744746",
+      "target": "情侣视频",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "daikuanzixun",
+      "target": "贷款咨询",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "daikzx",
+      "target": "贷款咨询",
+      "before": 7,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "daikuazixun",
+      "target": "贷款咨询",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "daikuaznixun",
+      "target": "贷款咨询",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "324582694986",
+      "target": "贷款咨询",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "zhuzhoukongxu",
+      "target": "杼柚空虚",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "zhuzkx",
+      "target": "杼柚空虚",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "zhuzhokongxu",
+      "target": "杼柚空虚",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "zhuzhokuongxu",
+      "target": "杼柚空虚",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "9489468566498",
+      "target": "杼柚空虚",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "beichakou",
+      "target": "被查扣",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "beick",
+      "target": "被查扣",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "omission",
+      "input": "beicakou",
+      "target": "被查扣",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "beicahkou",
+      "target": "被查扣",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "t9",
+      "input": "234242568",
+      "target": "被查扣",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "jixuxianzhuochentuying",
+      "target": "即须先濯尘土缨",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "jixxzcty",
+      "target": "即须先濯尘土缨",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "jixuxianzhuchentuying",
+      "target": "即须先濯尘土缨",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "jixuxianzhucohentuying",
+      "target": "即须先濯尘土缨",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "5498942694862436889464",
+      "target": "即须先濯尘土缨",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "suqinxianyijue",
+      "target": "素琴弦已绝",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "suqxyj",
+      "target": "素琴弦已绝",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "suqinxinyijue",
+      "target": "素琴弦已绝",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "suqinxinayijue",
+      "target": "素琴弦已绝",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "t9",
+      "input": "78746942694583",
+      "target": "素琴弦已绝",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "litiyanzhi",
+      "target": "立体衍纸",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "lityz",
+      "target": "立体衍纸",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "litiynzhi",
+      "target": "立体衍纸",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "litiynazhi",
+      "target": "立体衍纸",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "5484926944",
+      "target": "立体衍纸",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "tonggongyinbojin",
+      "target": "铜汞银铂金",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "tonggybj",
+      "target": "铜汞银铂金",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "tonggonginbojin",
+      "target": "铜汞银铂金",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "tonggongiynbojin",
+      "target": "铜汞银铂金",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "8664466494626546",
+      "target": "铜汞银铂金",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "yongyidian",
+      "target": "用一点",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "yongyd",
+      "target": "用一点",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "omission",
+      "input": "yongydian",
+      "target": "用一点",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "transpose",
+      "input": "yongydiian",
+      "target": "用一点",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "t9",
+      "input": "9664943426",
+      "target": "用一点",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "gengjuepianxinjiang",
+      "target": "更觉片心降",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "gengjpxj",
+      "target": "更觉片心降",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "gengjuepinxinjiang",
+      "target": "更觉片心降",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "gengjuepinaxinjiang",
+      "target": "更觉片心降",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "4364583742694654264",
+      "target": "更觉片心降",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "liangcaiqishi",
+      "target": "量才器使",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "liangcqs",
+      "target": "量才器使",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "liangciqishi",
+      "target": "量才器使",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "liangciaqishi",
+      "target": "量才器使",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "t9",
+      "input": "5426422474744",
+      "target": "量才器使",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "full",
+      "input": "zuanding",
+      "target": "钻铤",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "zuand",
+      "target": "钻铤",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "omission",
+      "input": "zuaning",
+      "target": "钻铤",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "zuanidng",
+      "target": "钻铤",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "98263464",
+      "target": "钻铤",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "gantangzhe",
+      "target": "干躺着",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "gantz",
+      "target": "干躺着",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "omission",
+      "input": "gantagzhe",
+      "target": "干躺着",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "gantagnzhe",
+      "target": "干躺着",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "t9",
+      "input": "4268264943",
+      "target": "干躺着",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "xibeiren",
+      "target": "西北人",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "xibr",
+      "target": "西北人",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "omission",
+      "input": "xiberen",
+      "target": "西北人",
+      "before": 4,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "xiberien",
+      "target": "西北人",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "94234736",
+      "target": "西北人",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "manshu",
+      "target": "满树",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "mans",
+      "target": "满树",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "omission",
+      "input": "manhu",
+      "target": "满树",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "manhsu",
+      "target": "满树",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "626748",
+      "target": "满树",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "zhongyijiuguojun",
+      "target": "忠义救国军",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "zhongyjgj",
+      "target": "忠义救国军",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "omission",
+      "input": "zhongyijuguojun",
+      "target": "忠义救国军",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "transpose",
+      "input": "zhongyijuiguojun",
+      "target": "忠义救国军",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "t9",
+      "input": "9466494548486586",
+      "target": "忠义救国军",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "quantijinyan",
+      "target": "全体禁言",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "quantjy",
+      "target": "全体禁言",
+      "before": 0,
+      "after": 5
+    },
+    {
+      "group": "omission",
+      "input": "quantiinyan",
+      "target": "全体禁言",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "quantiijnyan",
+      "target": "全体禁言",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "782684546926",
+      "target": "全体禁言",
+      "before": 6,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "jianleduanfahou",
+      "target": "剪了短发后",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "jianldfh",
+      "target": "剪了短发后",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "jianledanfahou",
+      "target": "剪了短发后",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "jianledaunfahou",
+      "target": "剪了短发后",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "t9",
+      "input": "542653382632468",
+      "target": "剪了短发后",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "zhizhexuepai",
+      "target": "智者学派",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "zhizxp",
+      "target": "智者学派",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "zhizheuepai",
+      "target": "智者学派",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "zhizheuxepai",
+      "target": "智者学派",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "t9",
+      "input": "944943983724",
+      "target": "智者学派",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "riqianjuban",
+      "target": "日前举办",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "riqjb",
+      "target": "日前举办",
+      "before": 5,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "riqiajuban",
+      "target": "日前举办",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "riqiajnuban",
+      "target": "日前举办",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "t9",
+      "input": "74742658226",
+      "target": "日前举办",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "full",
+      "input": "yaoshuangpuxuan",
+      "target": "要双普选",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "yaospx",
+      "target": "要双普选",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "yaoshuagpuxuan",
+      "target": "要双普选",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "yaoshuagnpuxuan",
+      "target": "要双普选",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "t9",
+      "input": "926748264789826",
+      "target": "要双普选",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "baichengtaonan",
+      "target": "白城洮南",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "baictn",
+      "target": "白城洮南",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "omission",
+      "input": "baichentaonan",
+      "target": "白城洮南",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "baichentgaonan",
+      "target": "白城洮南",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "t9",
+      "input": "22424364826626",
+      "target": "白城洮南",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "jingguaiwangxing",
+      "target": "精怪亡形",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "jinggwx",
+      "target": "精怪亡形",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "jingguaiangxing",
+      "target": "精怪亡形",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "jingguaiawngxing",
+      "target": "精怪亡形",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "5464482492649464",
+      "target": "精怪亡形",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "shiqurufushui",
+      "target": "逝去如覆水",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "shiqrfs",
+      "target": "逝去如覆水",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "shiqurfushui",
+      "target": "逝去如覆水",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "shiqurfuushui",
+      "target": "逝去如覆水",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "7447878387484",
+      "target": "逝去如覆水",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "qumaduopian",
+      "target": "曲马多片",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "qumdp",
+      "target": "曲马多片",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "omission",
+      "input": "qumadopian",
+      "target": "曲马多片",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "qumadoupian",
+      "target": "曲马多片",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "t9",
+      "input": "78623867426",
+      "target": "曲马多片",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "duandianqi",
+      "target": "断电器",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "duandq",
+      "target": "断电器",
+      "before": 0,
+      "after": 5
+    },
+    {
+      "group": "omission",
+      "input": "duandanqi",
+      "target": "断电器",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "duandainqi",
+      "target": "断电器",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "3826342674",
+      "target": "断电器",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "yundonghouguohaoyangliang",
+      "target": "运动后过耗氧量",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "yundhghyl",
+      "target": "运动后过耗氧量",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "yundonghouguhaoyangliang",
+      "target": "运动后过耗氧量",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "yundonghouguhoaoyangliang",
+      "target": "运动后过耗氧量",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "t9",
+      "input": "9863664468486426926454264",
+      "target": "运动后过耗氧量",
+      "before": 0,
+      "after": 3
+    }
+  ],
+  "avd": "Zhimo_API35",
+  "installedSha256": {
+    "dev.zhimo.ime": "94db0d93f1312dd09c4e45fdc47a8709c3de5423a775747cb8d0ba8d1e908823",
+    "dev.zhimo.ime.test": "1eefcd68e33129491b14262579c22b0941ab887104e23b590cad8b51c5aaef64"
+  },
+  "seed": 20261202,
+  "sampledReadings": 48,
+  "sourceReadings": 2136698,
+  "fixtureSha256": "5d3882363455fb27938384d3b43337be2e98102368d14e8831392703b920633e",
+  "groups": {
+    "control": {
+      "cases": 7,
+      "beforeTop5": 7,
+      "afterTop5": 7,
+      "gainedTop5": 0,
+      "lostTop5": 0
+    },
+    "full": {
+      "cases": 48,
+      "beforeTop5": 29,
+      "afterTop5": 47,
+      "gainedTop5": 18,
+      "lostTop5": 0
+    },
+    "mixed": {
+      "cases": 48,
+      "beforeTop5": 7,
+      "afterTop5": 34,
+      "gainedTop5": 27,
+      "lostTop5": 0
+    },
+    "omission": {
+      "cases": 48,
+      "beforeTop5": 16,
+      "afterTop5": 32,
+      "gainedTop5": 16,
+      "lostTop5": 0
+    },
+    "transpose": {
+      "cases": 48,
+      "beforeTop5": 15,
+      "afterTop5": 21,
+      "gainedTop5": 6,
+      "lostTop5": 0
+    },
+    "t9": {
+      "cases": 48,
+      "beforeTop5": 18,
+      "afterTop5": 47,
+      "gainedTop5": 29,
+      "lostTop5": 0
+    }
+  },
+  "measurement": "Uniform seeded random IDs, excluding terms already in the bundled native token and small community vocabularies. Before uses native and small vocabularies; after adds the disk index. T9 locks the first syllable. Rank zero denotes missing; latency measures both supplemental dictionaries and excludes JNI decoding and UI."
+}

@@ -17,9 +17,10 @@ public final class CommunityLexicon {
     private static final class Word {
         final String text;
         final PinyinReading reading;
-        final int order;
-        Word(String text, PinyinReading reading, int order) {
-            this.text = text; this.reading = reading; this.order = order;
+        final long order;
+        Word(String text, PinyinReading reading, int weight, int id) {
+            this.text = text; this.reading = reading;
+            this.order = ((long) (Integer.MAX_VALUE - weight) << 32) | (id & 0xffffffffL);
         }
         String key(boolean digits) { return digits ? reading.digits : reading.flat; }
     }
@@ -87,7 +88,7 @@ public final class CommunityLexicon {
             weight = weight * 10 + c - '0';
         }
         if (weight < 1 || weight > previous || !seen.add(text + '\t' + spelling)) throw new IOException("词频顺序或重复词条有误");
-        words.add(new Word(text, new PinyinReading(spelling), words.size()));
+        words.add(new Word(text, new PinyinReading(spelling), weight, words.size()));
         return weight;
     }
 
@@ -97,13 +98,30 @@ public final class CommunityLexicon {
         return rank(base, code, digits, locked, correct, Collections.emptySet());
     }
     public List<Candidate> rank(List<Candidate> base, String code, boolean digits, String locked, boolean correct, Set<String> rejected) {
-        if (size() == 0 || code.length() < 2 || code.length() > 55 || code.startsWith("'") || code.endsWith("'") || code.contains("''")) return base;
+        return rank(base, code, digits, locked, correct, rejected, null);
+    }
+    public interface Extension {
+        void contribute(Hits hits, String code, String flat, boolean digits, String locked, boolean repair);
+    }
+    public List<Candidate> rank(List<Candidate> base, String code, boolean digits, String locked, boolean correct, Set<String> rejected, Extension extension) {
+        if ((size() == 0 && extension == null) || code.length() < 2 || code.length() > 111 || code.startsWith("'") || code.endsWith("'") || code.contains("''")) return base;
         String flat = MemoryCodes.flat(code);
         for (int i = 0; i < flat.length(); i++) {
             char c = flat.charAt(i);
             if (digits ? c < '2' || c > '9' : c < 'a' || c > 'z') return base;
         }
         Hits hits = new Hits(base, code.length(), rejected);
+        boolean repair = correct && !digits && code.equals(flat) && flat.length() >= 5;
+        if (repair) {
+            int nativeRepairs = 0;
+            for (Candidate item : base) if (!item.correction.isEmpty()) nativeRepairs++;
+            repair = nativeRepairs < 2;
+        }
+        if (size() > 0 && code.length() <= 55) collect(hits, code, flat, digits, locked, repair);
+        if (extension != null) extension.contribute(hits, code, flat, digits, locked, repair);
+        return hits.merge(code.length());
+    }
+    private void collect(Hits hits, String code, String flat, boolean digits, String locked, boolean repair) {
         Word[] sorted = digits ? numeric : alphabetical;
         int lo = 0, hi = sorted.length;
         while (lo < hi) {
@@ -135,10 +153,7 @@ public final class CommunityLexicon {
                 }
             }
         }
-        if (correct && !digits && code.equals(flat) && flat.length() >= 5 && hits.count < 2) {
-            int repairs = 0;
-            for (Candidate item : base) if (!item.correction.isEmpty()) repairs++;
-            if (repairs < 2) {
+        if (repair && hits.count < 2) {
                 int n = flat.length();
                 // With one insertion, deletion, substitution or adjacent swap, either the first
                 // or the last two letters still agree for inputs of at least five letters.
@@ -146,11 +161,9 @@ public final class CommunityLexicon {
                     findRepair(hits, flat, bucket(HEAD, len, flat.charAt(0), flat.charAt(1)));
                     findRepair(hits, flat, bucket(TAIL, len, flat.charAt(n - 2), flat.charAt(n - 1)));
                 }
-            }
         }
-        return hits.merge(code.length());
     }
-    private static boolean atSyllableBoundaries(String spelling, String input) {
+    public static boolean atSyllableBoundaries(String spelling, String input) {
         int j = 0;
         for (int i = 0; i < input.length(); i++) {
             if (input.charAt(i) == '\'') {
@@ -179,7 +192,8 @@ public final class CommunityLexicon {
             }
         }
     }
-    private static final class Hits {
+    public static final class Hits {
+        public static final int EXACT = 0, ABBREVIATED = 1, REPAIR = 2;
         final List<Candidate> base;
         final Set<String> rejected;
         final int length;
@@ -188,6 +202,10 @@ public final class CommunityLexicon {
         int count;
         Hits(List<Candidate> base, int length, Set<String> rejected) {
             this.base = base; this.length = length; this.rejected = rejected;
+        }
+        public boolean canMatch(int kind) { return count < 2 || kind <= kinds[count - 1]; }
+        public void offer(String text, PinyinReading reading, int weight, int id, int kind) {
+            offer(new Word(text, reading, weight, id), kind);
         }
         boolean canImprove(Word word, int kind) {
             int last = count - 1;

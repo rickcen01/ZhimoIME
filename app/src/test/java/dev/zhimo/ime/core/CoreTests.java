@@ -223,6 +223,22 @@ public final class CoreTests {
     private static void communityLexicon() throws Exception {
         String data = "谷子经济\tgu'zi'jing'ji\t500\n谷子\tgu'zi\t400\n以前\tyi'qian\t300\n古字\tgu'zi\t200\n";
         CommunityLexicon words = CommunityLexicon.read(tsv(data), "test-version");
+        check(LexiconKeys.initials("chengxsf").contains("cxsf") && LexiconKeys.initials("gu'zijj").contains("gzjj"),
+                "disk keys cover mixed input with optional boundaries");
+        check(LexiconKeys.initials("zhangshangshenghuozhinan").size() <= 16, "long ambiguous input has bounded initials probes");
+        for (String fast : List.of("yiqiam", "yiqain", "yiiqian", "yiqan"))
+            check(LexiconKeys.repairs(fast).contains("yiqian"), "disk index probes valid repair for " + fast);
+        check(LexiconKeys.repairs("qi").isEmpty() && LexiconKeys.repairs("zuozhongxingzhongxingzhaoz").isEmpty(),
+                "very short and long strings skip speculative database repairs");
+        CommunityLexicon.Extension extra = (hits, code, flat, digits, lock, repair) -> {
+            hits.offer("孤字", new PinyinReading("gu'zi"), 450, 240001, CommunityLexicon.Hits.EXACT);
+            hits.offer("古字", new PinyinReading("gu'zi"), 200, 240002, CommunityLexicon.Hits.EXACT);
+        };
+        List<Candidate> shared = words.rank(List.of(), "guzi", false, "", true, Set.of(), extra);
+        check(shared.size() == 2 && shared.get(0).text.equals("孤字") && shared.get(1).text.equals("谷子"),
+                "bundled and disk dictionaries share two slots, ranked by match quality and word frequency");
+        check(CommunityLexicon.EMPTY.rank(List.of(), "guzi", false, "", false, Set.of(), extra).size() == 2,
+                "disk lookup also works without the bundled supplement");
         check(words.size() == 4 && words.version.equals("test-version"), "community pack publishes one complete indexed version");
         List<Candidate> nativeHead = List.of(new Candidate("故", "gu", 2), new Candidate("顾", "gu", 2));
         for (String code : List.of("guzijingji", "gu'zi'jing'ji", "gu'zijing'ji", "gzjj", "guzijj", "gu'z'jing'j")) {

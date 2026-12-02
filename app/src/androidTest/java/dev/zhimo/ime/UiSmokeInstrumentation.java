@@ -29,8 +29,9 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
             getUiAutomation().setServiceInfo(info);
             editor = startActivitySync(new Intent().setClassName("dev.zhimo.ime.test", "dev.zhimo.ime.TestEditorActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            if (mode.equals("community-input")) {
-                communityInput();
+            if (mode.equals("community-input") || mode.equals("large-input")) {
+                String[] fixture = mode.equals("large-input") ? publicCode.split(",", 2) : new String[]{"chengxsf", "成像算法"};
+                communityInput(fixture[0], fixture[1]);
                 report.putString("stream", "PASS " + String.join(" / ", passed));
                 finish(-1, report); return;
             }
@@ -349,8 +350,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         if (!current.isCheckable() || current.isChecked() != checkedAfter || !bounds(after).contains(pos.centerX(), pos.centerY()))
             throw new AssertionError("Switch moved or did not toggle: " + after);
     }
-    private void communityInput() {
-        final String code = "chengxsf", word = "成像算法";
+    private void communityInput(String code, String word) {
         reset(101);
         boolean initiallyPrivate = find("关闭隐身") != null;
         try {
@@ -358,7 +358,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             type(code); waitText(101, code); openReadyCandidates();
             check(find(word + "，候选") == null && find(word + "，个人记忆") == null
                             && find(word + "，纠错候选") == null,
-                    "incognito hides the community mixed-Pinyin candidate chengxsf");
+                    "incognito hides the supplemental candidate " + code);
             reset(101); toggleAt("关闭隐身", "开启隐身", false);
             for (char key : code.toCharArray()) {
                 android.graphics.Rect pos = bounds(String.valueOf(key));
@@ -367,7 +367,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             waitText(101, code); openReadyCandidates();
             String match = find(word + "，个人记忆") == null ? word + "，候选" : word + "，个人记忆";
             click(match); waitText(101, word);
-            check(true, "keyboard taps chengxsf and commits 成像算法 to the normal editor");
+            check(true, "keyboard taps " + code + " and commits " + word + " to the normal editor");
         } finally {
             reset(101);
             if (initiallyPrivate && find("开启隐身") != null) toggleAt("开启隐身", "关闭隐身", true);

@@ -1,0 +1,30 @@
+{
+  "avd": "Zhimo_API26",
+  "apkSha256": "c53aa9a700191cf7747fdc22f8feeff7ab047a8ec37b84a7bfb6e959ae24a164",
+  "checks": [
+    {
+      "verifiedPartsRetained": 1,
+      "version": 1796024275,
+      "status": "已暂停，可继续下载",
+      "phase": "extended-pause"
+    },
+    {
+      "reusedParts": 1,
+      "compressedBytes": 137321798,
+      "databaseBytes": 312111104,
+      "status": "扩展词库已就绪",
+      "phase": "extended-resume"
+    },
+    {
+      "databaseSha256": "236987eff0e476edf2d997425bf5099b124f8919f84b29c14a5685d4eaa18e3e",
+      "entries": 2136698,
+      "restoredWord": "白颈长尾雉",
+      "phase": "extended-restore"
+    },
+    {
+      "databaseRemoved": true,
+      "bundledWord": "大语言模型",
+      "phase": "extended-remove"
+    }
+  ]
+}

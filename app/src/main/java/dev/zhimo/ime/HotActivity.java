@@ -15,6 +15,7 @@ public final class HotActivity extends Activity {
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private TextView status, message, communityStatus;
     private Button communityUpdate;
+    private LargeWordsPanel large;
     private Prefs prefs;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state); prefs = new Prefs(this);
@@ -36,7 +37,7 @@ public final class HotActivity extends Activity {
                 showCommunity(note);
             });
         });
-        Switch weekly = new Switch(this); weekly.setText("每周自动检查社区词库更新");
+        Switch weekly = new Switch(this); weekly.setText("每周检查社区词库和已启用的扩展库");
         weekly.setChecked(CommunityJob.enabled(this)); body.addView(weekly);
         weekly.setOnCheckedChangeListener((v, on) -> {
             if (!CommunityJob.schedule(this, on)) {
@@ -44,6 +45,7 @@ public final class HotActivity extends Activity {
             }
         });
         body.addView(Ui.text(this, "内置万象社区词库。更新只从知墨的 GitHub 或 GitLab 下载公开词表，拼音和选词记录留在手机上。", 13, Ui.MUTED, false));
+        large = new LargeWordsPanel(this, body, io);
         Ui.gap(body, 20); body.addView(Ui.text(this, "抖音热榜与自选热词", 20, Ui.INK, true));
         Ui.gap(body, 12); status = Ui.text(this, "", 15, Ui.INK, false); body.addView(status);
         Ui.gap(body, 12); Switch enabled = new Switch(this); enabled.setText("显示热词候选"); enabled.setChecked(prefs.hotwords());
@@ -67,7 +69,8 @@ public final class HotActivity extends Activity {
                 }).show());
         Ui.gap(body, 12); message = Ui.text(this, "", 14, Ui.GREEN, false); body.addView(message);
     }
-    @Override public void onResume() { super.onResume(); io.execute(() -> { show(null); showCommunity(null); }); }
+    @Override public void onResume() { super.onResume(); large.resume(); io.execute(() -> { show(null); showCommunity(null); }); }
+    @Override public void onPause() { large.pause(); super.onPause(); }
     private void showCommunity(String note) {
         CommunityWords.Metadata meta = CommunityWords.get(this).metadata();
         String summary = meta == null ? "本机词库暂不可用" : "万象  ·  " + meta.entries + " 条  ·  " + meta.date;

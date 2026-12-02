@@ -23,14 +23,36 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (mode.startsWith("extended-")) {
+                report.putString("stream", LargeDownloadChecks.run(this, mode)); finish(-1, report); return;
+            }
             if (mode.equals("community-storage")) {
                 report.putString("stream", CommunityStorageCheck.run(context)); finish(-1, report); return;
             }
             if (mode.equals("community-live")) {
                 report.putString("stream", CommunityStorageCheck.live(context)); finish(-1, report); return;
             }
-            if (mode.equals("community-ranking")) {
-                report.putString("stream", CommunityRankingChecks.run(context, communityCases));
+            if (mode.equals("large-fixture")) {
+                LargePack pack = LargeWords.get(context).bundledManifest();
+                File from = new File(context.getExternalFilesDir(null), "qa-extended.sqlite");
+                File dir = new File(context.getNoBackupFilesDir(), "extended-lexicon");
+                if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("fixture directory unavailable");
+                File dest = new File(dir, pack.expandedDigest + ".sqlite");
+                if (from.length() != pack.expandedBytes) throw new IOException("fixture size mismatch");
+                java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+                try (InputStream in = new java.security.DigestInputStream(new FileInputStream(from), digest)) {
+                    Files.copy(in, dest.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+                byte[] hash = digest.digest();
+                StringBuilder hex = new StringBuilder();
+                for (byte b : hash) hex.append(String.format(java.util.Locale.ROOT, "%02x", b));
+                if (!pack.expandedDigest.contentEquals(hex)) throw new IOException("fixture digest mismatch");
+                Files.write(new File(dir, "installed.json").toPath(), pack.json);
+                report.putString("stream", "PASS test fixture installed with bundled SHA-256 " + pack.expandedDigest);
+                finish(-1, report); return;
+            }
+            if (mode.equals("community-ranking") || mode.equals("large-ranking")) {
+                report.putString("stream", CommunityRankingChecks.run(context, communityCases, mode.equals("large-ranking")));
                 finish(-1, report); return;
             }
             if (mode.equals("delete-audio-zero") || mode.equals("delete-audio-restore")) {

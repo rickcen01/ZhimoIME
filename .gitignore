@@ -9,6 +9,7 @@ zhimo-signing.json
 ZhimoIME-Harness-Signing-*.zip
 ZhimoIME-*-signed.zip
 dist/
+/updates/extended-lexicon/
 *.log
 __pycache__/
 .idea/

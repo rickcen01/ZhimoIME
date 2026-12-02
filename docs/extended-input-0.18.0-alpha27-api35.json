@@ -1,0 +1,10 @@
+{
+  "avd": "Zhimo_API35",
+  "apkSha256": "94db0d93f1312dd09c4e45fdc47a8709c3de5423a775747cb8d0ba8d1e908823",
+  "code": "jiangfyhdcm",
+  "text": "江枫渔火对愁眠",
+  "checks": [
+    "incognito hides the supplemental candidate jiangfyhdcm",
+    "keyboard taps jiangfyhdcm and commits 江枫渔火对愁眠 to the normal editor"
+  ]
+}

@@ -1,0 +1,50 @@
+name: Refresh extended lexicon
+
+on:
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: community-lexicon-main
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.repository == 'rickcen01/ZhimoIME' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/
+            /updates/extended-lexicon.json
+            /app/src/main/java/dev/zhimo/ime/core/Syllables.java
+      - name: Generate changed data
+        run: |
+          python3 tools/test_extended_publish.py
+          python3 tools/make_extended_lexicon.py --update
+      - name: Publish and verify parts before advancing the manifest
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LEXICON_GITLAB_TOKEN: ${{ secrets.LEXICON_GITLAB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$(git status --porcelain -- updates/extended-lexicon.json)" ]]; then exit 0; fi
+          target=github
+          if [[ -n "$LEXICON_GITLAB_TOKEN" ]]; then target=both; fi
+          python3 tools/publish_extended_lexicon.py --publish --target "$target"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- updates/extended-lexicon.json
+          git commit -m 'Update extended Pinyin lexicon manifest'
+          if [[ "$target" == both ]]; then python3 tools/publish_extended_lexicon.py --mirror-main; fi
+          git push origin HEAD:refs/heads/main

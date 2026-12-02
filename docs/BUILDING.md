@@ -1,6 +1,6 @@
 # 从源码构建知墨安卓版
 
-以下是生成 `0.17.0-alpha26` 发布包所用的 Windows 构建路径。仓库包含词典、GRU 权重、热词读音表、Tesseract4Android 本地 AAR 和简体中文、英文 OCR 模型。准备好开发工具后，编译时可以断网。[构建脚本](../tools/build.py) · [固定依赖](../third_party/README.md) · [OCR 依赖和摘要](../third_party/ocr/README.md)
+以下是生成 `0.18.0-alpha27` 发布包所用的 Windows 构建路径。仓库包含词典、GRU 权重、热词读音表、可选大词库的版本清单、Tesseract4Android 本地 AAR 和简体中文、英文 OCR 模型。准备好开发工具后，编译时可以断网。[构建脚本](../tools/build.py) · [固定依赖](../third_party/README.md) · [OCR 依赖和摘要](../third_party/ocr/README.md)
 
 ## 取得对应版本
 
@@ -9,7 +9,7 @@
 ```powershell
 git clone https://gitlab.com/rickcen01/ZhimoIME.git
 cd ZhimoIME
-git switch --detach v0.17.0-alpha26
+git switch --detach v0.18.0-alpha27
 ```
 
 ## 准备工具
@@ -46,7 +46,7 @@ python tools/audit_apk.py
 
 | 产物 | 如何确认 |
 |---|---|
-| `dist/ZhimoIME-0.17.0-alpha26.apk` | 输入法主包，包含 ARM64、x86_64 的输入引擎及 OCR 原生库，内置词典、输入模型与两个 OCR 语言模型。审计核对主包声明的十一项权限及旧版存储权限的最高适用版本。 |
+| `dist/ZhimoIME-0.18.0-alpha27.apk` | 输入法主包，包含 ARM64、x86_64 的输入引擎及 OCR 原生库，内置词典、输入模型与两个 OCR 语言模型。审计核对主包声明的十一项权限及旧版存储权限的最高适用版本。 |
 | `dist/*.apk.sha256`、`docs/apk-audit.json` | 记录这次构建的摘要与权限。`tools/test_core.py` 另会写入该版本的核心测试记录。 |
 
 本版从源码重新编译 ARM64 和 x86_64 输入引擎，从仓库内的固定 AAR 加入 OCR 库，并核对两份 OCR 语言模型的 SHA-256。[本版验证记录](VERIFICATION.md)
@@ -80,3 +80,5 @@ python tools/test_symbol_viewports.py
 ```
 
 连删音有两项专项测试。Android 8 用一次真实的按住手势对照实际删除数、系统音效请求和本地音轨启动。Android 15 使用模拟器的音频输出接口采集 48 kHz 单声道 PCM，计算声音脉冲并与 APK 里的连删短音逐次匹配。波形测试需要启用模拟器音频输出和本机 gRPC，参数以及 Python 依赖见脚本开头。[Android 8 手势与静音测试](../tools/test_delete_feedback.py) · [Android 15 波形对照](../tools/test_delete_render.py)
+
+构建 APK 无需下载两百万词条的数据库。复现已发布的扩展库数据时运行 `python tools/make_extended_lexicon.py --materialize`，核验并生成固定版本的 8 MiB 分片。Python、SQLite、zlib 的字节复现要求及发布流程见词包说明。[万象词包与构建说明](../third_party/wanxiang/README.md)

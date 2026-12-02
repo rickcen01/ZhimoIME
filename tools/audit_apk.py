@@ -54,6 +54,10 @@ with zipfile.ZipFile(APK) as bundle:
         assert packaged_tone == (ROOT / 'app/src/main/res/raw/delete_tick.wav').read_bytes()
     dex = bundle.read('classes.dex')
     community = json.loads(bundle.read('assets/community-lexicon.json'))
+    extended = json.loads(bundle.read('assets/extended-lexicon.json'))
+    assert extended == json.loads((ROOT / 'updates/extended-lexicon.json').read_bytes())
+    assert 0 < extended['uniqueWords'] <= extended['entries'] and len(extended['parts']) > 0
+    assert not any(name.startswith('assets/extended-lexicon/') or name.endswith('.sqlite') for name in bundle.namelist())
     assert community == json.loads((ROOT / 'updates/community-lexicon.json').read_bytes())
     community_bytes = bundle.read('assets/community-lexicon.tsv.gz')
     assert len(community_bytes) == community['bytes'] and hashlib.sha256(community_bytes).hexdigest() == community['sha256']
@@ -117,6 +121,7 @@ for setting in ['autoClip', 'clearSystemClip', 'sensitiveClips']:
 callers = {p.name for p in network.rglob('*.java') if '.openConnection(' in p.read_text('utf8')}
 assert callers == {'PublicFeed.java', 'SoftwareRelease.java', 'CommunityFeed.java'}, callers
 report['communityLexicon'] = {k: community[k] for k in ['entries', 'sourceCommit', 'sourceDate', 'bytes', 'sha256']}
+report['optionalExtendedLexicon'] = {k: extended[k] for k in ['entries','uniqueWords','sourceDate','bytes','expandedBytes','sha256']}
 for src in (network/'dev/zhimo/hotwords').glob('*.java'):
     assert all(x not in src.read_text('utf8') for x in ['MemoryVault','PrivateClipboard','InputConnection','ClipboardManager','getTextBeforeCursor','getPrimaryClip','StickerLibrary','ClipCipher','MediaProvider','getOutputStream()','setDoOutput(true)']), src
 jdk = Path(os.environ.get('JAVA_HOME', r'C:\Users\11\AppData\Local\SGMBuild\jdk\jdk-17.0.21.1+2'))

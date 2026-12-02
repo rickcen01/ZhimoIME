@@ -1,7 +1,7 @@
 {
-  "apk": "ZhimoIME-0.17.0-alpha26.apk",
-  "sha256": "f6144abcb60e9f7a92ea2ddea8cac343f490e98cc9efa1ae271ad2d247398860",
-  "bytes": 57185536,
+  "apk": "ZhimoIME-0.18.0-alpha27.apk",
+  "sha256": "c53aa9a700191cf7747fdc22f8feeff7ab047a8ec37b84a7bfb6e959ae24a164",
+  "bytes": 57206090,
   "requestedPermissions": [
     "android.permission.ACCESS_NETWORK_STATE",
     "android.permission.FOREGROUND_SERVICE",
@@ -59,6 +59,14 @@
     "sourceDate": "2026-11-30T07:37:55Z",
     "bytes": 275927,
     "sha256": "e413e8bd631fd9ceaffc0ad35ce8b798ac92ac33de90409686e4d979e7f7e93d"
+  },
+  "optionalExtendedLexicon": {
+    "entries": 2136698,
+    "uniqueWords": 2132740,
+    "sourceDate": "2026-11-30T07:37:55Z",
+    "bytes": 137321798,
+    "expandedBytes": 312111104,
+    "sha256": "982a9b07ba2fc2029af2046372c3eaa197b87ffa8d379d32703ce72693536ea7"
   },
   "signerSha256": "7255659277844f8204003c4c479f2d4c1131c969f97191eff61d61445c43dc31"
 }

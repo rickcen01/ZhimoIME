@@ -75,6 +75,12 @@ Android 宿主为独立实现，没有整体复制上游前端，因此不存在
 
 社区词库的手动与可选每周更新使用固定的项目仓库文件地址，先取清单，有新版本才取压缩词包。客户端检查长度、SHA-256、词条数与格式，用 AtomicFile 同时替换来源信息和文件。APK 自带词表比下载缓存更新时优先使用随包版本。[客户端存储](../app/src/main/java/dev/zhimo/ime/CommunityWords.java) · [公开更新清单](../updates/community-lexicon.json)
 
+## 可选大词库
+
+`LargeWords` 从公开清单定位带版本号的 8 MiB 分片，先校验每片 SHA-256，再流式解压并验证压缩流和 SQLite 文件的大小及摘要。客户端核对表结构、索引和完整性后，用原子清单切换到新文件。已校验的分片可在进程重启后继续使用，成功安装后清除。原有词库的 APK 更新与独立数据更新各自有版本号。[下载与存储](../app/src/main/java/dev/zhimo/ime/LargeWords.java)
+
+三个磁盘索引分别按全拼、首字母串和九宫格数字检索。混拼先推导有限个可能的首字母串，再核对音节前缀。误键修复使用数量有上限的合法按键变体。查询在候选线程执行，可跳过已过期的输入，隐身和敏感编辑器不查扩展索引。扩展库与精选词库共享两个补位名额。[磁盘查询](../app/src/main/java/dev/zhimo/ime/LargeLexicon.java)
+
 ## 隐私边界
 
 主 APK 声明十一项权限。网络和网络状态用于下载公开热词、社区词库及版本信息，开机广播用于恢复已启用的定时任务，安装来源权限用于发起系统安装确认。屏幕收录另外声明 `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_MEDIA_PROJECTION` 和 `POST_NOTIFICATIONS`。使用屏幕收录时向 Android 请求屏幕共享，短时前台服务仅在本次授权范围内取样。Android 13 及以上用户可选择是否允许完成提醒，收录后也可从磁贴返回裁剪页。缓存动图收录在用户启用时请求图片读取权限。Android 12L 及更早版本使用 READ_EXTERNAL_STORAGE，Android 13 起使用 READ_MEDIA_IMAGES，Android 14 起支持系统授予的所选照片范围。Android 11 及以上的手动共享存储动图搜索可使用 MANAGE_EXTERNAL_STORAGE 特殊访问权限。用户在查找页主动发起搜索，在系统设置中授予或撤销；指定目录比较继续使用系统目录选择器。知墨在本机识别动图、显示路径并去重。[主包权限审计](apk-audit.json) · [屏幕收录的数据流](SCREEN_COLLECTION.md)
