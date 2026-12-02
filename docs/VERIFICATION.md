@@ -29,4 +29,6 @@
 
 单包提供 ARM64 和 x86_64。[主机测试记录](core-tests-0.16.1-alpha24.txt) · [APK 审计](apk-audit.json) · [更新清单](../updates/android-single.json)
 
+在 Android 8 上选 GitHub、Android 15 上选 GitLab，分别从公开发布的 alpha23 一键升级。两条路径都验证了取消后重试、一次系统安装确认、升级后显示最新版本，以及已安装 APK 的 SHA-256。[GitHub 更新实测](software-update-0.16.1-alpha24-emulator-5592-github.json) · [GitLab 更新实测](software-update-0.16.1-alpha24-emulator-5590-gitlab.json)
+
 上一版的所有文件访问授权、动图字节比对与隐身记忆专项仍可查阅。[alpha23 验证记录](https://github.com/rickcen01/ZhimoIME/blob/6d385887e45e0940f54815480ace8aac98c690a2/docs/VERIFICATION.md)
