@@ -15,6 +15,7 @@
 namespace sime {
 
 class GruReranker;
+class SyllablePrefixIndex;
 
 struct DecodeResult {
     std::string text;        // UTF-8 display text (▁ prefix stripped)
@@ -37,6 +38,7 @@ public:
     // Android's serial keyboard decoder shares the mapped vocabulary and n-grams.
     const Dict& KeyboardDictionary() const { return dict_; }
     const Scorer& KeyboardScorer() const { return scorer_; }
+    const SyllablePrefixIndex* KeyboardPrefixes() const { return syllable_prefixes_.get(); }
 
     // Cache trim hooks for the long-running daemon use case (Android
     // service / Linux fcitx5). Called periodically inside decode entry
@@ -204,6 +206,7 @@ private:
     bool user_sentence_enabled_ = false;
     bool ready_ = false;
     std::unique_ptr<GruReranker> gru_;
+    std::unique_ptr<SyllablePrefixIndex> syllable_prefixes_;
 };
 
 } // namespace sime

@@ -1,0 +1,25 @@
+# Fixed separately before reranking the new APK. Omission plus typo may hit the same word.
+double-error	diubqi	对不起
+double-error	xihna	喜欢
+double-error	huagnua	黄瓜
+double-error	dote	地铁
+double-error	jixgn	机型
+double-error	guagnzhu	广州
+double-error	jiankngg	健康
+double-error	yutaii	云台
+double-error	guiham	归还
+double-error	dnawu	端午
+compressed	dit	地铁
+compressed	shpin	视频
+compressed	fangj	房间
+compressed	fazha	发展
+compressed	huji	环境
+compressed	quni	去年
+compressed	goda	工单
+compressed	chuazu	创作
+compressed	tongz	通知
+compressed	dol	动力
+clean	ditie	地铁
+clean	shipin	视频
+clean	huanjing	环境
+clean	tongzhi	通知

@@ -7,7 +7,8 @@ public final class MemoryCodes {
         String pinyin = candidate.pinyin;
         if (!pinyin.matches("[a-z]+('[a-z]+)*")) return input;
         String original = flat(input), normalized = flat(pinyin);
-        if (original.equals(normalized) || Personalizer.t9(normalized).equals(original) || candidate.hotword || !candidate.correction.isEmpty()) return pinyin;
+        if (original.equals(normalized) || Personalizer.t9(normalized).equals(original) || candidate.hotword ||
+                !candidate.correction.isEmpty() || new PinyinReading(pinyin).matchesPrefixes(input)) return pinyin;
         return input;
     }
 }

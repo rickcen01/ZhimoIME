@@ -1,0 +1,9 @@
+{
+  "version": "0.14.0-alpha19",
+  "avd": "Zhimo_API35",
+  "apkSha256": "a751c294556f31e0b69a7de68e8ca359c7293fcd454af8c7ca9b8f941b2d0a5c",
+  "checks": [
+    "PASS real QWERTY taps beji, choose 背景, recall at first rank via beij and bj, raw Enter. Last tap to accessible candidate: 290 ms",
+    "PASS canonical bei'jing and original beji alias persisted for the synthetic editor"
+  ]
+}

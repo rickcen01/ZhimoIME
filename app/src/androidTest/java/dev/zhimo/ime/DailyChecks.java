@@ -26,11 +26,13 @@ final class DailyChecks {
             check(locked.text.equals("你好") && locked.consumed == 5, "fully locked T9 converts all digits");
             check(engine.candidates("64426", true, "shi'", new int[0], true).isEmpty(), "mismatched T9 lock rejected");
             List<Candidate> corrected = engine.candidates("nihoa", false);
+            check(engine.candidates("wiexin", false).get(0).text.equals("微信"), "one swap outranks unparsed Latin fragments in a Chinese sentence");
             check(corrected.stream().anyMatch(c -> c.text.equals("你好") && c.consumed == 5 && !c.correction.isEmpty()), "transposed letters recall full correction");
             check(engine.candidates("shurufaa", false).stream().anyMatch(c -> c.text.equals("输入法") && c.consumed == 8 && !c.correction.isEmpty()), "duplicate letter correction consumes original length");
             check(engine.candidates("nihoa", false, "", new int[0], false).stream().noneMatch(c -> !c.correction.isEmpty()), "correction toggle disables repair");
             for (String[] pair : new String[][]{{"nihap","你好"},{"shurfa","输入法"},{"nihxao","你好"},
-                    {"meiganxi","没关系"},{"woxiagnqubeijign","我想去北京"}})
+                    {"meiganxi","没关系"},{"woxiagnqubeijign","我想去北京"},
+                    {"chognqng","重庆"},{"qinhuadxue","清华大学"},{"qinghdaxeu","清华大学"}})
                 check(engine.candidates(pair[0], false).stream().anyMatch(c -> c.text.equals(pair[1]) &&
                         c.consumed == pair[0].length()), "full original consumption for " + pair[0]);
             List<Candidate> digitErrors = engine.candidates("64429", true, "ni'", new int[0], true);
@@ -92,7 +94,7 @@ final class DailyChecks {
         byte[] fixture = sample.toString().getBytes(StandardCharsets.UTF_8);
         HotWords.Pack pack = store.install(fixture, false, now);
         check(pack.words.size() == 1 && pack.source.equals(HotWords.FILE), "imports local pack with truthful source");
-        for (String input : new String[]{"zhimoreci","zmrc","zhimo","944667324"}) {
+        for (String input : new String[]{"zhimoreci","zmrc","zhmorec","zh'm're'c","zhimo","944667324"}) {
             boolean numeric = Character.isDigit(input.charAt(0));
             check(pack.rank(Collections.emptyList(), input, numeric, "", now).stream().anyMatch(c -> c.hotword && c.consumed == input.length()), "public term recall " + input);
         }

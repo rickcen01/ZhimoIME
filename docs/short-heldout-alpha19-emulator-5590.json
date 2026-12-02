@@ -1,0 +1,597 @@
+{
+  "initializationMs": 506,
+  "rows": [
+    {
+      "group": "double-error",
+      "input": "diubqi",
+      "expected": "对不起",
+      "lock": "",
+      "queryUs": [
+        7759,
+        5891,
+        4051
+      ],
+      "rank": 5,
+      "top9": [
+        "对比",
+        "丢不起",
+        "对其",
+        "丢标签",
+        "对不起",
+        "丢本期",
+        "丢弃",
+        "丢并且",
+        "丢表情"
+      ]
+    },
+    {
+      "group": "double-error",
+      "input": "xihna",
+      "expected": "喜欢",
+      "lock": "",
+      "queryUs": [
+        8267,
+        3491,
+        4101
+      ],
+      "rank": 0,
+      "top9": [
+        "西汉",
+        "喜欢你啊",
+        "吸纳",
+        "瞎胡闹",
+        "稀罕",
+        "邢慧娜",
+        "细化",
+        "喜欢那",
+        "喜欢南"
+      ]
+    },
+    {
+      "group": "double-error",
+      "input": "huagnua",
+      "expected": "黄瓜",
+      "lock": "",
+      "queryUs": [
+        10435,
+        5125,
+        6350
+      ],
+      "rank": 1,
+      "top9": [
+        "黄瓜",
+        "化供暖",
+        "皇马",
+        "花供暖",
+        "黄花",
+        "华供暖",
+        "黄华",
+        "话供暖",
+        "画供暖"
+      ]
+    },
+    {
+      "group": "double-error",
+      "input": "dote",
+      "expected": "地铁",
+      "lock": "",
+      "queryUs": [
+        6428,
+        2771,
+        5880
+      ],
+      "rank": 0,
+      "top9": [
+        "都疼",
+        "都特",
+        "独特",
+        "读特",
+        "的特",
+        "动特",
+        "迪特",
+        "东特",
+        "模特"
+      ]
+    },
+    {
+      "group": "double-error",
+      "input": "jixgn",
+      "expected": "机型",
+      "lock": "",
+      "queryUs": [
+        8515,
+        4344,
+        5456
+      ],
+      "rank": 0,
+      "top9": [
+        "集训",
+        "江西赣南",
+        "机芯",
+        "进行归纳",
+        "寄信",
+        "进行功能",
+        "及新",
+        "继续给你",
+        "继续功能"
+      ]
+    },
+    {
+      "group": "double-error",
+      "input": "guagnzhu",
+      "expected": "广州",
+      "lock": "",
+      "queryUs": [
+        15116,
+        7931,
+        11623
+      ],
+      "rank": 3,
+      "top9": [
+        "关注",
+        "广告女主",
+        "广州",
+        "乖乖女朱",
+        "广珠",
+        "广告女装",
+        "光柱",
+        "乖乖女主",
+        "广告男主"
+      ]
+    },
+    {
+      "group": "double-error",
+      "input": "jiankngg",
+      "expected": "健康",
+      "lock": "",
+      "queryUs": [
+        11365,
+        8340,
+        13302
+      ],
+      "rank": 1,
+      "top9": [
+        "健康",
+        "健康能够给",
+        "监控",
+        "健康能够更",
+        "佳能",
+        "监控能够给",
+        "佳宁",
+        "健康哪个更",
+        "建可能公告"
+      ]
+    },
+    {
+      "group": "double-error",
+      "input": "yutaii",
+      "expected": "云台",
+      "lock": "",
+      "queryUs": [
+        9631,
+        6115,
+        8924
+      ],
+      "rank": 0,
+      "top9": [
+        "与他ii",
+        "与她ii",
+        "与大",
+        "裕太in",
+        "余台",
+        "语态in",
+        "与他",
+        "与大in",
+        "一台"
+      ]
+    },
+    {
+      "group": "double-error",
+      "input": "guiham",
+      "expected": "归还",
+      "lock": "",
+      "queryUs": [
+        10452,
+        5437,
+        7019
+      ],
+      "rank": 10,
+      "top9": [
+        "桂浩明",
+        "贵号码",
+        "归号码",
+        "贵还没",
+        "鬼号码",
+        "规划",
+        "贵毫米",
+        "规范",
+        "归毫米"
+      ]
+    },
+    {
+      "group": "double-error",
+      "input": "dnawu",
+      "expected": "端午",
+      "lock": "",
+      "queryUs": [
+        5440,
+        4278,
+        5722
+      ],
+      "rank": 0,
+      "top9": [
+        "耽误",
+        "大脑无",
+        "但无",
+        "电脑五",
+        "大雾",
+        "电脑无",
+        "但吴",
+        "大脑五",
+        "电脑吴"
+      ]
+    },
+    {
+      "group": "compressed",
+      "input": "dit",
+      "expected": "地铁",
+      "lock": "",
+      "queryUs": [
+        2582,
+        2179,
+        2738
+      ],
+      "rank": 2,
+      "top9": [
+        "地图",
+        "地铁",
+        "低头",
+        "地头",
+        "电梯",
+        "低碳",
+        "电台",
+        "的大",
+        "的她"
+      ]
+    },
+    {
+      "group": "compressed",
+      "input": "shpin",
+      "expected": "视频",
+      "lock": "",
+      "queryUs": [
+        6438,
+        7322,
+        5757
+      ],
+      "rank": 1,
+      "top9": [
+        "视频",
+        "食品",
+        "商品",
+        "水平",
+        "饰品",
+        "射频",
+        "刷屏",
+        "是品",
+        "生平"
+      ]
+    },
+    {
+      "group": "compressed",
+      "input": "fangj",
+      "expected": "房间",
+      "lock": "",
+      "queryUs": [
+        6127,
+        6226,
+        8987
+      ],
+      "rank": 3,
+      "top9": [
+        "房价",
+        "放假",
+        "房间",
+        "房家",
+        "放进",
+        "方",
+        "方剂",
+        "防",
+        "坊间"
+      ]
+    },
+    {
+      "group": "compressed",
+      "input": "fazha",
+      "expected": "发展",
+      "lock": "",
+      "queryUs": [
+        5622,
+        5210,
+        5024
+      ],
+      "rank": 1,
+      "top9": [
+        "发展",
+        "反诈",
+        "方丈",
+        "法杖",
+        "罚站",
+        "法治",
+        "仿照",
+        "法制",
+        "发张"
+      ]
+    },
+    {
+      "group": "compressed",
+      "input": "huji",
+      "expected": "环境",
+      "lock": "",
+      "queryUs": [
+        3014,
+        2715,
+        5366
+      ],
+      "rank": 4,
+      "top9": [
+        "户籍",
+        "互济",
+        "预计",
+        "环境",
+        "和及",
+        "会",
+        "和机",
+        "估计",
+        "和其"
+      ]
+    },
+    {
+      "group": "compressed",
+      "input": "quni",
+      "expected": "去年",
+      "lock": "",
+      "queryUs": [
+        3986,
+        4487,
+        6731
+      ],
+      "rank": 4,
+      "top9": [
+        "去呢",
+        "娶你",
+        "群体",
+        "去年",
+        "群",
+        "取匿",
+        "区内",
+        "去你",
+        "群里"
+      ]
+    },
+    {
+      "group": "compressed",
+      "input": "goda",
+      "expected": "工单",
+      "lock": "",
+      "queryUs": [
+        2324,
+        4135,
+        4276
+      ],
+      "rank": 13,
+      "top9": [
+        "攻打",
+        "勾搭",
+        "高达",
+        "公道",
+        "拨打",
+        "勾当",
+        "过大",
+        "工党",
+        "高大"
+      ]
+    },
+    {
+      "group": "compressed",
+      "input": "chuazu",
+      "expected": "创作",
+      "lock": "",
+      "queryUs": [
+        5315,
+        7418,
+        8090
+      ],
+      "rank": 1,
+      "top9": [
+        "创作",
+        "出阿祖",
+        "出阿族",
+        "处阿祖",
+        "除阿祖",
+        "出租",
+        "除阿族",
+        "处在",
+        "策划组"
+      ]
+    },
+    {
+      "group": "compressed",
+      "input": "tongz",
+      "expected": "通知",
+      "lock": "",
+      "queryUs": [
+        3845,
+        5736,
+        7002
+      ],
+      "rank": 1,
+      "top9": [
+        "通知",
+        "同志",
+        "统治",
+        "通胀",
+        "同桌",
+        "同",
+        "同治",
+        "通",
+        "同住"
+      ]
+    },
+    {
+      "group": "compressed",
+      "input": "dol",
+      "expected": "动力",
+      "lock": "",
+      "queryUs": [
+        2104,
+        3410,
+        2705
+      ],
+      "rank": 1,
+      "top9": [
+        "动力",
+        "东路",
+        "动了",
+        "逗留",
+        "动乱",
+        "栋楼",
+        "东临",
+        "懂了",
+        "豆类"
+      ]
+    },
+    {
+      "group": "clean",
+      "input": "ditie",
+      "expected": "地铁",
+      "lock": "",
+      "queryUs": [
+        3029,
+        4649,
+        3070
+      ],
+      "rank": 1,
+      "top9": [
+        "地铁",
+        "的贴",
+        "的铁",
+        "第铁",
+        "地贴",
+        "磁铁",
+        "第贴",
+        "的题",
+        "的帖"
+      ]
+    },
+    {
+      "group": "clean",
+      "input": "shipin",
+      "expected": "视频",
+      "lock": "",
+      "queryUs": [
+        3927,
+        6037,
+        4988
+      ],
+      "rank": 1,
+      "top9": [
+        "视频",
+        "食品",
+        "饰品",
+        "诗品",
+        "识贫",
+        "制品",
+        "是品",
+        "市民",
+        "是拼"
+      ]
+    },
+    {
+      "group": "clean",
+      "input": "huanjing",
+      "expected": "环境",
+      "lock": "",
+      "queryUs": [
+        9334,
+        10916,
+        11564
+      ],
+      "rank": 1,
+      "top9": [
+        "环境",
+        "幻境",
+        "环京",
+        "换景",
+        "幻景",
+        "愿景",
+        "幻镜",
+        "欢迎",
+        "環境"
+      ]
+    },
+    {
+      "group": "clean",
+      "input": "tongzhi",
+      "expected": "通知",
+      "lock": "",
+      "queryUs": [
+        6880,
+        7639,
+        8966
+      ],
+      "rank": 1,
+      "top9": [
+        "通知",
+        "同志",
+        "统治",
+        "同治",
+        "同质",
+        "同时",
+        "通志",
+        "停止",
+        "同知"
+      ]
+    }
+  ],
+  "kind": "Predefined synthetic single-intent cases. Rank zero means absent.",
+  "measurement": "Empty LM context, offline, correction enabled, no hotwords or personal history. Three warm engine queries per case; excludes rendering and debounce.",
+  "avd": "Zhimo_API35",
+  "apkSha256": "a751c294556f31e0b69a7de68e8ca359c7293fcd454af8c7ca9b8f941b2d0a5c",
+  "instrumentationSha256": "005b53e0a8b616b38657fb4518e9356955f8a7949ea7ebbf0bfef4c1c80cabc1",
+  "fixtureSha256": "51b06112450938b317c4570c3b09fffe0e412436e34f617dc321e41b61493f22",
+  "total": {
+    "cases": 24,
+    "top1": 11,
+    "top5": 17,
+    "top9": 17,
+    "queryMedianMs": 5.747,
+    "queryP95Ms": 11.564
+  },
+  "groups": {
+    "double-error": {
+      "cases": 10,
+      "top1": 2,
+      "top5": 4,
+      "top9": 4,
+      "queryMedianMs": 6.389,
+      "queryP95Ms": 13.302
+    },
+    "compressed": {
+      "cases": 10,
+      "top1": 5,
+      "top5": 9,
+      "top9": 9,
+      "queryMedianMs": 5.117,
+      "queryP95Ms": 8.09
+    },
+    "clean": {
+      "cases": 4,
+      "top1": 4,
+      "top5": 4,
+      "top9": 4,
+      "queryMedianMs": 6.458,
+      "queryP95Ms": 11.564
+    }
+  }
+}

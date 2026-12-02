@@ -29,6 +29,28 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
             getUiAutomation().setServiceInfo(info);
             editor = startActivitySync(new Intent().setClassName("dev.zhimo.ime.test", "dev.zhimo.ime.TestEditorActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            if (mode.equals("short-input")) {
+                reset(101);
+                for (String label : new String[]{"b", "e", "j"}) {
+                    android.graphics.Rect letter = bounds(label);
+                    tap(letter.centerX(), letter.centerY());
+                }
+                android.graphics.Rect lastKey = bounds("i");
+                long start = SystemClock.elapsedRealtime();
+                tap(lastKey.centerX(), lastKey.centerY());
+                android.graphics.Rect target = bounds("背景，候选");
+                long observedMs = SystemClock.elapsedRealtime() - start;
+                check(bounds("北京，候选").left < target.left, "fresh mixed input shows a competing conversion ahead of the selected word");
+                tap(target.centerX(), target.centerY()); waitText(101, "背景");
+                reset(101); type("beij"); waitNode("背景，个人记忆");
+                key(KeyEvent.KEYCODE_SPACE); waitText(101, "背景");
+                reset(101); type("bj"); waitNode("背景，个人记忆");
+                key(KeyEvent.KEYCODE_SPACE); waitText(101, "背景");
+                reset(101); type("beji"); key(KeyEvent.KEYCODE_ENTER); waitText(101, "beji");
+                check(find("清空拼音") == null, "Enter commits the typed ASCII without an active composition");
+                report.putString("stream", "PASS real QWERTY taps beji, choose 背景, recall at first rank via beij and bj, raw Enter. Last tap to accessible candidate: " + observedMs + " ms");
+                finish(-1, report); return;
+            }
             if (mode.equals("hot-fetch") || mode.equals("hot-enable") || mode.equals("hot-disable")) {
                 getContext().startActivity(new Intent().setClassName("dev.zhimo.ime", "dev.zhimo.ime.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 waitNode("开始使用"); swipe(540, 1750, 540, 600); click("热词词库与更新"); click("联网更新抖音热词");

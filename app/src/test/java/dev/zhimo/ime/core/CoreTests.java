@@ -113,6 +113,25 @@ public final class CoreTests {
         check(Personalizer.rank(Collections.emptyList(), Arrays.asList(alias), "nihao", false, "work.app", 2000).get(0).memoryId.equals("alias"), "T9 memory recalls in full pinyin");
         check(Personalizer.rank(Collections.emptyList(), Arrays.asList(alias), "64426", true, "mi'", "work.app", 2000).isEmpty(), "personal preference cannot override T9 syllable constraint");
         check(Personalizer.rank(Collections.emptyList(), Arrays.asList(alias), "nh", false, "work.app", 2000).get(0).text.equals("你好"), "learned full syllables also recall by initials");
+        PinyinReading reading = new PinyinReading("zhong'guo'ren");
+        for (String typed : Arrays.asList("zgr", "zhgure", "zhonggr", "z'guor", "zhguoren"))
+            check(reading.matchesPrefixes(typed), "variable prefixes of every syllable: " + typed);
+        for (String typed : Arrays.asList("zhongguo", "gzr", "zho'ngren", "zh''gr", "zgr'", ""))
+            check(!reading.matchesPrefixes(typed), "no missing syllable or broken boundary: " + typed);
+        check(new PinyinReading("xi'a'an").matchesPrefixes("xiaa"), "ambiguous prefix length uses all possible boundaries");
+        Candidate phrase = new Candidate("中国人", "zhong'guo'ren", 6);
+        check(MemoryCodes.canonical("zhgure", phrase).equals(phrase.pinyin), "mixed input learns full reading");
+        MemoryEntry mixed = new MemoryEntry("mixed", phrase.pinyin, phrase.text, "work.app", 8, 1000, false, false);
+        List<Candidate> recalled = Personalizer.rank(Collections.emptyList(), Arrays.asList(mixed), "zh'gr", false, "work.app", 2000);
+        check(recalled.size() == 1 && recalled.get(0).pinyin.equals(phrase.pinyin) && recalled.get(0).consumed == 5, "different mixed spelling recalls canonical personal word");
+        MemoryEntry common = new MemoryEntry("dock", "ma'tou", "码头", "work.app", 50, 1000, false, true);
+        MemoryEntry preferred = new MemoryEntry("tomorrow", "ming'tian", "明天", "work.app", 2, 1000, false, false).withCodes("ming'tian", "mt");
+        check(Personalizer.rank(Collections.emptyList(), Arrays.asList(common, preferred), "mt", false, "work.app", 2000).get(0).text.equals("明天"), "actual shortcut choice wins over inferred high-frequency spelling");
+        MemoryEntry local = new MemoryEntry("oral", "kou'an", "口岸", "work.app", 10, 1000, false, false);
+        List<Candidate> exactKa = Arrays.asList(new Candidate("卡", "ka", 2));
+        check(Personalizer.rank(exactKa, Arrays.asList(local), "ka", false, "work.app", 2000).get(0).text.equals("卡"), "inferred shorthand preserves exact full spelling");
+        check(Personalizer.rank(exactKa, Arrays.asList(local.withCodes("kou'an", "ka")), "ka", false, "work.app", 2000).get(0).text.equals("口岸"), "explicitly learned shorthand can take first place");
+        check(new MemoryEntry("old", "beijing", "北京", "work.app", 1, 1, false, false).withCodes("bei'jing", "beji").code.equals("bei'jing"), "upgrade unsegmented spelling when full reading becomes available");
         MemoryEntry xian = new MemoryEntry("xian", "xian", "先", "work.app", 9, 1000, false, true);
         check(Personalizer.rank(Collections.emptyList(), Arrays.asList(xian), "9426", true, "xi'", "work.app", 2000).isEmpty(), "locked T9 boundary cannot be overridden by flat legacy memory");
         MemoryEntry weak = new MemoryEntry("weak", "beijing", "北京", "work.app", 1, 1000, false, false);

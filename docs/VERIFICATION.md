@@ -1,25 +1,21 @@
-# Android 0.13.0-alpha18 验证
+# Android 0.14.0-alpha19 验证
 
-主机端的输入核心测试通过 90 项断言。发行构建复用已编译的输入引擎，APK 审计核对实际权限、两种 ABI、16 KiB 对齐、字典与模型哈希，以及覆盖升级所需的原签名。[核心测试](core-tests-0.13.0-alpha18.txt) · [APK 审计](apk-audit.json)
+## 离线候选质量
 
-## 表情管理与输入
+同一台 Android 15 模拟器，用相同按键在 alpha18 和 alpha19 签名发行包上比较。74 组原始开发样本的首选命中由 43 增至 51，前五由 66 增至 68。另行留出的 24 组样本，首选由 7 增至 11，前五由 9 增至 17。每项都要求消耗全部输入，关闭热词并使用空个人历史。[分组排名、测试勘误、延迟与复现命令](SHORT_INPUT_EVALUATION.md)
 
-通过系统输入法在独立应用的编辑器里轻点表情，分别比对收到的两帧 GIF 和静态 PNG 的原始字节、MIME 和临时授权。只接受 PNG 的编辑器收到 GIF 点按时会留在键盘选择分享。另一组测试由编辑器声明支持 GIF，再主动拒绝，检查键盘提供的后续操作。[Android 8 记录](sticker-tap-0.13.0-alpha18-emulator-5592.json) · [Android 15 记录](sticker-tap-0.13.0-alpha18-emulator-5590.json)
+- `zhongg` 的「中国」、`tushug` 的「图书馆」、`shujuk` 的「数据库」、`kehud` 的「客户端」及 `shrufa` 的「输入法」都从第 5 升到第 1。十个简拼混全拼的开发样本里，首选命中从 3 个升到 8 个。
+- `biji` 的首选保持「笔记」，「比较」从未检出升到第 7。`miti` 的「明天」从未检出升到第 6，首选仍为「谜题」。两个首字母的歧义尤其大，`mt` 的「明天」从第 2 降到第 4，`sj` 的「手机」从第 6 降到第 7。
+- 留出组里，`huagnua` 的「黄瓜」、`jiankngg` 的「健康」从未检出升到首选，`diubqi` 的「对不起」升到第 5。`xihna` 的「喜欢」仍未找回。开发组的八个全拼、四个音节边界以及六个九宫格用例，目标名次和第一候选均保持一致。
 
-表情管理测试在界面上执行多选、全选、取消确认和清空。在「清空」确认框已经显示后加入一张新图，再确认清空，验证新图仍在。存储测试另外检查一次删除 1,100 条、回滚、文件清理重试及手动重新添加。[管理测试代码](../app/src/androidTest/java/dev/zhimo/ime/StickerManagementChecks.java)
+每个开发样本重复三次预热后的引擎查询。中位数从 2.903 毫秒增至 4.195 毫秒，P95 从 7.049 毫秒增至 11.679 毫秒。24 项留出组的中位数从 3.831 毫秒增至 5.747 毫秒，P95 从 12.606 毫秒降至 11.564 毫秒。测量仅覆盖候选计算，未计入触摸、调度和绘制。这是专用模拟器上的定向样本，日常聊天的命中率和延迟还取决于用词、历史及设备。
 
-## 动图收录
+## 真实键盘与个人记忆
 
-缓存用例在隔离的 Android 8 和 Android 15 模拟器中运行，由合成应用产生可识别来源的图片文件。测试涵盖系统交付给知墨的字节和权限，不涉及登录微信或抖音，也不能据此判断某个客户端版本的收藏按钮会不会写出共享动图。[Android 图片键盘接口](https://developer.android.com/develop/ui/views/touch-and-input/image-keyboard) · [微信与抖音的收录范围](STICKERS.md)
+Android 15 在独立测试应用的编辑器内敲 `beji`，点选「背景」上屏，再用 `beij` 和 `bj` 找回同一个词，按空格选中首位。回车仍可提交原始字母。在另一个测试进程中读回本机加密词库，检查完整读音 `bei'jing` 和手选简码 `beji` 均在。[输入与重启后记录](short-input-ui-0.14.0-alpha19-emulator-5590.json)
 
-两端均校验首次新写入的两帧 GIF、完整 WebP、覆写完成的 GIF、去重和撤销授权。测试带错后缀的文件，并排除不完整文件、静态图、开启前的存量和无关来源。首次入库和补写收录在测试里分别计时，期间没有主动打开知墨或调用扫描。Android 8 使用外部缓存目录，Android 15 使用带有来源应用归属的系统图片记录。[Android 8 跨应用记录](sticker-cache-writes-0.13.0-alpha18-emulator-5592.json) · [Android 15 跨应用记录](sticker-cache-writes-0.13.0-alpha18-emulator-5590.json)
+核心测试通过 108 项断言。Android 8 通过 159 项引擎与加密词库断言，覆盖纠错开关、已锁定的九宫格音节、上下文、低内存回收、写入与篡改检查。独立 C++ 回归测试将候选队列的保留项同直接排序的结果比较了 25,000 次，覆盖五种每组容量。[核心测试](core-tests-0.14.0-alpha19.txt) · [Android 8 引擎与记忆](verification-0.14.0-alpha19-emulator-5592/engine-vault.txt) · [原生队列回归测试](../tools/test_sime_beam.cpp)
 
-Android 15 的权限界面用例从全新应用数据开始，依次验证默认关闭、拒绝、重新授权、重开后保留和主动关闭。[权限测试记录](sticker-cache-permission-0.13.0-alpha18-emulator-5590.json)
+## 发行包
 
-既有表情路径的回归覆盖目录授权、目录变化、原件摘要比对、跨应用复制与拖入，以及私人剪贴板对敏感复制的处理。[Android 8 回归](sticker-autocollect-0.13.0-alpha18-emulator-5592.json) · [Android 15 回归](sticker-autocollect-0.13.0-alpha18-emulator-5590.json)
-
-## 从公开版本升级
-
-两台模拟器先安装已发布的 alpha17，然后在知墨主页选择更新源。Android 8 通过 GitHub 升级，Android 15 通过 GitLab 升级。两端均验证取消后可重试、一次系统安装确认即可升级，以及安装后的 APK 与发布文件哈希一致。[GitHub 升级记录](software-update-0.13.0-alpha18-emulator-5592-github.json) · [GitLab 升级记录](software-update-0.13.0-alpha18-emulator-5590-gitlab.json)
-
-上版的目录比较、单张原件导出及从 alpha16 升级的记录见 [alpha17 验证记录](https://github.com/rickcen01/ZhimoIME/blob/ee50b57f64eccad83347d9b54d8dea9d2e88e9ac/docs/VERIFICATION.md)。
+APK 包含 ARM64 和 x86_64 两种原生引擎，签名沿用上一版。审计核对了签名、权限、16 KiB 对齐、模型摘要和测试代码排除。此前的剪贴板、动图管理、编辑器插入和双渠道升级测试保存在 alpha18 发布记录。[本版 APK 审计](apk-audit.json) · [alpha18 验证记录](https://github.com/rickcen01/ZhimoIME/blob/c55f776815b53ef5e7bdc36d84e74d9f7cc2833e/docs/VERIFICATION.md)

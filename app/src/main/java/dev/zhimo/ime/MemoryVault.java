@@ -96,12 +96,17 @@ final class MemoryVault {
         recordUse(id, ticket, false);
     }
     synchronized Receipt recordUse(String id, long ticket, boolean explicit) {
+        return recordUse(id, ticket, explicit, "", "");
+    }
+    synchronized Receipt recordUse(String id, long ticket, boolean explicit, String canonical, String original) {
         ensureLoaded();
         if (failed || ticket != generation) return null;
         List<MemoryEntry> next = new ArrayList<>(entries);
         for (int i = 0; i < next.size(); i++) {
             if (next.get(i).id.equals(id) && !next.get(i).rejected) {
                 MemoryEntry before = next.get(i), after = before.used(System.currentTimeMillis(), explicit);
+                if (explicit && PrivacyPolicy.learnable(canonical, before.text) && PrivacyPolicy.learnable(original, before.text))
+                    after = after.withCodes(before.manual ? before.code : canonical, original);
                 next.set(i, after); return persist(next) ? new Receipt(before, after, generation) : null;
             }
         }

@@ -15,21 +15,25 @@ final class HotWords {
     static final long DAY = 86400000L;
     static final String MIRROR = "抖音热榜 · 公开归档", OFFICIAL = "抖音开放平台导出", FILE = "本地词包";
     static final class Word {
-        final String text, units, flat, digits, initials;
+        final String text, units, initials;
+        final PinyinReading reading;
         Word(String text, String units) {
-            this.text = text; this.units = units; flat = MemoryCodes.flat(units); digits = Personalizer.t9(flat);
+            this.text = text; this.units = units; reading = new PinyinReading(units);
             StringBuilder s = new StringBuilder(); for (String piece : units.split("'")) s.append(piece.charAt(0));
             initials = s.toString();
         }
         int match(String code, boolean numeric, String locked) {
             if (!locked.isEmpty() && !(units + "'").startsWith(locked)) return 9;
-            if (code.contains("'")) return code.equals(units) ? 0 : 9;
-            String key = numeric ? digits : flat;
+            if (code.contains("'")) {
+                if (code.equals(units)) return 0;
+                return !numeric && reading.matchesPrefixes(code) ? 1 : 9;
+            }
+            String key = numeric ? reading.digits : reading.flat;
             if (key.equals(code)) return 0;
-            if (!numeric && code.length() >= 2 && initials.equals(code)) return 1;
+            if (!numeric && reading.matchesPrefixes(code)) return 1;
             if (code.length() >= 4 && key.startsWith(code)) {
                 int first = units.indexOf('\''); int second = first < 0 ? -1 : units.indexOf('\'', first + 1);
-                int two = second < 0 ? flat.length() : second - 1;
+                int two = second < 0 ? reading.flat.length() : second - 1;
                 if (code.length() >= two) return 2;
             }
             if (!numeric && code.length() >= 3 && initials.startsWith(code)) return 3;
@@ -45,8 +49,11 @@ final class HotWords {
         List<Candidate> rank(List<Candidate> base, String input, boolean numeric, String locked, long now) {
             if (!usable(now) || input.length() < 2) return base;
             List<Candidate> out = new ArrayList<>(base); int inserted = 0;
-            for (int quality = 0; quality < 4; quality++) for (Word w : words) {
-                if (w.match(input, numeric, locked) != quality) continue;
+            int[] qualities = new int[words.size()];
+            for (int i = 0; i < words.size(); i++) qualities[i] = words.get(i).match(input, numeric, locked);
+            for (int quality = 0; quality < 4; quality++) for (int index = 0; index < words.size(); index++) {
+                if (qualities[index] != quality) continue;
+                Word w = words.get(index);
                 int slot = (quality == 0 ? 1 : quality == 1 ? 2 : 3) + inserted + (now - time > 2 * DAY ? 2 : 0);
                 Candidate item = new Candidate(w.text, w.units, input.length());
                 for (int i = 0; i < out.size(); i++) if (out.get(i).text.equals(w.text)) {

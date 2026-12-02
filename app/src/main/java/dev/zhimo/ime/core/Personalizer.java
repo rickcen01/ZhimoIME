@@ -28,24 +28,32 @@ public final class Personalizer {
             base = new ArrayList<>(base);
             base.removeIf(c -> !c.correction.isEmpty() && blocked.contains(c.text));
         }
-        List<MemoryEntry> matches = new ArrayList<>();
+        List<Match> matches = new ArrayList<>();
+        String flattened = MemoryCodes.flat(code);
         for (MemoryEntry e : memories) {
             if (e.rejected || blocked.contains(e.text) || !(e.scope.equals(scope) || (e.manual && e.scope.equals("*")))) continue;
-            if (matchingCode(e, code, numeric, prefix) != null) matches.add(e);
+            Match match = match(e, code, flattened, numeric, prefix);
+            if (match != null) matches.add(match);
         }
-        matches.sort(Comparator.comparingDouble((MemoryEntry e) -> -score(e, now)));
+        matches.sort(Comparator.comparing((Match m) -> m.inferred)
+                .thenComparingDouble(m -> -score(m.entry, now)));
         List<Candidate> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
-        for (MemoryEntry e : matches) {
+        for (Match match : matches) {
+            MemoryEntry e = match.entry;
             if (seen.add(e.text)) {
                 Candidate original = null;
                 for (Candidate c : base) if (c.text.equals(e.text) && c.consumed == code.length()) { original = c; break; }
-                Candidate item = original == null ? new Candidate(e.text, matchingCode(e, code, numeric, prefix), code.length(), e.id)
+                Candidate item = original == null ? new Candidate(e.text, match.reading.spelling, code.length(), e.id)
                         : original.personal(e.id, code.length());
-                // One automatic space acceptance does not establish a strong preference.
-                if (!e.manual && !e.pinned && e.selectedUses == 0 && e.uses < 2 && out.isEmpty()
-                        && !base.isEmpty() && !base.get(0).text.equals(e.text)) {
-                    out.add(base.get(0)); seen.add(base.get(0).text);
+                if (out.isEmpty() && !base.isEmpty() && !base.get(0).text.equals(e.text)) {
+                    Candidate first = base.get(0);
+                    boolean exactBase = first.consumed == code.length() && first.correction.isEmpty() &&
+                            MemoryCodes.flat(first.pinyin).equals(flattened);
+                    boolean weak = !e.manual && !e.pinned && e.selectedUses == 0 && e.uses < 2;
+                    if (weak || (match.inferred && exactBase)) {
+                        out.add(first); seen.add(first.text);
+                    }
                 }
                 out.add(item);
             }
@@ -59,23 +67,27 @@ public final class Personalizer {
         return (e.pinned ? 100 : 0) + (e.manual ? 20 : 0)
                 + 3 * Math.log1p(e.selectedUses) + Math.log1p(e.uses) + 2.0 / (1.0 + days / 14.0);
     }
-    private static String matchingCode(MemoryEntry e, String input, boolean numeric, String prefix) {
-        List<String> codes = new ArrayList<>(); codes.add(e.code); codes.addAll(e.aliases);
-        for (String code : codes) {
-            // A locked syllable is a boundary, not just a letter prefix: xi' must not recall xian.
-            if (!prefix.isEmpty() && (!code.matches("[a-z']+") || !(code + "'").startsWith(prefix))) continue;
-            if (!numeric && input.contains("'") && !code.equals(input)) continue;
-            String key = numeric ? t9(MemoryCodes.flat(code)) : MemoryCodes.flat(code);
-            if (key.equals(MemoryCodes.flat(input))) return code;
-            if (!numeric && !input.contains("'") && input.length() >= 2 && code.contains("'")) {
-                StringBuilder initials = new StringBuilder(); boolean complete = true;
-                for (String syllable : code.split("'")) {
-                    if (!Syllables.ALL.contains(syllable)) { complete = false; break; }
-                    initials.append(syllable.charAt(0));
-                }
-                if (complete && initials.toString().equals(input)) return code;
-            }
+    private static final class Match {
+        final MemoryEntry entry;
+        final PinyinReading reading;
+        final boolean inferred;
+        Match(MemoryEntry entry, PinyinReading reading, boolean inferred) {
+            this.entry = entry; this.reading = reading; this.inferred = inferred;
         }
-        return null;
+    }
+    private static Match match(MemoryEntry e, String input, String flattened, boolean numeric, String prefix) {
+        PinyinReading possible = null;
+        for (PinyinReading reading : e.readings) {
+            // A locked syllable is a boundary, not just a letter prefix: xi' must not recall xian.
+            if (!prefix.isEmpty() && !(reading.spelling + "'").startsWith(prefix)) continue;
+            boolean direct = numeric ? reading.digits.equals(flattened) : input.indexOf('\'') >= 0
+                    ? reading.spelling.equals(input) : reading.flat.equals(flattened);
+            if (direct) {
+                PinyinReading resolved = possible != null && reading.spelling.indexOf('\'') < 0 ? possible : reading;
+                return new Match(e, resolved, false);
+            }
+            if (!numeric && possible == null && reading.matchesPrefixes(input)) possible = reading;
+        }
+        return possible == null ? null : new Match(e, possible, true);
     }
 }

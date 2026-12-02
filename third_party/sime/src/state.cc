@@ -64,25 +64,27 @@ std::vector<State> NetStates::GetStates() const {
 
 void NetStates::Insert(const State& state) {
     auto it = pos_map_.find(state.pos);
-    bool inserted = false;
-
     if (it == pos_map_.end()) {
         auto [emp_it, ok] = pos_map_.emplace(state.pos, TopStates(max_top_));
         (void)ok;
         emp_it->second.pos = state.pos;
-        inserted = emp_it->second.Push(state);
+        if (!emp_it->second.Push(state)) {
+            pos_map_.erase(emp_it);
+            return;
+        }
         PushScoreHeap(state.score, &emp_it->second);
+        ++state_size_;
     } else {
         TopStates& bucket = it->second;
-        inserted = bucket.Push(state);
-        if (bucket.heap_idx < top_score_.size() &&
-            top_score_[bucket.heap_idx].second == &bucket) {
-            AdjustDown(bucket.heap_idx);
-        }
-    }
-
-    if (inserted) {
-        ++state_size_;
+        const auto old_size = bucket.Size();
+        if (!bucket.Push(state)) return;
+        state_size_ += bucket.Size() - old_size;
+        const auto idx = bucket.heap_idx;
+        const auto old_cost = top_score_[idx].first;
+        const auto cost = bucket.Top().score;
+        top_score_[idx].first = cost;
+        if (cost > old_cost) AdjustUp(idx);
+        else if (cost < old_cost) AdjustDown(idx);
     }
 
     while (state_size_ > BeamSize && !top_score_.empty()) {
@@ -129,7 +131,7 @@ void NetStates::AdjustUp(std::size_t node) {
         std::size_t parent = (node - 1) / 2;
         if (top_score_[parent].first < top_score_[node].first) {
             std::swap(top_score_[parent], top_score_[node]);
-            RefreshTopIndex(parent);
+            RefreshTopIndex(node);
             node = parent;
         } else {
             break;
@@ -154,7 +156,7 @@ void NetStates::AdjustDown(std::size_t node) {
             break;
         }
         std::swap(top_score_[node], top_score_[child]);
-        RefreshTopIndex(child);
+        RefreshTopIndex(node);
         node = child;
         left = node * 2 + 1;
     }

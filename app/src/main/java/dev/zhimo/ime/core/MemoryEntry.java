@@ -9,6 +9,7 @@ public final class MemoryEntry {
     public final boolean manual, pinned, rejected;
     public final int selectedUses;
     public final List<String> aliases;
+    final List<PinyinReading> readings;
     public MemoryEntry(String id, String code, String text, String scope, int uses,
                        long updated, boolean manual, boolean pinned) {
         this(id, code, text, scope, uses, updated, manual, pinned, 0, Collections.emptyList());
@@ -23,6 +24,10 @@ public final class MemoryEntry {
         this.id = id; this.code = code; this.text = text; this.scope = scope;
         this.uses = uses; this.updated = updated; this.manual = manual; this.pinned = pinned;
         this.selectedUses = selectedUses; this.aliases = Collections.unmodifiableList(new ArrayList<>(aliases));
+        ArrayList<PinyinReading> parsed = new ArrayList<>(aliases.size() + 1);
+        parsed.add(new PinyinReading(code));
+        for (String alias : aliases) parsed.add(new PinyinReading(alias));
+        readings = Collections.unmodifiableList(parsed);
     }
     public MemoryEntry used(long now) {
         return used(now, false);
@@ -33,9 +38,13 @@ public final class MemoryEntry {
     }
     public MemoryEntry withCodes(String canonical, String original) {
         String primary = code;
-        if (canonical.matches("[a-z']+") && (code.matches("[2-9']+") || canonical.replace("'", "").length() > code.replace("'", "").length())) primary = canonical;
+        String oldFlat = MemoryCodes.flat(code), newFlat = MemoryCodes.flat(canonical);
+        if (canonical.matches("[a-z']+") && (code.matches("[2-9']+") || newFlat.length() > oldFlat.length()
+                || (newFlat.equals(oldFlat) && !code.contains("'") && canonical.contains("'")))) primary = canonical;
         LinkedHashSet<String> codes = new LinkedHashSet<>(aliases);
-        codes.add(code); codes.add(canonical); codes.add(original); codes.remove(primary); codes.remove("");
+        codes.add(code); codes.add(canonical);
+        codes.remove(original); codes.add(original);
+        codes.remove(primary); codes.remove("");
         List<String> next = new ArrayList<>(codes);
         while (next.size() > 8) next.remove(0);
         return new MemoryEntry(id, primary, text, scope, uses, updated, manual, pinned, selectedUses, next);

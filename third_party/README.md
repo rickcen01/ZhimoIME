@@ -1,5 +1,7 @@
 # 本版本实际使用的第三方资源
 
+知墨在下列固定版本的 Sime 上增加了本地拼音音节前缀索引、简拼与误键的联合检索，并修正了候选搜索队列替换状态时的计数与堆位置更新。词典和模型继续使用表中版本。[简拼与纠错设计](../docs/research/pinyin-short-input.md)
+
 | 组件 | 固定提交 | 使用范围 | 许可 |
 |---|---|---|---|
 | Ismantic/Sime | [57aefac2636a](https://github.com/Ismantic/Sime/tree/57aefac2636a25511ade9c5b18b2a01eb48637da) | C++ 解码引擎、词典、统计模型、GRU 权重 | [Apache-2.0](sime/LICENSE) · [模型分发说明](sime/save/README.md) |

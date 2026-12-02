@@ -74,20 +74,54 @@ final class NativeEngine implements AutoCloseable {
         if (corrections.isEmpty()) return base;
         corrections.sort(Comparator.comparingDouble((Candidate c) -> -c.score));
         List<Candidate> result = new ArrayList<>(base);
-        boolean strong = !t9 && !Syllables.complete(input) && (base.isEmpty()
-                || corrections.get(0).score > base.get(0).score + 1.5) && (base.isEmpty() || !base.get(0).text.equalsIgnoreCase(input));
-        int slot = strong ? 0 : t9 ? 4 : 2;
+        Candidate first = base.isEmpty() ? null : base.get(0);
+        boolean whole = first != null && first.consumed == input.length();
+        boolean exact = whole && MemoryCodes.flat(first.pinyin).equals(input);
+        boolean dictionaryWord = whole && first.tokens.length == 1 && first.text.codePointCount(0, first.text.length()) > 1;
+        boolean shortcut = !t9 && dictionaryWord && new PinyinReading(first.pinyin).matchesPrefixes(input);
+        boolean allowFirst = !t9 && first != null && !exact && !first.text.equalsIgnoreCase(input) && !Syllables.complete(input);
+        boolean mixedFallback = !t9 && whole && first.tokens.length > 1
+                && first.text.chars().anyMatch(ch -> ch >= 'a' && ch <= 'z')
+                && first.text.codePoints().anyMatch(ch -> Character.UnicodeScript.of(ch) == Character.UnicodeScript.HAN);
+        int nextSlot = 0;
         for (Candidate candidate : corrections) {
+            int slot = 2;
+            if (t9) slot = 4;
+            else if (first == null) slot = 0;
+            else {
+                double gain = candidate.score - first.score;
+                boolean dropsSyllable = shortcut && candidate.text.codePointCount(0, candidate.text.length()) <
+                        first.text.codePointCount(0, first.text.length());
+                if (mixedFallback && adjacentSwap(input, candidate.correction)) slot = 0;
+                else if ((exact || shortcut) && (dropsSyllable || gain < -2.0)) slot = 5;
+                else if (allowFirst && !dropsSyllable && gain > (dictionaryWord ? 2.5 : 1.0)) slot = 0;
+            }
+            slot = Math.max(slot, nextSlot);
             int existing = -1;
             for (int i = 0; i < result.size(); i++) if (result.get(i).text.equals(candidate.text)) { existing = i; break; }
             if (existing >= 0) {
-                if (existing <= slot && result.get(existing).consumed == input.length()) continue;
+                Candidate represented = result.get(existing);
+                if (represented.consumed == input.length()) {
+                    if (existing <= slot) continue;
+                    // A reading that already explains every key is still an ordinary shorthand choice.
+                    if (!t9 && new PinyinReading(represented.pinyin).matchesPrefixes(input)) candidate = represented;
+                }
                 result.remove(existing);
             }
             result.add(Math.min(slot, result.size()), candidate);
-            slot += t9 ? 3 : strong ? 1 : 2;
+            nextSlot = slot + (t9 ? 3 : 2);
         }
         return result;
+    }
+    // A converter may echo unparsed Latin keys alongside Han text. A single swap that
+    // spells a complete Chinese word has stronger evidence than that mixed fallback.
+    private static boolean adjacentSwap(String input, String reading) {
+        if (input.length() != reading.length()) return false;
+        int at = 0;
+        while (at < input.length() && input.charAt(at) == reading.charAt(at)) at++;
+        return at + 1 < input.length() && input.charAt(at) == reading.charAt(at + 1)
+                && input.charAt(at + 1) == reading.charAt(at)
+                && input.regionMatches(at + 2, reading, at + 2, input.length() - at - 2);
     }
     List<Candidate> predictions(int[] context) {
         if (handle == 0) return Collections.emptyList();

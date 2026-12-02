@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <queries><package android:name="dev.zhimo.ime" /></queries>
     <instrumentation android:name="dev.zhimo.ime.SmokeInstrumentation" android:targetPackage="dev.zhimo.ime" />
+    <instrumentation android:name="dev.zhimo.ime.ShortInputBenchmark" android:targetPackage="dev.zhimo.ime" />
     <instrumentation android:name="dev.zhimo.ime.UpgradeInstrumentation" android:targetPackage="dev.zhimo.ime" />
     <instrumentation android:name="dev.zhimo.ime.UiSmokeInstrumentation" android:targetPackage="dev.zhimo.ime.test" />
     <instrumentation android:name="dev.zhimo.ime.StickerDragCheck" android:targetPackage="dev.zhimo.ime" />

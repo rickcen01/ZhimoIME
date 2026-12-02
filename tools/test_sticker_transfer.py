@@ -32,8 +32,8 @@ def instrument(serial, mode, name):
     (folder / (mode + '.txt')).write_text(output, encoding='utf8')
 
 
-def prepare(serial, digest):
-    for package in [APK, ROOT / 'dist' / 'zhimo-instrumentation.apk']:
+def prepare(serial, digest, apk=APK):
+    for package in [apk, ROOT / 'dist' / 'zhimo-instrumentation.apk']:
         adb(serial, 'install', '-r', package)
     location = adb(serial, 'shell', 'pm', 'path', 'dev.zhimo.ime').decode().strip().removeprefix('package:')
     assert hashlib.sha256(adb(serial, 'exec-out', 'cat', location)).hexdigest() == digest

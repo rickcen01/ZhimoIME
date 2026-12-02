@@ -569,7 +569,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (learn && !candidate.prediction) learningWorker.execute(() -> {
             if (prefs.learning() && !prefs.incognito() && !record.revoked) {
                 List<MemoryVault.Receipt> receipts = new ArrayList<>();
-                MemoryVault.Receipt receipt = candidate.memoryId != null ? vault.recordUse(candidate.memoryId, memoryTicket, explicit)
+                MemoryVault.Receipt receipt = candidate.memoryId != null ? vault.recordUse(candidate.memoryId, memoryTicket, explicit, canonical, consumed)
                         : vault.learn(canonical, consumed, candidate.text, app, memoryTicket, explicit);
                 if (receipt != null) receipts.add(receipt);
                 if (aggregate) {

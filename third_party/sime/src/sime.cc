@@ -2,11 +2,13 @@
 
 #include "cut.h"
 #include "gru_reranker.h"
+#include "syllable_prefix.h"
 #include "ustr.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstring>
 #include <functional>
 #include <sstream>
 #include <system_error>
@@ -107,6 +109,7 @@ Sime::Sime(const std::filesystem::path& dict_path,
         return;
     }
     vocab_sig_ = MakeVocabSignature(dict_path, model_path);
+    syllable_prefixes_ = std::make_unique<SyllablePrefixIndex>(dict_, scorer_);
     gru_ = std::make_unique<GruReranker>();
     gru_->Load(model_path.parent_path());
     ready_ = true;
@@ -206,7 +209,7 @@ void Sime::ComputeEdgePenalties(std::vector<Node>& net,
                 en_pen = (full_cover && !short_input)
                     ? EnglishPenalty : EnglishPenaltyShort;
             }
-            edge.penalty = en_pen
+            edge.penalty += en_pen
                 + (edge.expansion ? expansion_penalty : 0.0f);
         }
     }
@@ -610,8 +613,8 @@ std::string Sime::ExtractUnits(const std::vector<Link>& path,
         if (link.id == NotToken) continue;
         if (!link.pieces || link.pieces[0] == '\0') continue;
         if (!py.empty()) py += '\'';
-        py += AbbreviatePieces(link.pieces,
-                               input.substr(link.start, link.end - link.start));
+        if (input.empty()) py += link.pieces;
+        else py += AbbreviatePieces(link.pieces, input.substr(link.start, link.end - link.start));
     }
     return py;
 }
@@ -962,41 +965,13 @@ void Sime::InitNet(std::string_view input,
             Dict::LetterEn, true);
     }
 
-    // Boundary-driven expansion: walk forward; once any segment in the
-    // span is incomplete (non-terminal pinyin or best=1 fallback), fire
-    // FWWPP at every subsequent boundary target. Latching catches
-    // "incomplete-then-terminal" spans like "qchuang" → 起床, where the
-    // first seg (q) is incomplete but the trailing seg (chuang) is
-    // terminal — without the latch, PSPinyin can't reach 起床 because
-    // it drops fuzzy states. English tail completion fires per boundary
-    // if any non-terminal segment remains in the suffix.
+    // English tail completion keeps its original greedy syllable boundary policy.
     if (expansion) {
         for (std::size_t s_idx = 0; s_idx + 1 < seg_bounds.size(); ++s_idx) {
             std::size_t s = seg_bounds[s_idx];
             if (s >= total || input[s] == '\'') continue;
-
-            bool saw_incomplete = false;
-            for (std::size_t bi = s_idx + 1; bi < seg_bounds.size(); ++bi) {
-                if (!seg_is_syllable[bi - 1]) saw_incomplete = true;
-                if (!saw_incomplete) continue;
-                std::size_t target = seg_bounds[bi];
-                auto raw_prefix = input.substr(s, target - s);
-                std::string prefix;
-                prefix.reserve(raw_prefix.size());
-                for (char c : raw_prefix) {
-                    if (c != '\'') prefix.push_back(c);
-                }
-                auto results = dict_.Dat(Dict::LetterPinyin)
-                    .FindWordsWithPrefixPinyin(prefix, 512, 2);
-                for (const auto& r : results) {
-                    auto entry = dict_.GetEntry(Dict::LetterPinyin, r.value);
-                    for (uint32_t i = 0; i < entry.count; ++i) {
-                        net[s].es.push_back({s, target, entry.items[i].id,
-                                             entry.items[i].pieces, 0, true,
-                                             false});
-                    }
-                }
-            }
+            bool saw_incomplete = std::find(seg_is_syllable.begin() + static_cast<std::ptrdiff_t>(s_idx),
+                                            seg_is_syllable.end(), false) != seg_is_syllable.end();
             if (saw_incomplete) {
                 std::string_view suffix = input.substr(s);
                 auto results = dict_.Dat(Dict::LetterEn)
@@ -1042,6 +1017,27 @@ void Sime::InitNet(std::string_view input,
         for (const auto& e : edges) {
             best_py[e.end] = 0xFF;
             best_en[e.end] = 0xFF;
+        }
+    }
+
+    if (expansion) {
+        for (std::size_t start = 0; start < total; ++start) {
+            if (input[start] == '\'') continue;
+            auto& edges = net[start].es;
+            std::vector<bool> exact(total + 1, false);
+            for (const auto& e : edges)
+                if (!e.english && e.id != NotToken && !e.expansion) exact[e.end] = true;
+            auto spans = syllable_prefixes_->MatchPrefixes(input.substr(start));
+            for (std::size_t length = 1; length < spans.size(); ++length) {
+                const auto end = start + length;
+                for (const auto& match : spans[length]) {
+                    // Exact syllables keep their single-character alternatives, while words
+                    // with several typed syllable prefixes can still compete at this span.
+                    if (exact[end] && !std::strchr(match.pieces, '\'')) continue;
+                    const auto penalty = match.penalty + (exact[end] ? 3.0 : 0.0);
+                    edges.push_back({start, end, match.id, match.pieces, penalty, false, false});
+                }
+            }
         }
     }
 
@@ -1246,7 +1242,7 @@ std::vector<DecodeResult> Sime::DecodeSentence(
             if (path.empty()) continue;
             std::string text = ExtractText(path);
             if (text.empty() || !l1_seen.insert(text).second) continue;
-            std::string py = ExtractUnits(path, lower);
+            std::string py = ExtractUnits(path, {});
 
             l1.push_back({std::move(text), std::move(py),
                           ExtractTokens(path),
@@ -1291,8 +1287,6 @@ std::vector<DecodeResult> Sime::DecodeSentence(
         float_t dist_penalty =
             static_cast<float_t>(distance) * penalty_per_unit;
 
-        auto slice = std::string_view(lower).substr(
-            edge.start, edge.end - edge.start);
 
         // Use edge.penalty (English + expansion) so L2 score is on the
         // same coordinate system as L1: -(LM unigram + edge.penalty)
@@ -1303,9 +1297,7 @@ std::vector<DecodeResult> Sime::DecodeSentence(
                         - dist_penalty
                         - edge.penalty;
 
-        std::string edge_py = edge.pieces
-            ? AbbreviatePieces(edge.pieces, slice)
-            : "";
+        std::string edge_py = edge.pieces ? edge.pieces : "";
         PushBestLayer2Entry(
             best_l2,
             l2_index_by_text,

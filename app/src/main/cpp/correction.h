@@ -10,7 +10,10 @@ public:
     std::vector<sime::DecodeResult> corrections(const std::string& input, bool numeric,
             const std::string& locked, const std::vector<sime::TokenID>& context) const;
 private:
-    struct Node { int child = 0, sibling = 0, first = -1; char key = 0; };
+    struct Node {
+        int child = 0, sibling = 0, first = -1; char key = 0;
+        unsigned char maxTail = 0;  // Longest remaining spelling under this prefix (at most 48 keys).
+    };
     struct Reading { sime::TokenID token; const char* units; float prior; int next; };
     struct Index {
         std::vector<Node> nodes{Node{}};

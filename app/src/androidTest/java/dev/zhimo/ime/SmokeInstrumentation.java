@@ -135,7 +135,7 @@ public final class SmokeInstrumentation extends Instrumentation {
                 check(pack.usable(System.currentTimeMillis()) && pack.source.equals(HotWords.MIRROR), "current verified public source");
                 HotWords.Word first = pack.words.get(0);
                 report.putString("stream", "HOT_JSON" + new org.json.JSONObject().put("count",pack.words.size()).put("source",pack.source)
-                        .put("published",pack.time).put("title",first.text).put("code",first.flat) + "END_HOT");
+                        .put("published",pack.time).put("title",first.text).put("code",first.reading.flat) + "END_HOT");
                 finish(-1,report); return;
             }
             if (mode.equals("inspect")) {

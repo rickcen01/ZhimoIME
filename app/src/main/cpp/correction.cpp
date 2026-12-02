@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "correction.h"
+#include "keyboard_typo.h"
+#include "syllable_prefix.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -14,19 +16,10 @@ float replacement(char a, char b, bool numeric) {
         int x = a - '1', y = b - '1';
         return std::abs(x % 3 - y % 3) + std::abs(x / 3 - y / 3) == 1 ? 3.9f : 6.4f;
     }
-    static constexpr std::string_view rows[] = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
-    auto position = [](char key) {
-        for (int i = 0; i < 3; ++i) {
-            auto p = rows[i].find(key);
-            if (p != std::string_view::npos) return std::pair<float,int>{float(p) + i * 0.38f, i};
-        }
-        return std::pair<float,int>{-10, -10};
-    };
-    auto x = position(a), y = position(b);
-    return std::abs(x.first - y.first) <= 1.15f && std::abs(x.second - y.second) <= 1 ? 3.5f : 6.f;
+    return sime::typing::Neighbors(a, b) ? 3.5f : 6.f;
 }
 
-struct Edge { int reading, end; float penalty, estimate; };
+struct Edge { int reading, edits; float penalty, estimate; };
 struct Hypothesis {
     float cost; sime::Scorer::Pos pos; int edits, start, parent, reading;
 };
@@ -70,6 +63,10 @@ void KeyboardEngine::prepareCorrections() {
             digits_.add(id, units, prior, true);
         }
     }
+    // Children have higher node indices, so each subtree's depth is known in one reverse pass.
+    for (auto it = letters_.nodes.rbegin(); it != letters_.nodes.rend(); ++it)
+        for (int n = it->child; n; n = letters_.nodes[n].sibling)
+            it->maxTail = std::max<int>(it->maxTail, letters_.nodes[n].maxTail + 1);
 }
 
 std::vector<sime::DecodeResult> KeyboardEngine::corrections(const std::string& input, bool numeric,
@@ -89,7 +86,10 @@ std::vector<sime::DecodeResult> KeyboardEngine::corrections(const std::string& i
     int fixed = static_cast<int>(lockedDigits.size());
     const auto& index = numeric ? digits_ : letters_;
     const auto& scorer = KeyboardScorer();
-    const int maxEdits = length >= 8 ? 2 : 1;
+    // For alphabetic input two mistakes can occur inside a single dictionary word.
+    // Require at least six observed letters before considering that much ambiguity.
+    bool doubleWord = !numeric && length >= 6;
+    const int maxEdits = length >= 8 || doubleWord ? 2 : 1;
     constexpr int Beam = 10, SpanLimit = 14;
     std::vector<std::vector<Hypothesis>> beam(length + 1);
     auto pos = scorer.StartPos();
@@ -98,7 +98,16 @@ std::vector<sime::DecodeResult> KeyboardEngine::corrections(const std::string& i
     for (int start = 0; start < length; ++start) {
         if (beam[start].empty()) continue;
         std::vector<std::vector<Edge>> edges(length + 1);
-        auto walk = [&](auto&& self, int node, int at, float penalty) -> void {
+        auto walk = [&](auto&& self, int node, int at, float penalty, int edits) -> void {
+            // Only a complete dictionary word can use both edits on one edge. Once the
+            // second edit is spent, follow the remaining letters exactly without branching.
+            if (edits == 2) {
+                if (length - at > index.nodes[node].maxTail) return;
+                while (at < length) {
+                    node = index.child(node, input[at++]);
+                    if (!node) return;
+                }
+            }
             if (at > start && node && (penalty == 0 || at - start >= 2)) {
                 for (int r = index.nodes[node].first; r >= 0; r = index.readings[r].next) {
                     const auto& reading = index.readings[r];
@@ -116,35 +125,38 @@ std::vector<sime::DecodeResult> KeyboardEngine::corrections(const std::string& i
                     auto old = std::find_if(group.begin(), group.end(), [&](const Edge& e) { return e.reading == r; });
                     if (old != group.end()) { if (old->penalty <= penalty) continue; group.erase(old); }
                     auto where = std::lower_bound(group.begin(), group.end(), estimate, [](const Edge& e, float x) { return e.estimate < x; });
-                    group.insert(where, {r, at, penalty, estimate});
+                    group.insert(where, {r, edits, penalty, estimate});
                     if (group.size() > SpanLimit) group.pop_back();
                 }
             }
             if (at < length) {
-                if (int exact = index.child(node, input[at])) self(self, exact, at + 1, penalty);
+                if (int exact = index.child(node, input[at])) self(self, exact, at + 1, penalty, edits);
             }
-            if (penalty != 0 || at < fixed) return;
+            if (at < fixed || edits == 2) return;
+            if (edits == 1 && (!doubleWord || start != 0 || length - at > index.nodes[node].maxTail + 1)) return;
             if (at + 1 < length && input[at] != input[at + 1]) {
                 int a = index.child(node, input[at + 1]);
-                if (a) if (int b = index.child(a, input[at])) self(self, b, at + 2, 2.1f);
+                if (a) if (int b = index.child(a, input[at])) self(self, b, at + 2, penalty + 2.1f, edits + 1);
             }
             if (at < length) {
                 bool duplicate = (at > start && input[at - 1] == input[at]) || (at + 1 < length && input[at + 1] == input[at]);
-                self(self, node, at + 1, duplicate ? 1.9f : 4.3f);
+                self(self, node, at + 1, penalty + (duplicate ? 1.9f : 4.3f), edits + 1);
             }
             for (int n = index.nodes[node].child; n; n = index.nodes[n].sibling) {
                 char key = index.nodes[n].key;
-                self(self, n, at, 4.1f);
-                if (at < length && key != input[at]) self(self, n, at + 1, replacement(key, input[at], numeric));
+                float missing = numeric ? 4.1f : sime::typing::Omitted(index.nodes[node].key, key);
+                self(self, n, at, penalty + missing, edits + 1);
+                if (at < length && key != input[at]) self(self, n, at + 1,
+                        penalty + replacement(key, input[at], numeric), edits + 1);
             }
         };
-        walk(walk, 0, start, 0);
+        walk(walk, 0, start, 0, 0);
         for (int end = start + 1; end <= length; ++end) for (const auto& edge : edges[end]) {
             const auto& reading = index.readings[edge.reading];
             auto& out = beam[end];
             for (int p = 0; p < static_cast<int>(beam[start].size()); ++p) {
                 const auto& previous = beam[start][p];
-                int edits = previous.edits + (edge.penalty != 0);
+                int edits = previous.edits + edge.edits;
                 if (edits > maxEdits) continue;
                 sime::Scorer::Pos next{};
                 float cost = previous.cost + scorer.ScoreMove(previous.pos, reading.token, next) + edge.penalty;
@@ -172,6 +184,15 @@ std::vector<sime::DecodeResult> KeyboardEngine::corrections(const std::string& i
             c.units += (*it)->units; c.tokens.push_back((*it)->token);
         }
         result.push_back(std::move(c));
+    }
+    if (doubleWord && KeyboardPrefixes()) {
+        for (const auto& match : KeyboardPrefixes()->MatchCorrectedPrefixes(input)) {
+            sime::Scorer::Pos word{}, stop{};
+            double cost = scorer.ScoreMove(pos, match.id, word) + match.penalty;
+            scorer.Back(word);
+            cost += scorer.ScoreMove(word, sime::NotToken, stop);
+            result.push_back({TokenText(match.id), match.pieces, {match.id}, -cost, input.size()});
+        }
     }
     std::stable_sort(result.begin(), result.end(), [](const auto& a, const auto& b) { return a.score > b.score; });
     return result;
