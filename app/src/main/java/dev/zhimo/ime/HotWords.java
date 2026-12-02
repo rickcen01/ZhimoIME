@@ -45,9 +45,11 @@ final class HotWords {
         Pack(long time, String source, List<Word> words) {
             this.time = time; this.source = source; this.words = Collections.unmodifiableList(words);
         }
-        boolean usable(long now) { return time <= now + DAY / 24 && now - time < 7 * DAY && !words.isEmpty(); }
+        boolean usable(long now) { return time <= now + DAY / 24 && time > now - 7 * DAY && !words.isEmpty(); }
+        boolean isDouyinBoard() { return MIRROR.equals(source) || OFFICIAL.equals(source); }
         List<Candidate> rank(List<Candidate> base, String input, boolean numeric, String locked, long now) {
             if (!usable(now) || input.length() < 2) return base;
+            if (isDouyinBoard()) return rankBoard(base, input, numeric, locked, now);
             List<Candidate> out = new ArrayList<>(base); int inserted = 0;
             int[] qualities = new int[words.size()];
             for (int i = 0; i < words.size(); i++) qualities[i] = words.get(i).match(input, numeric, locked);
@@ -61,10 +63,35 @@ final class HotWords {
                     if (original.consumed == input.length() && original.correction.isEmpty()) { item = original; slot = Math.min(slot, i); }
                     break;
                 }
-                out.add(Math.min(slot, out.size()), item.trending());
+                out.add(Math.min(slot, out.size()), item.trending(Candidate.Trend.LOCAL_PACK));
                 if (++inserted == 2) return out;
             }
             return out;
+        }
+        private List<Candidate> rankBoard(List<Candidate> base, String input, boolean numeric, String locked, long now) {
+            if (base.size() < 2) return base;
+            // After two days accept only whole readings or prefixes covering every syllable.
+            int bestQuality = now - time > 2 * DAY ? 2 : 4;
+            Word best = null;
+            for (Word word : words) {
+                if (word.text.equals(base.get(0).text) || word.text.equals(base.get(1).text)) continue;
+                int quality = word.match(input, numeric, locked);
+                if (quality >= bestQuality) continue;
+                best = word;
+                bestQuality = quality;
+                if (quality == 0) break;
+            }
+            if (best == null) return base;
+            Candidate pick = new Candidate(best.text, best.units, input.length());
+            List<Candidate> ranked = new ArrayList<>(base.size() + 1);
+            ranked.addAll(base.subList(0, 2));
+            for (int i = 2; i < base.size(); i++) {
+                Candidate item = base.get(i);
+                if (!item.text.equals(best.text)) ranked.add(item);
+                else if (item.consumed == input.length() && item.correction.isEmpty()) pick = item;
+            }
+            ranked.add(2, pick.trending(Candidate.Trend.DOUYIN_BOARD));
+            return ranked;
         }
     }
     private static final java.util.regex.Pattern QUOTED = java.util.regex.Pattern.compile("《([^《》]{2,16})》|“([^“”]{2,16})”");

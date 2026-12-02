@@ -11,13 +11,28 @@ import java.util.*;
 /** Runs only in the separately built QA APK on an isolated emulator. Never bundled in the product. */
 public final class SmokeInstrumentation extends Instrumentation {
     private int passed;
-    private String mode;
+    private String mode, communityCases;
     private void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); passed++; }
-    @Override public void onCreate(Bundle arguments) { super.onCreate(arguments); mode = arguments == null ? "" : arguments.getString("mode", ""); start(); }
+    @Override public void onCreate(Bundle arguments) {
+        super.onCreate(arguments);
+        mode = arguments == null ? "" : arguments.getString("mode", "");
+        communityCases = arguments == null ? "" : arguments.getString("cases", "");
+        start();
+    }
     @Override public void onStart() {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (mode.equals("community-storage")) {
+                report.putString("stream", CommunityStorageCheck.run(context)); finish(-1, report); return;
+            }
+            if (mode.equals("community-live")) {
+                report.putString("stream", CommunityStorageCheck.live(context)); finish(-1, report); return;
+            }
+            if (mode.equals("community-ranking")) {
+                report.putString("stream", CommunityRankingChecks.run(context, communityCases));
+                finish(-1, report); return;
+            }
             if (mode.equals("delete-audio-zero") || mode.equals("delete-audio-restore")) {
                 android.content.SharedPreferences audio = new Prefs(context).data;
                 android.content.SharedPreferences saved = context.getSharedPreferences("qa.delete.original", 0);
@@ -205,9 +220,20 @@ public final class SmokeInstrumentation extends Instrumentation {
             if (mode.equals("hot-inspect")) {
                 HotWords.Pack pack = HotWords.get(context).snapshot();
                 check(pack.usable(System.currentTimeMillis()) && pack.source.equals(HotWords.MIRROR), "current verified public source");
-                HotWords.Word first = pack.words.get(0);
+                // Probe short prefixes from this snapshot. A title that the local decoder already
+                // ranks first or second correctly does not receive the third-slot badge.
+                Set<String> probes = new LinkedHashSet<>();
+                for (HotWords.Word word : pack.words) {
+                    String[] syllables = word.units.split("'");
+                    if (syllables.length >= 2) {
+                        String prefix = syllables[0] + syllables[1];
+                        if (prefix.length() >= 4) probes.add(prefix);
+                    }
+                    if (probes.size() >= 12) break;
+                }
+                check(!probes.isEmpty(), "board contains typeable multi-syllable topics");
                 report.putString("stream", "HOT_JSON" + new org.json.JSONObject().put("count",pack.words.size()).put("source",pack.source)
-                        .put("published",pack.time).put("title",first.text).put("code",first.reading.flat) + "END_HOT");
+                        .put("published",pack.time).put("probes",new org.json.JSONArray(probes)) + "END_HOT");
                 finish(-1,report); return;
             }
             if (mode.equals("inspect")) {

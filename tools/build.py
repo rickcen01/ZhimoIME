@@ -156,6 +156,7 @@ def main():
                 if file.is_file(): zip_member(output, 'assets/' + file.name, file.read_bytes())
             for file in (ROOT / 'app/src/main/assets').rglob('*'):
                 if file.is_file(): zip_member(output, 'assets/' + file.relative_to(ROOT / 'app/src/main/assets').as_posix(), file.read_bytes())
+            zip_member(output, 'assets/community-lexicon.json', (ROOT / 'updates/community-lexicon.json').read_bytes())
     aligned = stage / 'aligned.apk'
     run(need(bt / ('zipalign' + EXE)), '-f', '-P', '16', '4', unsigned, aligned)
     dist = ROOT / 'dist'; dist.mkdir(exist_ok=True)

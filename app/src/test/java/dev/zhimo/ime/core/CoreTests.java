@@ -10,6 +10,7 @@ public final class CoreTests {
         if (!condition) throw new AssertionError(name); passed++;
     }
     public static void main(String[] args) throws Exception {
+        communityLexicon();
         check(dev.zhimo.ime.StickerGifTests.roundTrip(), "captured GIF frames, pixels, timing and loop metadata");
         for (int type : new int[]{0x81, 0x91, 0xe1, 0x12, 0x2, 0x3, 0x4, 0x21, 0xd1, 0x11, 0})
             check(PrivacyPolicy.sensitive(type, 0), "sensitive input: " + type);
@@ -214,5 +215,49 @@ public final class CoreTests {
         MemoryEntry legacy = MemoryCodec.decode(legacyBytes.toByteArray()).get(0);
         check(legacy.text.equals("你好") && legacy.uses == 9 && legacy.pinned && legacy.aliases.isEmpty(), "v1 user memory survives upgrade");
         System.out.println("PASS " + passed + " core assertions");
+    }
+
+    private static java.io.InputStream tsv(String text) {
+        return new java.io.ByteArrayInputStream(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+    private static void communityLexicon() throws Exception {
+        String data = "谷子经济\tgu'zi'jing'ji\t500\n谷子\tgu'zi\t400\n以前\tyi'qian\t300\n古字\tgu'zi\t200\n";
+        CommunityLexicon words = CommunityLexicon.read(tsv(data), "test-version");
+        check(words.size() == 4 && words.version.equals("test-version"), "community pack publishes one complete indexed version");
+        List<Candidate> nativeHead = List.of(new Candidate("故", "gu", 2), new Candidate("顾", "gu", 2));
+        for (String code : List.of("guzijingji", "gu'zi'jing'ji", "gu'zijing'ji", "gzjj", "guzijj", "gu'z'jing'j")) {
+            List<Candidate> out = words.rank(nativeHead, code, false, "", true);
+            check(out.size() > 2 && out.subList(0, 2).equals(nativeHead), "community keeps native head " + code);
+            Candidate candidate = out.get(2);
+            check(candidate.text.equals("谷子经济") && candidate.consumed == code.length() && candidate.correction.isEmpty(),
+                    "community consumes full/mixed/initial input " + code);
+            check(MemoryCodes.canonical(code, candidate).equals("gu'zi'jing'ji"), "community learns canonical reading " + code);
+        }
+        for (String code : List.of("yiqiam", "yiqain", "yiqan", "yiiqian")) {
+            List<Candidate> out = words.rank(nativeHead, code, false, "", true);
+            check(out.size() == 3 && out.get(2).text.equals("以前") && out.get(2).correction.equals("yiqian")
+                    && out.get(2).consumed == code.length(), "community neighbor/swap/omission/extra " + code);
+            check(words.rank(nativeHead, code, false, "", false) == nativeHead, "community correction toggle " + code);
+            check(words.rank(nativeHead, code, false, "", true, Set.of("以前")) == nativeHead, "community respects rejected repair " + code);
+        }
+        Candidate partialDuplicate = new Candidate("谷子经济", "gu'zi'jing'ji", 3);
+        List<Candidate> partial = List.of(partialDuplicate);
+        check(words.rank(partial, "gzjj", false, "", false) == partial, "never duplicate a partial native candidate with the same text");
+        String digits = Personalizer.t9("guzijingji");
+        check(words.rank(nativeHead, digits, true, "gu'zi'", true).get(2).text.equals("谷子经济"), "community T9 with locked syllables");
+        check(words.rank(nativeHead, digits, true, "hu'", true) == nativeHead, "community rejects conflicting T9 lock");
+        check(words.rank(nativeHead, "g'uzijingji", false, "", true) == nativeHead, "community rejects wrong explicit boundary");
+        check(words.rank(nativeHead, "gut", false, "", true) == nativeHead, "short prefixes do not trigger speculative repairs");
+        List<Candidate> same = words.rank(nativeHead, "guzi", false, "", false);
+        check(same.size() == 4 && same.get(2).text.equals("谷子") && same.get(3).text.equals("古字"), "homophones follow package weight");
+        Candidate tokenized = new Candidate("古字", "gu'zi", 4, -2, new int[]{15});
+        List<Candidate> withTokens = words.rank(List.of(nativeHead.get(0), nativeHead.get(1), tokenized), "guzi", false, "", true);
+        check(withTokens.size() == 4 && withTokens.contains(tokenized), "native tokens survive community reranking and deduplication");
+        for (String invalid : List.of("", "abc\tgu'zi\t9", "谷子\tgu'xx\t9", "谷子\tgu\t9", "谷子\tgu'zi\t0",
+                data + "谷子\tgu'zi\t1", data + "网感\twang'gan\t9999", "谷".repeat(200))) {
+            boolean refused = false;
+            try { CommunityLexicon.read(tsv(invalid)); } catch (IOException e) { refused = true; }
+            check(refused, "community rejects a malformed pack atomically");
+        }
     }
 }

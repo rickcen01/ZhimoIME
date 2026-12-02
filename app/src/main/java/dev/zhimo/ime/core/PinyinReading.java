@@ -23,12 +23,19 @@ public final class PinyinReading {
 
     /** Match a nonempty prefix of every syllable. Typed separators must fall on real boundaries. */
     public boolean matchesPrefixes(String input) {
+        return matchesPrefixes(input, null, null);
+    }
+
+    boolean matchesPrefixes(String input, boolean[] positions, boolean[] next) {
         int end = input.length();
         if (syllables.length < 2 || initials.isEmpty() || end < syllables.length ||
                 end > spelling.length() || input.charAt(0) != initials.charAt(0) || input.charAt(end - 1) == '\'')
             return false;
         if (end == syllables.length) return input.equals(initials);
-        boolean[] positions = new boolean[end + 1], next = new boolean[end + 1];
+        if (positions == null) {
+            positions = new boolean[end + 1];
+            next = new boolean[end + 1];
+        } else Arrays.fill(positions, false);
         positions[0] = true;
         for (String syllable : syllables) {
             Arrays.fill(next, false);

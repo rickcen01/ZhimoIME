@@ -326,3 +326,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 文字识别使用 Tesseract4Android 4.9.0 (Apache-2.0)，Tesseract OCR 5.5.1 (Apache-2.0)，以及 tesseract-ocr/tessdata_fast 简体中文和英语 LSTM 权重 (Apache-2.0)。Tesseract4Android 基于 tess-two 与 Tesseract Tools for Android。
 原生依赖包括 Leptonica 1.85.0、libpng 1.6.48 和 Independent JPEG Group 的 libjpeg 9f。This software is based in part on the work of the Independent JPEG Group.
 完整版权声明和许可在本 APK 的 assets/ocr/licenses/ 中，固定版本与 SHA-256 在源码 third_party/ocr/README.md 中。
+
+社区拼音词包 community-lexicon.tsv.gz 源自 amzxyz 与万象拼音贡献者维护的万象基础词库。
+数据来源 https://github.com/amzxyz/rime-wanxiang-data ，原始文件 dicts/jichu.dict.yaml。
+知墨对数据做了选词、按音节去声调、重复读音合并和词频限幅。改编词包以相同的 CC BY 4.0 许可提供。
+许可及免责声明 https://creativecommons.org/licenses/by/4.0/legalcode
+该版词库的上游提交、日期和文件校验值见 assets/community-lexicon.json，下载版清单随词包更新。

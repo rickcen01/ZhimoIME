@@ -43,6 +43,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     private Future<?> pending;
     private boolean ready, gru, failed, active, sensitive, forceAscii, numericField, shift, destroyed;
     private boolean capsLock;
+    private boolean communityLoadStarted;
     private final java.util.HashSet<Long> composingReturns = new java.util.HashSet<>();
     private int fieldType;
 
@@ -108,6 +109,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(screenOff, off, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(screenOff, off);
         worker.setRemoveOnCancelPolicy(true); prefs.data.registerOnSharedPreferenceChangeListener(this);
+        warmCommunityWords();
         worker.execute(() -> {
             boolean ok = false, hasGru = false;
             try { engine = new NativeEngine(); ok = engine.initialize(this); hasGru = ok && engine.hasGru(); }
@@ -115,6 +117,20 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             final boolean result = ok, neural = hasGru;
             main.post(() -> { if (destroyed) return; ready = result; gru = neural; failed = !result; if (active) requestCandidates(); else render(); });
         });
+    }
+    private void warmCommunityWords() {
+        if (communityLoadStarted || !prefs.communityWords()) return;
+        communityLoadStarted = true;
+        CommunityWords store = CommunityWords.get(this);
+        if (store.available() != CommunityLexicon.EMPTY) return;
+        new Thread(() -> {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            store.snapshot();
+            main.post(() -> {
+                if (!destroyed && active && !buffer.isEmpty() && prefs.communityWords() && !protectedComposition())
+                    requestCandidates();
+            });
+        }, "community-dictionary-load").start();
     }
     @Override public View onCreateInputView() {
         keyboard = new KeyboardView(this, this); render(); return keyboard;
@@ -218,6 +234,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         render();
     }
     @Override public void onSharedPreferenceChanged(SharedPreferences shared, String key) {
+        if ("communityWords".equals(key)) warmCommunityWords();
         if ("autoStickerCapture".equals(key)) autoClipboard.invalidateStickerCapture();
         if ("autoClip".equals(key) || "sensitiveClips".equals(key) || "incognito".equals(key)) autoClipboard.configure(protectedClipField);
         if (keyboard != null && !keyboard.matchesStyle(prefs)) {
@@ -238,7 +255,8 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                 cancelComposition(); updateSecureWindow();
             }
         } else if ("t9".equals(key) && active) cancelComposition();
-        else if (("predictions".equals(key) || "correction".equals(key) || "hotwords".equals(key) || "hotRevision".equals(key)) && active) {
+        else if (("predictions".equals(key) || "correction".equals(key) || "hotwords".equals(key) || "hotRevision".equals(key)
+                || "communityWords".equals(key) || "communityRevision".equals(key)) && active) {
             if (!prefs.predictions()) resetContext();
             requestCandidates();
         }
@@ -254,6 +272,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         final String prefix = numeric ? t9.prefix() : "";
         final int[] context = protectedInput || !prefs.predictions() ? new int[0] : contextTokens.clone();
         final boolean prediction = code.isEmpty(), correct = prefs.correction(), hot = prefs.hotwords() && !protectedInput;
+        final boolean community = !prediction && !protectedInput && prefs.communityWords();
         if (!active || (prediction && (context.length == 0 || !mode.equals("zh")))) {
             candidates = Collections.emptyList(); render(); return;
         }
@@ -266,11 +285,19 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             List<Candidate> result;
             try {
                 result = prediction ? engine.predictions(context) : engine.candidates(code, numeric, prefix, context, correct);
-                if (hot && !prediction) result = HotWords.get(this).snapshot().rank(result, code, numeric, prefix, System.currentTimeMillis());
+                HotWords.Pack board = hot && !prediction ? HotWords.get(this).snapshot() : null;
+                long now = System.currentTimeMillis();
+                if (board != null && !board.isDouyinBoard()) result = board.rank(result, code, numeric, prefix, now);
                 // Memory reads as well as writes are disabled in private fields.
-                if (allowMemory && !prediction) result = Personalizer.rank(result, vault.snapshot(), code, numeric,
-                        prefix, app, System.currentTimeMillis(), correct);
+                Set<String> rejected = Collections.emptySet();
+                if (allowMemory && !prediction) {
+                    List<MemoryEntry> memories = vault.snapshot();
+                    rejected = Personalizer.rejectedTexts(memories, code, app);
+                    result = Personalizer.rank(result, memories, code, numeric, prefix, app, now, correct, rejected);
+                }
                 if (correct && !numeric && !prediction && (hot || allowMemory)) result = TypoCandidates.afterLocalRanking(result);
+                if (community) result = CommunityWords.get(this).available().rank(result, code, numeric, prefix, correct, rejected);
+                if (board != null && board.isDouyinBoard()) result = board.rank(result, code, numeric, prefix, now);
             } catch (RuntimeException error) { result = Collections.emptyList(); }
             final List<Candidate> choices = result;
             main.post(() -> {

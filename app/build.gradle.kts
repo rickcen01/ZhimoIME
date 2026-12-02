@@ -1,6 +1,10 @@
 plugins { id("com.android.application") }
 dependencies { implementation(files("../third_party/ocr/tesseract4android-4.9.0.aar")) }
 val releaseVersion = java.util.Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
+val communityMetadata = tasks.register<Copy>("copyCommunityMetadata") {
+    from(rootProject.file("updates/community-lexicon.json"))
+    into(layout.buildDirectory.dir("generated/communityAssets"))
+}
 
 android {
     namespace = "dev.zhimo.ime"
@@ -26,6 +30,9 @@ android {
     }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.31.6" } }
     sourceSets["main"].assets.srcDir("../third_party/sime/save")
+    sourceSets["main"].assets.srcDir(communityMetadata)
     sourceSets["main"].assets.exclude("emoji.txt", "sime.ft.dict.txt")
     packaging { jniLibs { useLegacyPackaging = false } }
 }
+
+tasks.named("preBuild") { dependsOn(communityMetadata) }

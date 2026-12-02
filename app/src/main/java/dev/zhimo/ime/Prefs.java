@@ -24,6 +24,7 @@ final class Prefs {
     boolean correction() { return data.getBoolean("correction", true); }
     boolean predictions() { return data.getBoolean("predictions", true); }
     boolean hotwords() { return data.getBoolean("hotwords", true); }
+    boolean communityWords() { return data.getBoolean("communityWords", true); }
     boolean english() { return data.getBoolean("english", false); }
     boolean numberRow() { return data.getBoolean("numberRow", false); }
     int bottomSpace() { return Math.max(0, Math.min(24, data.getInt("bottomSpace", 6))); }

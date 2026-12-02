@@ -2,14 +2,17 @@
 import argparse
 import hashlib
 import json
+import re
 import shlex
 import subprocess
 import time
 from build_config import ROOT, APK_NAME, VERSION
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--serial', default='emulator-5580', choices=['emulator-5580', 'emulator-5582'])
+parser.add_argument('--serial', default='emulator-5580')
 args = parser.parse_args()
+if not re.fullmatch(r'emulator-[0-9]+', args.serial):
+    parser.error('Run the live hotword test on an isolated emulator')
 adb_path = r'C:\Users\11\AppData\Local\SGMBuild\adb\platform-tools\adb.exe'
 def adb(*command):
     return subprocess.check_output([adb_path, '-s', args.serial, *map(str, command)], timeout=180).decode('utf-8', 'replace')
@@ -34,7 +37,9 @@ original_airplane = adb('shell','settings','get','global','airplane_mode_on').st
 try:
     adb('shell','cmd','connectivity','airplane-mode','enable')
     assert adb('shell','settings','get','global','airplane_mode_on').strip() == '1'
-    print(instrument('UiSmokeInstrumentation', 'hot-input', code=report['code'], title=report['title']), flush=True)
+    committed = instrument('UiSmokeInstrumentation', 'hot-input', code=','.join(report.pop('probes')))
+    report.update(json.loads(committed.split('COMMIT_JSON')[1].split('END_COMMIT')[0]))
+    print('Verified offline board selection and privacy fields:', report['code'], flush=True)
 finally:
     if original_airplane != '1': adb('shell','cmd','connectivity','airplane-mode','disable')
 instrument('UiSmokeInstrumentation','hot-enable')

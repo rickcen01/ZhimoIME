@@ -1,0 +1,1448 @@
+{
+  "entries": 24000,
+  "loadMs": 964,
+  "rankP50us": 273,
+  "rankP95us": 1699,
+  "rows": [
+    {
+      "group": "control",
+      "input": "zhibo",
+      "target": "直播",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "control",
+      "input": "qingxujiazhi",
+      "target": "情绪价值",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "control",
+      "input": "jushenzhineng",
+      "target": "具身智能",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "control",
+      "input": "dikongjj",
+      "target": "低空经济",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "control",
+      "input": "dyymx",
+      "target": "大语言模型",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "control",
+      "input": "jushenzhienng",
+      "target": "具身智能",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "control",
+      "input": "dayuyanmoxng",
+      "target": "大语言模型",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "buzhidaozhe",
+      "target": "不知道这",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "buzdz",
+      "target": "不知道这",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "omission",
+      "input": "buzhiaozhe",
+      "target": "不知道这",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "transpose",
+      "input": "buzhiadozhe",
+      "target": "不知道这",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "gaizuode",
+      "target": "该做的",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "gaizd",
+      "target": "该做的",
+      "before": 5,
+      "after": 5
+    },
+    {
+      "group": "omission",
+      "input": "gaizode",
+      "target": "该做的",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "transpose",
+      "input": "gaizoude",
+      "target": "该做的",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "full",
+      "input": "xianzaizai",
+      "target": "现在在",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "xianzz",
+      "target": "现在在",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "omission",
+      "input": "xianzizai",
+      "target": "现在在",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "xianziazai",
+      "target": "现在在",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "shandi",
+      "target": "闪迪",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "shand",
+      "target": "闪迪",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "omission",
+      "input": "shadi",
+      "target": "闪迪",
+      "before": 0,
+      "after": 5
+    },
+    {
+      "group": "transpose",
+      "input": "shadni",
+      "target": "闪迪",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "full",
+      "input": "youxijiting",
+      "target": "游戏机厅",
+      "before": 4,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "youxjt",
+      "target": "游戏机厅",
+      "before": 0,
+      "after": 5
+    },
+    {
+      "group": "omission",
+      "input": "youxiiting",
+      "target": "游戏机厅",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "youxiijting",
+      "target": "游戏机厅",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "full",
+      "input": "xixixixi",
+      "target": "嘻嘻嘻嘻",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "xixxx",
+      "target": "嘻嘻嘻嘻",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "omission",
+      "input": "xixiixi",
+      "target": "嘻嘻嘻嘻",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "xixiixxi",
+      "target": "嘻嘻嘻嘻",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "full",
+      "input": "chengxiangsuanfa",
+      "target": "成像算法",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "chengxsf",
+      "target": "成像算法",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "chengxiagsuanfa",
+      "target": "成像算法",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "chengxiagnsuanfa",
+      "target": "成像算法",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "full",
+      "input": "gexiaoshide",
+      "target": "个小时的",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "gexsd",
+      "target": "个小时的",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "omission",
+      "input": "gexiashide",
+      "target": "个小时的",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "gexiasohide",
+      "target": "个小时的",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "ercheng",
+      "target": "二成",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "mixed",
+      "input": "erc",
+      "target": "二成",
+      "before": 10,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "erceng",
+      "target": "二成",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "ercehng",
+      "target": "二成",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "full",
+      "input": "fuwutigong",
+      "target": "服务提供",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "fuwtg",
+      "target": "服务提供",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "omission",
+      "input": "fuwutgong",
+      "target": "服务提供",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "fuwutgiong",
+      "target": "服务提供",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "yuanchuangweibo",
+      "target": "原创微博",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "yuancwb",
+      "target": "原创微博",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "omission",
+      "input": "yuanchungweibo",
+      "target": "原创微博",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "yuanchunagweibo",
+      "target": "原创微博",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "beiwomen",
+      "target": "被我们",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "beiwm",
+      "target": "被我们",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "omission",
+      "input": "beiwmen",
+      "target": "被我们",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "transpose",
+      "input": "beiwmoen",
+      "target": "被我们",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "full",
+      "input": "renmenhui",
+      "target": "人们会",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "renmh",
+      "target": "人们会",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "omission",
+      "input": "renmnhui",
+      "target": "人们会",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "renmnehui",
+      "target": "人们会",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "dianshanghangye",
+      "target": "电商行业",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "dianshy",
+      "target": "电商行业",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "omission",
+      "input": "dianshaghangye",
+      "target": "电商行业",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "dianshagnhangye",
+      "target": "电商行业",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "shihoushi",
+      "target": "时候是",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "shihs",
+      "target": "时候是",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "shihushi",
+      "target": "时候是",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "shihuoshi",
+      "target": "时候是",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "full",
+      "input": "henchade",
+      "target": "很差的",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "hencd",
+      "target": "很差的",
+      "before": 5,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "hencade",
+      "target": "很差的",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "hencahde",
+      "target": "很差的",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "full",
+      "input": "meiguodaxue",
+      "target": "美国大学",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "meigdx",
+      "target": "美国大学",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "omission",
+      "input": "meigudaxue",
+      "target": "美国大学",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "meigudoaxue",
+      "target": "美国大学",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "keyidehua",
+      "target": "可以的话",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "keydh",
+      "target": "可以的话",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "omission",
+      "input": "keyiehua",
+      "target": "可以的话",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "keyiedhua",
+      "target": "可以的话",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "likaizhe",
+      "target": "离开这",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "likz",
+      "target": "离开这",
+      "before": 0,
+      "after": 5
+    },
+    {
+      "group": "omission",
+      "input": "likazhe",
+      "target": "离开这",
+      "before": 5,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "likazihe",
+      "target": "离开这",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "full",
+      "input": "yuanwenti",
+      "target": "原问题",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "yuanwt",
+      "target": "原问题",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "omission",
+      "input": "yuanenti",
+      "target": "原问题",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "yuanewnti",
+      "target": "原问题",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "yanhuazhineng",
+      "target": "延华智能",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "yanhzn",
+      "target": "延华智能",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "omission",
+      "input": "yanhuahineng",
+      "target": "延华智能",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "yanhuahzineng",
+      "target": "延华智能",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "fanerhai",
+      "target": "反而还",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "faneh",
+      "target": "反而还",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "fanehai",
+      "target": "反而还",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "transpose",
+      "input": "fanehrai",
+      "target": "反而还",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "full",
+      "input": "chenglishijian",
+      "target": "成立时间",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "chenglsj",
+      "target": "成立时间",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "omission",
+      "input": "chenglihijian",
+      "target": "成立时间",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "chenglihsijian",
+      "target": "成立时间",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "dianshangfazhan",
+      "target": "电商发展",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "diansfz",
+      "target": "电商发展",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "omission",
+      "input": "dianshagfazhan",
+      "target": "电商发展",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "dianshagnfazhan",
+      "target": "电商发展",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "ziyoudianshang",
+      "target": "自有电商",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "ziyds",
+      "target": "自有电商",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "ziyoudinshang",
+      "target": "自有电商",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "ziyoudinashang",
+      "target": "自有电商",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "full",
+      "input": "fenzhongnei",
+      "target": "分钟内",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "fenzn",
+      "target": "分钟内",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "omission",
+      "input": "fenzhngnei",
+      "target": "分钟内",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "fenzhnognei",
+      "target": "分钟内",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "buxiangzai",
+      "target": "不想在",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "mixed",
+      "input": "buxz",
+      "target": "不想在",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "omission",
+      "input": "buxiagzai",
+      "target": "不想在",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "transpose",
+      "input": "buxiagnzai",
+      "target": "不想在",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "full",
+      "input": "dafuxiajiang",
+      "target": "大幅下降",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "dafxj",
+      "target": "大幅下降",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "omission",
+      "input": "dafuxijiang",
+      "target": "大幅下降",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "dafuxijaiang",
+      "target": "大幅下降",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "taiduotai",
+      "target": "太多太",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "mixed",
+      "input": "taidt",
+      "target": "太多太",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "taidotai",
+      "target": "太多太",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "taidoutai",
+      "target": "太多太",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "full",
+      "input": "dingdingpingtai",
+      "target": "钉钉平台",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "dingdpt",
+      "target": "钉钉平台",
+      "before": 8,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "dingdinpingtai",
+      "target": "钉钉平台",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "dingdinpgingtai",
+      "target": "钉钉平台",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "woke",
+      "target": "蜗壳",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "mixed",
+      "input": "wok",
+      "target": "蜗壳",
+      "before": 0,
+      "after": 5
+    },
+    {
+      "group": "omission",
+      "input": "woe",
+      "target": "蜗壳",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "woek",
+      "target": "蜗壳",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "full",
+      "input": "wenfuwu",
+      "target": "问服务",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "wenfw",
+      "target": "问服务",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "omission",
+      "input": "wenuwu",
+      "target": "问服务",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "wenufwu",
+      "target": "问服务",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "full",
+      "input": "zhinengganying",
+      "target": "智能感应",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "zhingy",
+      "target": "智能感应",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "zhinenganying",
+      "target": "智能感应",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "zhinengagnying",
+      "target": "智能感应",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "yiteng",
+      "target": "毅腾",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "mixed",
+      "input": "yit",
+      "target": "毅腾",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "omission",
+      "input": "yitng",
+      "target": "毅腾",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "yitneg",
+      "target": "毅腾",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "full",
+      "input": "shoujitongxun",
+      "target": "手机通讯",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "shoujtx",
+      "target": "手机通讯",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "omission",
+      "input": "shoujiongxun",
+      "target": "手机通讯",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "transpose",
+      "input": "shoujiotngxun",
+      "target": "手机通讯",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "jichugainian",
+      "target": "基础概念",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "jicgn",
+      "target": "基础概念",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "jichuginian",
+      "target": "基础概念",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "transpose",
+      "input": "jichugianian",
+      "target": "基础概念",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "qianzheqian",
+      "target": "欠着钱",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "qianzq",
+      "target": "欠着钱",
+      "before": 0,
+      "after": 5
+    },
+    {
+      "group": "omission",
+      "input": "qianzeqian",
+      "target": "欠着钱",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "qianzehqian",
+      "target": "欠着钱",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "full",
+      "input": "pingtaiguize",
+      "target": "平台规则",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "pingtgz",
+      "target": "平台规则",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "omission",
+      "input": "pingtaguize",
+      "target": "平台规则",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "transpose",
+      "input": "pingtagiuize",
+      "target": "平台规则",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "zhengguipingtai",
+      "target": "正规平台",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "zhenggpt",
+      "target": "正规平台",
+      "before": 9,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "zhenggupingtai",
+      "target": "正规平台",
+      "before": 7,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "zhenggupiingtai",
+      "target": "正规平台",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "full",
+      "input": "geyuele",
+      "target": "个月了",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "geyl",
+      "target": "个月了",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "geyele",
+      "target": "个月了",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "geyeule",
+      "target": "个月了",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "full",
+      "input": "haozhihou",
+      "target": "好之后",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "haozh",
+      "target": "好之后",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "haozihou",
+      "target": "好之后",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "transpose",
+      "input": "haozihhou",
+      "target": "好之后",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "rulong",
+      "target": "如龙",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "rul",
+      "target": "如龙",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "rulng",
+      "target": "如龙",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "transpose",
+      "input": "rulnog",
+      "target": "如龙",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "full",
+      "input": "zaineibu",
+      "target": "在内部",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "zainb",
+      "target": "在内部",
+      "before": 4,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "zainibu",
+      "target": "在内部",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "transpose",
+      "input": "zainiebu",
+      "target": "在内部",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "zheyileide",
+      "target": "这一类的",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "zheyld",
+      "target": "这一类的",
+      "before": 4,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "zheyieide",
+      "target": "这一类的",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "transpose",
+      "input": "zheyielide",
+      "target": "这一类的",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "zhelide",
+      "target": "这里的",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "zheld",
+      "target": "这里的",
+      "before": 2,
+      "after": 2
+    },
+    {
+      "group": "omission",
+      "input": "zheide",
+      "target": "这里的",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "zheilde",
+      "target": "这里的",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "full",
+      "input": "zhendejiu",
+      "target": "真的就",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "mixed",
+      "input": "zhendj",
+      "target": "真的就",
+      "before": 6,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "zhenejiu",
+      "target": "真的就",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "transpose",
+      "input": "zhenedjiu",
+      "target": "真的就",
+      "before": 1,
+      "after": 1
+    },
+    {
+      "group": "full",
+      "input": "zhefang",
+      "target": "这房",
+      "before": 0,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "zhef",
+      "target": "这房",
+      "before": 0,
+      "after": 5
+    },
+    {
+      "group": "omission",
+      "input": "zheang",
+      "target": "这房",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "transpose",
+      "input": "zheafng",
+      "target": "这房",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "group": "full",
+      "input": "hansi",
+      "target": "焊死",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "group": "mixed",
+      "input": "hans",
+      "target": "焊死",
+      "before": 0,
+      "after": 4
+    },
+    {
+      "group": "omission",
+      "input": "hasi",
+      "target": "焊死",
+      "before": 0,
+      "after": 5
+    },
+    {
+      "group": "transpose",
+      "input": "hasni",
+      "target": "焊死",
+      "before": 0,
+      "after": 0
+    }
+  ],
+  "avd": "Zhimo_API35",
+  "installedSha256": {
+    "dev.zhimo.ime": "f6144abcb60e9f7a92ea2ddea8cac343f490e98cc9efa1ae271ad2d247398860",
+    "dev.zhimo.ime.test": "e5e686f36a463b8e261372f9d0e889a2d14153e2ae2078af29e9ac534af3af85"
+  },
+  "seed": 20261202,
+  "sampledReadings": 48,
+  "eligibleReadings": 18033,
+  "fixtureSha256": "854bc3d9e11cd39a2d52f2ae6db0631f3e3213dd624161788ebc29f3199750ea",
+  "groups": {
+    "control": {
+      "cases": 7,
+      "beforeTop5": 7,
+      "afterTop5": 7,
+      "gainedTop5": 0,
+      "lostTop5": 0
+    },
+    "full": {
+      "cases": 48,
+      "beforeTop5": 45,
+      "afterTop5": 48,
+      "gainedTop5": 3,
+      "lostTop5": 0
+    },
+    "mixed": {
+      "cases": 48,
+      "beforeTop5": 25,
+      "afterTop5": 45,
+      "gainedTop5": 20,
+      "lostTop5": 0
+    },
+    "omission": {
+      "cases": 48,
+      "beforeTop5": 26,
+      "afterTop5": 38,
+      "gainedTop5": 12,
+      "lostTop5": 0
+    },
+    "transpose": {
+      "cases": 48,
+      "beforeTop5": 34,
+      "afterTop5": 38,
+      "gainedTop5": 4,
+      "lostTop5": 0
+    }
+  },
+  "measurement": "Uniform sample of bundled community readings whose words are absent as individual native tokens. Zero means absent. Empty context, no history, no hotwords. Lookup timings exclude native decoding and UI."
+}

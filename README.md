@@ -1,8 +1,8 @@
 # 知墨输入法 · Android
 
-一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.16.2-alpha25**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
+一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.17.0-alpha26**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
 
-知墨的出发点是让键盘记住你常选的词，同时把每次敲下的拼音留在手机上。全拼、九宫格、纠错和个人记忆都在本机工作。想用新梗或获取新版时，可以用知墨内置的下载功能获取公开热榜与签名安装包。
+知墨的出发点是让键盘记住你常选的词，同时把每次敲下的拼音留在手机上。全拼、九宫格、纠错和个人记忆都在本机工作。想用新梗或获取新版时，可以用知墨内置的下载功能获取社区拼音词库、公开热榜与签名安装包。
 
 ## 设计与开发文档
 
@@ -18,7 +18,7 @@
 
 ## 安装试用
 
-GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.16.2-alpha25.apk/raw?ref=android-v0.16.2-alpha25) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.16.2-alpha25/ZhimoIME-0.16.2-alpha25.apk)
+GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.17.0-alpha26.apk/raw?ref=android-v0.17.0-alpha26) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.17.0-alpha26/ZhimoIME-0.17.0-alpha26.apk)
 
 打开「我的表情包 → 自动收录 → 收录微信和抖音动图」，授权后即可收录两款应用新写入、且系统允许知墨读取的动画。Android 10 及以上从系统共享图片库收录，聊天应用的私有缓存受系统保护。已有的动图可以在「查找动图目录」里手动搜索共享存储。点击权限状态可直接进入系统页面开启或撤销“所有文件访问”，使用系统目录选择器只需同意读取选中的目录。[表情包指南](docs/STICKERS.md)
 
@@ -62,11 +62,15 @@ APK 使用本地开发证书签名，属于预览版本。词库、统计语言�
 
 在键盘「表情 → 表情包」点一张，知墨会把原图或 GIF 直接交给支持该格式的聊天框。长按可选「按图片分享」或「发送原文件」。主页表情库支持多选删除、全部清空和 ZIP 迁移。[表情包使用、迁移和平台兼容性](docs/STICKERS.md)
 
-### 联网热词
+### 社区词库与本地纠错
+
+知墨内置 24,000 条来自万象拼音的词语和读音，包含日常用词、短视频和技术词汇。词库在手机上匹配全拼、混拼、首拼、九宫格及部分误键。默认启用，在「热词词库与更新 → 社区拼音词库」可关闭、手动更新或启用每周自动检查。页面会显示本机词条数及上游版本日期。检查更新先访问 GitHub，连接失败时尝试 GitLab。两个来源均只接收固定文件下载请求。[词包与来源](updates/community-lexicon.json) · [万象词库许可范围](https://github.com/amzxyz/rime-wanxiang-data/blob/92b32292f36285a8ddf98efcfb8b371fddc0b225/LICENSE-SCOPE.md)
+
+### 抖音热榜第三候选
 
 打开知墨主页的「热词词库与更新 → 联网更新抖音热词 → 立即下载并应用」。可选的自动更新约每六小时执行一次，实际时间由 Android 调度。
 
-更新器只向固定 HTTPS 地址下载公开榜单，来源可见下载 IP、时间和统一的客户端名称。键盘打开更新页时只指定组件名。热词在本地生成拼音，长标题也支持按前两个完整音节查找。带「·热」的候选可直接上屏。两天后降低排序，七天后停止推荐。榜单时间取自来源标注的抖音采集时间。[公开数据源说明](https://github.com/solarhell/hot-search-crawler)
+更新器只向固定 HTTPS 地址下载公开榜单，来源可见下载 IP、时间和统一的客户端名称。键盘打开更新页时只指定组件名。热词在本地生成拼音，长标题也支持按前两个完整音节查找。前两项保留原有顺序，第三项可显示一条标记「热榜」的匹配词。两天后缩小匹配范围，七天后停止推荐。输入过程在本机完成。抖音移动应用开放清单列出视频和图文搜索，未列出搜索框逐字联想。[官方能力清单](https://developer.open-douyin.com/docs/resource/zh-CN/dop/develop/openapi/list) 榜单时间取自来源标注的抖音采集时间。[公开数据源说明](https://github.com/solarhell/hot-search-crawler)
 
 「从文件导入」支持同一公开快照、抖音开放平台的成功响应和自定义 JSON。自定义格式指定 `zhimoHotwords` 整数 1、`published` 的 UTC 毫秒时间戳和 `words` 数组，每项是文字与分音节拼音，例如 `["知墨输入法","zhi'mo'shu'ru'fa"]`。最多 256 条、192 KiB。导入失败会保留当前词包。[抖音开放平台文档](https://open.douyin.com/platform/resource/docs/openapi/data-open-service/hot-video-data/get-current-hot-words/)
 
@@ -93,7 +97,7 @@ APK 使用本地开发证书签名，属于预览版本。词库、统计语言�
 - 显式常用语：手动设置拼音/缩写与文字，普通输入框可检索，支持查看、搜索、置顶、单条删除和全量清空。
 - 全局隐身开关；密码、数字、电话、日期、邮箱、网址和声明 `IME_FLAG_NO_PERSONALIZED_LEARNING` 的输入框自动禁用个人记忆读写。
 - AES-256-GCM 加密记忆、Android Keystore 管理密钥、禁用系统备份；清空记忆时移除密文并轮换密钥。
-- 联网限于下载公开热榜、版本清单和签名 APK。输入、个人记忆和私人剪贴在本机处理。公开热词和软件更新的两个定时联网任务默认关闭。
+- 联网限于下载公开热榜、社区词库、版本清单和签名 APK。输入、个人记忆和私人剪贴在本机处理。热榜、社区词库与软件版本的定时联网检查均默认关闭。
 
 关闭「本地选词学习」会暂停自动学习及键盘中的个人候选使用，已有记忆仍可在管理页查看和删除。隐身不会影响公共词库的中文转换。
 
@@ -147,4 +151,4 @@ python tools/test_upgrade.py
 
 ## 开源与来源
 
-本项目原创代码采用 Apache-2.0，见 [LICENSE](LICENSE)。Sime 源码及本次采用的运行时模型按上游 Apache-2.0 声明分发；ncnn 使用 BSD-3-Clause。具体固定提交、模型摘要和边界见 [第三方说明](third_party/README.md)、[来源锁定文件](third_party/sources.lock.json)。APK 内也提供可查看的完整许可证文本。
+本项目原创代码采用 Apache-2.0，见 [LICENSE](LICENSE)。Sime 源码及本次采用的运行时模型按上游 Apache-2.0 声明分发；ncnn 使用 BSD-3-Clause。万象社区词包数据采用 CC BY 4.0。具体固定提交、模型摘要和边界见 [第三方说明](third_party/README.md)、[来源锁定文件](third_party/sources.lock.json)。APK 内也提供可查看的完整许可证文本。

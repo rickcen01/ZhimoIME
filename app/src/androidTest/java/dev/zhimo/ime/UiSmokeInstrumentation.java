@@ -15,9 +15,9 @@ import java.util.concurrent.atomic.AtomicReference;
 /** Exercises the real IME through Android's event dispatcher in a separate QA process. */
 public final class UiSmokeInstrumentation extends Instrumentation {
     private Activity editor;
-    private String mode, publicCode, publicTitle;
+    private String mode, publicCode;
     private final List<String> passed = new ArrayList<>();
-    @Override public void onCreate(Bundle args) { super.onCreate(args); mode = args == null ? "" : args.getString("mode", ""); publicCode = args == null ? "" : args.getString("code", ""); publicTitle = args == null ? "" : args.getString("title", ""); start(); }
+    @Override public void onCreate(Bundle args) { super.onCreate(args); mode = args == null ? "" : args.getString("mode", ""); publicCode = args == null ? "" : args.getString("code", ""); start(); }
     private void check(boolean ok, String name) {
         if (!ok) throw new AssertionError(name); passed.add(name);
         Bundle status = new Bundle(); status.putString("stream", "PASS " + name + "\n"); sendStatus(0, status);
@@ -29,6 +29,11 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
             getUiAutomation().setServiceInfo(info);
             editor = startActivitySync(new Intent().setClassName("dev.zhimo.ime.test", "dev.zhimo.ime.TestEditorActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            if (mode.equals("community-input")) {
+                communityInput();
+                report.putString("stream", "PASS " + String.join(" / ", passed));
+                finish(-1, report); return;
+            }
             if (mode.equals("privacy-toggle")) {
                 privacyToggle();
                 report.putString("stream", "PASS " + String.join(" / ", passed));
@@ -77,7 +82,9 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             }
             if (mode.equals("hot-fetch") || mode.equals("hot-enable") || mode.equals("hot-disable")) {
                 getContext().startActivity(new Intent().setClassName("dev.zhimo.ime", "dev.zhimo.ime.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                waitNode("开始使用"); swipe(540, 1750, 540, 600); click("热词词库与更新"); click("联网更新抖音热词");
+                waitNode("开始使用"); swipe(540, 1750, 540, 600); click("热词词库与更新");
+                for (int i = 0; i < 4 && find("联网更新抖音热词") == null; i++) swipe(540, 1750, 540, 600);
+                click("联网更新抖音热词");
                 waitNode("立即下载并应用");
                 if (!mode.equals("hot-fetch")) {
                     boolean wanted = mode.equals("hot-enable");
@@ -89,8 +96,8 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 report.putString("stream","PASS live public board downloaded and applied by the keyboard APK\n"); finish(-1,report); return;
             }
             if (mode.equals("hot-input")) {
-                focus(101); type(publicCode); click(publicTitle + "，热词"); waitText(101, publicTitle);
-                report.putString("stream","PASS downloaded hotword commits in a real editor\n"); finish(-1,report); return;
+                report.putString("stream", "COMMIT_JSON" + checkBoardInput() + "END_COMMIT");
+                finish(-1,report); return;
             }
             if (mode.equals("cursor")) {
                 focus(101);
@@ -342,6 +349,32 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         if (!current.isCheckable() || current.isChecked() != checkedAfter || !bounds(after).contains(pos.centerX(), pos.centerY()))
             throw new AssertionError("Switch moved or did not toggle: " + after);
     }
+    private void communityInput() {
+        final String code = "chengxsf", word = "成像算法";
+        reset(101);
+        boolean initiallyPrivate = find("关闭隐身") != null;
+        try {
+            if (!initiallyPrivate) toggleAt("开启隐身", "关闭隐身", true);
+            type(code); waitText(101, code); openReadyCandidates();
+            check(find(word + "，候选") == null && find(word + "，个人记忆") == null
+                            && find(word + "，纠错候选") == null,
+                    "incognito hides the community mixed-Pinyin candidate chengxsf");
+            reset(101); toggleAt("关闭隐身", "开启隐身", false);
+            for (char key : code.toCharArray()) {
+                android.graphics.Rect pos = bounds(String.valueOf(key));
+                tap(pos.centerX(), pos.centerY());
+            }
+            waitText(101, code); openReadyCandidates();
+            String match = find(word + "，个人记忆") == null ? word + "，候选" : word + "，个人记忆";
+            click(match); waitText(101, word);
+            check(true, "keyboard taps chengxsf and commits 成像算法 to the normal editor");
+        } finally {
+            reset(101);
+            if (initiallyPrivate && find("开启隐身") != null) toggleAt("开启隐身", "关闭隐身", true);
+            if (!initiallyPrivate && find("关闭隐身") != null) toggleAt("关闭隐身", "开启隐身", false);
+        }
+    }
+
     private void privacyToggle() {
         reset(101);
         for (String name : new String[]{"知墨默认", "讯飞习惯", "搜狗习惯", "微信习惯", "Gboard 习惯", "SwiftKey 习惯"}) {
@@ -539,6 +572,39 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         throw new AssertionError("Expected field " + id + " = " + expected + ", got " + text(id));
     }
     private void type(String text) { sendStringSync(text); }
+    private org.json.JSONObject checkBoardInput() throws Exception {
+        final String badge = "，抖音热榜";
+        for (String code : publicCode.split(",")) {
+            reset(101); type(code); waitText(101, code);
+            openReadyCandidates();
+            AccessibilityNodeInfo choice = description(badge);
+            if (choice == null) continue;
+            String label = choice.getContentDescription().toString();
+            String title = label.substring(0, label.length() - badge.length());
+            click(label); waitText(101, title);
+            reset(101); toggleAt("开启隐身", "关闭隐身", true);
+            try {
+                type(code); waitText(101, code); openReadyCandidates();
+                check(description(badge) == null, "incognito suppresses downloaded board suggestions");
+            } finally {
+                reset(101); toggleAt("关闭隐身", "开启隐身", false);
+            }
+            reset(104); type(code); waitText(104, code); openReadyCandidates();
+            check(description(badge) == null, "no-personalized-learning editor suppresses downloaded board suggestions");
+            return new org.json.JSONObject().put("title", title).put("code", code);
+        }
+        throw new AssertionError("No downloaded topic matched the tested prefixes at rank three");
+    }
+    private void openReadyCandidates() {
+        for (int i = 0; i < 80; i++) {
+            AccessibilityNodeInfo expand = find("展开候选");
+            if (expand != null && expand.isEnabled()) {
+                click("展开候选"); waitNode("收起候选"); return;
+            }
+            SystemClock.sleep(75);
+        }
+        throw new AssertionError("Local decoding did not finish");
+    }
     private void key(int code) { sendKeyDownUpSync(code); SystemClock.sleep(80); }
     private AccessibilityNodeInfo find(String label) {
         for (AccessibilityWindowInfo w : getUiAutomation().getWindows()) {

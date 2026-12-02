@@ -53,6 +53,10 @@ with zipfile.ZipFile(APK) as bundle:
         packaged_tone = bundle.read(tone)
         assert packaged_tone == (ROOT / 'app/src/main/res/raw/delete_tick.wav').read_bytes()
     dex = bundle.read('classes.dex')
+    community = json.loads(bundle.read('assets/community-lexicon.json'))
+    assert community == json.loads((ROOT / 'updates/community-lexicon.json').read_bytes())
+    community_bytes = bundle.read('assets/community-lexicon.tsv.gz')
+    assert len(community_bytes) == community['bytes'] and hashlib.sha256(community_bytes).hexdigest() == community['sha256']
     for excluded in [b'SmokeInstrumentation', b'TestEditorActivity', b'QaMedia;', b'QaShareReceiver;', b'UpdateSourceChecks;', b'UpgradeInstrumentation', b'Evaluation;', b'ClipboardChecks', b'java/net/Socket', b'ZhimoQA',
                      b'coerceToText', b'android/webkit/WebView']:
         assert excluded not in dex, 'Unexpected production dependency: ' + str(excluded)
@@ -105,13 +109,14 @@ report = {'apk': APK.name, 'sha256': hashlib.sha256(APK.read_bytes()).hexdigest(
 if int(VERSION_CODE) >= 25:
     report['deleteRepeatSample'] = {'file': tone.filename, 'bytes': tone.file_size, 'stored': True,
                                     'sha256': hashlib.sha256(packaged_tone).hexdigest()}
-# Only these two source files may open an HTTP connection. Keep editor and vault APIs out of download code.
+# Only the public data and release downloaders can open HTTP connections.
 network = ROOT / 'app/src/main/java'
 preferences = (network/'dev/zhimo/ime/Prefs.java').read_text('utf8')
 for setting in ['autoClip', 'clearSystemClip', 'sensitiveClips']:
     assert f'data.getBoolean("{setting}", true)' in preferences, setting
 callers = {p.name for p in network.rglob('*.java') if '.openConnection(' in p.read_text('utf8')}
-assert callers == {'PublicFeed.java', 'SoftwareRelease.java'}, callers
+assert callers == {'PublicFeed.java', 'SoftwareRelease.java', 'CommunityFeed.java'}, callers
+report['communityLexicon'] = {k: community[k] for k in ['entries', 'sourceCommit', 'sourceDate', 'bytes', 'sha256']}
 for src in (network/'dev/zhimo/hotwords').glob('*.java'):
     assert all(x not in src.read_text('utf8') for x in ['MemoryVault','PrivateClipboard','InputConnection','ClipboardManager','getTextBeforeCursor','getPrimaryClip','StickerLibrary','ClipCipher','MediaProvider','getOutputStream()','setDoOutput(true)']), src
 jdk = Path(os.environ.get('JAVA_HOME', r'C:\Users\11\AppData\Local\SGMBuild\jdk\jdk-17.0.21.1+2'))

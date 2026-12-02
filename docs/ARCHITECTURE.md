@@ -38,7 +38,7 @@ Android 宿主为独立实现，没有整体复制上游前端，因此不存在
 
 主应用内的下载代码向固定 HTTPS 榜单地址发起 GET，保留抖音榜标题及来源时间。手动更新通过内部 Activity 返回，定时更新经应用内显式广播送达。联网代码与键盘共享 Android UID。发布审计检查联网入口及其源码依赖，输入、编辑器选区和剪贴正文均不参与网络请求。
 
-首次下载由用户发起，定时更新默认关闭。开启后由 Android JobScheduler 约每六小时在有网时执行。键盘在后台把标题和明确标注的梗名、作品名转换为拼音。词包原子替换，保留榜单顺序。全拼、简拼和九宫格匹配均离线完成。两天后降低排序，七天后过期。隐身和敏感编辑器不展示导入的热词。
+首次下载由用户发起，定时更新默认关闭。开启后由 Android JobScheduler 约每六小时在有网时执行。键盘在后台把标题和明确标注的梗名、作品名转换为拼音。词包原子替换，保留榜单顺序。全拼、简拼和九宫格匹配均离线完成。抖音热榜两天后只接受较强的匹配，七天后过期。隐身和敏感编辑器不展示导入的热词。
 
 默认来源为公开归档。官方热点接口需要应用权限，已授权导出的响应可用系统文件选择器导入。[公开归档](https://github.com/solarhell/hot-search-crawler) 、[抖音官方接口](https://open.douyin.com/platform/resource/docs/openapi/data-open-service/hot-video-data/get-current-hot-words/)
 
@@ -69,9 +69,15 @@ Android 宿主为独立实现，没有整体复制上游前端，因此不存在
 
 在私有缓存验证长度与 SHA-256，再由 PackageManager 校验包名、版本和签名。PackageInstaller 单次确认覆盖安装知墨。可选每日任务只检查公开版本，并向主页发送应用内部通知。
 
+## 社区词库与第三候选
+
+键盘启动时在独立的后台线程校验、解压并索引随包的万象拼音词表。索引就绪前，原生解码器照常给出候选。社区词与个人排序合并后，有效的抖音热榜最多占第三位。隐身或敏感输入跳过这两项补充。两类数据均在本机以正在输入的按键匹配。
+
+社区词库的手动与可选每周更新使用固定的项目仓库文件地址，先取清单，有新版本才取压缩词包。客户端检查长度、SHA-256、词条数与格式，用 AtomicFile 同时替换来源信息和文件。APK 自带词表比下载缓存更新时优先使用随包版本。[客户端存储](../app/src/main/java/dev/zhimo/ime/CommunityWords.java) · [公开更新清单](../updates/community-lexicon.json)
+
 ## 隐私边界
 
-主 APK 声明十一项权限。网络和网络状态用于下载公开热词及版本信息，开机广播用于恢复已启用的定时任务，安装来源权限用于发起系统安装确认。屏幕收录另外声明 `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_MEDIA_PROJECTION` 和 `POST_NOTIFICATIONS`。使用屏幕收录时向 Android 请求屏幕共享，短时前台服务仅在本次授权范围内取样。Android 13 及以上用户可选择是否允许完成提醒，收录后也可从磁贴返回裁剪页。缓存动图收录在用户启用时请求图片读取权限。Android 12L 及更早版本使用 READ_EXTERNAL_STORAGE，Android 13 起使用 READ_MEDIA_IMAGES，Android 14 起支持系统授予的所选照片范围。Android 11 及以上的手动共享存储动图搜索可使用 MANAGE_EXTERNAL_STORAGE 特殊访问权限。用户在查找页主动发起搜索，在系统设置中授予或撤销；指定目录比较继续使用系统目录选择器。知墨在本机识别动图、显示路径并去重。[主包权限审计](apk-audit.json) · [屏幕收录的数据流](SCREEN_COLLECTION.md)
+主 APK 声明十一项权限。网络和网络状态用于下载公开热词、社区词库及版本信息，开机广播用于恢复已启用的定时任务，安装来源权限用于发起系统安装确认。屏幕收录另外声明 `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_MEDIA_PROJECTION` 和 `POST_NOTIFICATIONS`。使用屏幕收录时向 Android 请求屏幕共享，短时前台服务仅在本次授权范围内取样。Android 13 及以上用户可选择是否允许完成提醒，收录后也可从磁贴返回裁剪页。缓存动图收录在用户启用时请求图片读取权限。Android 12L 及更早版本使用 READ_EXTERNAL_STORAGE，Android 13 起使用 READ_MEDIA_IMAGES，Android 14 起支持系统授予的所选照片范围。Android 11 及以上的手动共享存储动图搜索可使用 MANAGE_EXTERNAL_STORAGE 特殊访问权限。用户在查找页主动发起搜索，在系统设置中授予或撤销；指定目录比较继续使用系统目录选择器。知墨在本机识别动图、显示路径并去重。[主包权限审计](apk-audit.json) · [屏幕收录的数据流](SCREEN_COLLECTION.md)
 
 Android 通过 `BIND_INPUT_METHOD` 绑定输入法服务。文字选区与文字分享由系统交付，用户确认后写入本机加密库。图片分享向接收方临时授予单个内容 URI 的读取权限。系统文件选择器另有仅展示表情库的只读入口。自动收存、收存敏感复制和清除系统副本可独立控制。SQLite 保存剪贴索引，每条正文和附件单独分块加密，导出的表情 ZIP 只包含用户保存在图库中的文件。[剪贴板边界](PRIVATE_CLIPBOARD.md) · [表情文件与授权](STICKERS.md)
 

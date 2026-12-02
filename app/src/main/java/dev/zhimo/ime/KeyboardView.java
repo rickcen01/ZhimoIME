@@ -865,16 +865,24 @@ final class KeyboardView extends LinearLayout {
                 int limit = Math.min(Ui.dp(getContext(), 220), keyboardWidthPx() / 2);
                 if (getMaxWidth() != limit) setMaxWidth(limit);
             }
-            String note = candidate.personal ? "个人记忆" : candidate.prediction ? "联想" :
+            boolean board = candidate.trend == Candidate.Trend.DOUYIN_BOARD;
+            String note = board ? (candidate.personal ? "抖音热榜，个人记忆" : "抖音热榜") : candidate.personal ? "个人记忆" : candidate.prediction ? "联想" :
                     !candidate.correction.isEmpty() ? "纠错候选" : candidate.hotword ? "热词" : "候选";
-            String label = candidate.text + (candidate.personal ? " ·" : !candidate.correction.isEmpty() ? " ˇ" : candidate.hotword ? " ·热" : "");
+            String label = board ? "热榜 " + candidate.text : candidate.text +
+                    (candidate.personal ? " ·" : !candidate.correction.isEmpty() ? " ˇ" : candidate.hotword ? " ·热" : "");
             if (detailed && !candidate.pinyin.isEmpty()) label += "\n" + candidate.pinyin;
             if (!android.text.TextUtils.equals(getText(), label)) {
-                if (detailed && !candidate.pinyin.isEmpty()) {
+                if (board || (detailed && !candidate.pinyin.isEmpty())) {
                     android.text.SpannableString caption = new android.text.SpannableString(label);
-                    int start = label.indexOf('\n') + 1;
-                    caption.setSpan(new android.text.style.RelativeSizeSpan(.76f), start, label.length(), 0);
-                    caption.setSpan(new android.text.style.ForegroundColorSpan(mix(ink, surface, .3f)), start, label.length(), 0);
+                    if (board) {
+                        caption.setSpan(new android.text.style.RelativeSizeSpan(.70f), 0, 2, 0);
+                        caption.setSpan(new android.text.style.ForegroundColorSpan(accent), 0, 2, 0);
+                    }
+                    if (detailed && !candidate.pinyin.isEmpty()) {
+                        int start = label.indexOf('\n') + 1;
+                        caption.setSpan(new android.text.style.RelativeSizeSpan(.76f), start, label.length(), 0);
+                        caption.setSpan(new android.text.style.ForegroundColorSpan(mix(ink, surface, .3f)), start, label.length(), 0);
+                    }
                     setText(caption);
                 } else setText(label);
             }

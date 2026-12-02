@@ -27,8 +27,15 @@ public final class Personalizer {
     public static List<Candidate> rank(List<Candidate> base, List<MemoryEntry> memories,
                                         String code, boolean numeric, String prefix, String scope, long now,
                                         boolean allowRepeatedRepairs) {
+        return rank(base, memories, code, numeric, prefix, scope, now, allowRepeatedRepairs, rejectedTexts(memories, code, scope));
+    }
+    public static Set<String> rejectedTexts(List<MemoryEntry> memories, String code, String scope) {
         Set<String> blocked = new HashSet<>();
         for (MemoryEntry e : memories) if (e.rejected && e.scope.equals(scope) && e.code.equals(code)) blocked.add(e.text);
+        return blocked;
+    }
+    public static List<Candidate> rank(List<Candidate> base, List<MemoryEntry> memories, String code, boolean numeric,
+                                        String prefix, String scope, long now, boolean allowRepeatedRepairs, Set<String> blocked) {
         if (allowRepeatedRepairs && !numeric && prefix.isEmpty() && !memories.isEmpty())
             base = RepeatedPreference.apply(base, memories, code, scope, now, blocked);
         if (!blocked.isEmpty()) {

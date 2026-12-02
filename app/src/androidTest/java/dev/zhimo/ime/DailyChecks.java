@@ -172,6 +172,7 @@ final class DailyChecks {
         check(vault.clear(), "repeated preference fixture cleanup");
     }
     private void verifyHotwords(Context context) throws Exception {
+        DouyinBoardChecks.run();
         HotWords store = HotWords.get(context); store.clear(); long now = System.currentTimeMillis();
         org.json.JSONArray terms = new org.json.JSONArray().put(new org.json.JSONArray().put("知墨热词").put("zhi'mo're'ci"));
         org.json.JSONObject sample = new org.json.JSONObject().put("zhimoHotwords",1).put("published",now).put("words",terms);

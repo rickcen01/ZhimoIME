@@ -95,7 +95,7 @@ public final class TypoCandidates {
         return false;
     }
 
-    private static boolean neighborSubstitution(String input, String reading) {
+    static boolean neighborSubstitution(String input, String reading) {
         if (input.length() != reading.length()) return false;
         int i = 0;
         while (i < input.length() && input.charAt(i) == reading.charAt(i)) i++;
@@ -110,7 +110,7 @@ public final class TypoCandidates {
         return firstRow >= 0 && secondRow >= 0 && Math.abs(firstRow - secondRow) <= 1 && Math.abs(firstX - secondX) <= 115;
     }
 
-    private static boolean localReorder(String input, String reading) {
+    static boolean localReorder(String input, String reading) {
         if (input.length() != reading.length()) return false;
         int at = 0;
         while (at < input.length() && input.charAt(at) == reading.charAt(at)) at++;

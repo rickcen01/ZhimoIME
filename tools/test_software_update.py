@@ -60,6 +60,8 @@ def adb(*command, check=True, timeout=90):
 def fixtures():
     for name in ['app/src/main', 'third_party/sime/save', 'third_party/ocr']:
         shutil.copytree(ROOT / name, project / name, dirs_exist_ok=True)
+    (project / 'updates').mkdir(exist_ok=True)
+    shutil.copy2(ROOT / 'updates/community-lexicon.json', project / 'updates/community-lexicon.json')
     if not args.live:
         # Only this unpublished fixture gets a loopback transport. The downloaded
         # APKs are the actual production binaries, checked and installed by Android.
