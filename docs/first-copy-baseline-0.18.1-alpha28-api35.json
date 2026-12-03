@@ -1,0 +1,16 @@
+{
+  "version": "0.18.1-alpha28",
+  "avd": "Zhimo_API35",
+  "installedSha256": {
+    "dev.zhimo.ime": "2da6396debf4cd9ff253a4fa1f4a5ec7081f798c95a026b44d030db5a1cb11b7",
+    "dev.zhimo.ime.test": "5310da1bf7484ae5e275ac19005f1141a48c41f71af2535f4b149421ca584caf"
+  },
+  "suites": {
+    "copy-once": {
+      "checks": [
+        "switched to Android Settings immediately after one editor copy"
+      ],
+      "observed": "The private list stayed empty after the first copy."
+    }
+  }
+}

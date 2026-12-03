@@ -34,8 +34,12 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     private volatile Object clipboardJob, clipboardListJob;
     private final BroadcastReceiver screenOff = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            if (Intent.ACTION_USER_PRESENT.equals(intent.getAction())) { autoClipboard.invalidateStickerCapture(); return; }
-            autoClipboard.invalidate(); cancelClipboardJob(); if (keyboard != null) { keyboard.cancelTouches(); keyboard.clearSymbolSession(); if (keyboard.clipboardPanel() != null) keyboard.closePanel(); }
+            String action = intent.getAction();
+            if (Intent.ACTION_USER_PRESENT.equals(action) || Intent.ACTION_SCREEN_ON.equals(action)) {
+                autoClipboard.resumeIfUnlocked(); return;
+            }
+            if (Intent.ACTION_INPUT_METHOD_CHANGED.equals(action)) { autoClipboard.invalidate(); return; }
+            autoClipboard.screenOff(); cancelClipboardJob(); if (keyboard != null) { keyboard.cancelTouches(); keyboard.clearSymbolSession(); if (keyboard.clipboardPanel() != null) keyboard.closePanel(); }
         }
     };
     private Prefs prefs;
@@ -106,6 +110,8 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         autoClipboard.configure(false);
         IntentFilter off = new IntentFilter(Intent.ACTION_SCREEN_OFF);
         off.addAction(Intent.ACTION_USER_PRESENT);
+        off.addAction(Intent.ACTION_SCREEN_ON);
+        off.addAction(Intent.ACTION_INPUT_METHOD_CHANGED);
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(screenOff, off, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(screenOff, off);
         worker.setRemoveOnCancelPolicy(true); prefs.data.registerOnSharedPreferenceChangeListener(this);
@@ -161,6 +167,8 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         protectedClipField = sensitive && ((type & InputType.TYPE_MASK_CLASS) != InputType.TYPE_NULL
                 || (options & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0);
         autoClipboard.configure(protectedClipField);
+        autoClipboard.resumeIfUnlocked();
+        autoClipboard.reconcile();
         fieldType = type;
         numericField = (type & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_NUMBER
                 || (type & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_PHONE
@@ -172,6 +180,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     }
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
+        autoClipboard.reconcile();
         if (getWindow() != null) {
             updateNavigationColor();
             updateSecureWindow();
@@ -248,6 +257,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if ("communityWords".equals(key)) warmCommunityWords();
         if ("largeWords".equals(key)) warmLargeWords();
         if ("autoStickerCapture".equals(key)) autoClipboard.invalidateStickerCapture();
+        if ("sensitiveClips".equals(key)) autoClipboard.invalidate();
         if ("autoClip".equals(key) || "sensitiveClips".equals(key) || "incognito".equals(key)) autoClipboard.configure(protectedClipField);
         if (keyboard != null && !keyboard.matchesStyle(prefs)) {
             keyboard = new KeyboardView(this, this); setInputView(keyboard); updateNavigationColor();
@@ -338,6 +348,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                 // Secure the window before constructing previews or requesting their contents.
                 getWindow().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
                 keyboard.openClipboard();
+                autoClipboard.reconcile();
                 refreshClips();
             }
             return;

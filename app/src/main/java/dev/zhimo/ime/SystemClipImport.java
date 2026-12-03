@@ -4,6 +4,9 @@ import android.content.*;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PersistableBundle;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
 
 /** Capture only what Android has actually put on the shared clipboard. Never launch clipboard intents. */
@@ -13,6 +16,7 @@ final class SystemClipImport {
     SystemClipImport(Context context) { manager = context.getSystemService(ClipboardManager.class); prefs = new Prefs(context); }
     void listen(ClipboardManager.OnPrimaryClipChangedListener l) { manager.addPrimaryClipChangedListener(l); }
     void stop(ClipboardManager.OnPrimaryClipChangedListener l) { manager.removePrimaryClipChangedListener(l); }
+    ClipDescription description() { return manager.getPrimaryClipDescription(); }
     static final class Part {
         final String text; final Uri uri;
         Part(String text, Uri uri) { this.text = text; this.uri = uri; }
@@ -27,6 +31,20 @@ final class SystemClipImport {
         Snapshot(List<Part> parts, long timestamp, boolean sensitive) {
             this.parts = parts; this.timestamp = timestamp; this.sensitive = sensitive;
         }
+        // Used on the serial writer. Keep a receipt for duplicate callbacks without retaining the clipboard body.
+        byte[] fingerprint() {
+            try {
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                for (Part part : parts) {
+                    digest.update((byte) (part.uri == null ? 0 : 1));
+                    byte[] bytes = (part.uri == null ? part.text : part.uri.toString()).getBytes(StandardCharsets.UTF_8);
+                    for (int shift = 24; shift >= 0; shift -= 8) digest.update((byte) (bytes.length >>> shift));
+                    digest.update(bytes);
+                    Arrays.fill(bytes, (byte) 0);
+                }
+                return digest.digest();
+            } catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+        }
     }
     private boolean marked(ClipDescription d) throws PrivateClipboard.Problem {
         if (d == null) throw new PrivateClipboard.Problem("系统剪贴板为空或暂不可读取");
@@ -36,7 +54,10 @@ final class SystemClipImport {
         return sensitive;
     }
     Snapshot snapshot() throws PrivateClipboard.Problem {
-        marked(manager.getPrimaryClipDescription());
+        return snapshot(description());
+    }
+    Snapshot snapshot(ClipDescription description) throws PrivateClipboard.Problem {
+        marked(description);
         ClipData clip = manager.getPrimaryClip();
         if (clip == null) throw new PrivateClipboard.Problem("系统剪贴板为空");
         boolean secret = marked(clip.getDescription()); List<Part> parts = new ArrayList<>();

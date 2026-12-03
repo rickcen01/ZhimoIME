@@ -131,6 +131,11 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 autoClipboard(mode.equals("auto-clear"));
                 report.putString("stream", "PASS " + passed.size() + " automatic clipboard scenarios\n"); finish(-1, report); return;
             }
+            if (mode.equals("copy-once") || mode.equals("copy-once-clear") || mode.equals("copy-once-password")) {
+                if (mode.equals("copy-once-password")) missedPasswordCopy();
+                else firstCopy(mode.equals("copy-once-clear"));
+                report.putString("stream", "PASS " + passed.size() + " first-copy scenarios\n"); finish(-1, report); return;
+            }
             if (mode.equals("profiles")) { profiles(); report.putString("stream", "PASS " + passed.size() + " live profile scenarios\n"); finish(-1, report); return; }
             if (mode.equals("sticker-auto-ui")) {
                 autoStickerUi(); report.putString("stream","PASS "+String.join("; ",passed)); finish(-1,report); return;
@@ -1057,6 +1062,92 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         runOnMainSync(() -> editor.startActivity(action)); click("保存选中文字");
         focus(101); click("打开私人剪贴板"); clipCount(4);
         check(readPublicClip().equals("manual only"), "Android selection action saves without writing a system copy");
+    }
+    private String shellOutput(String command) {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(new ParcelFileDescriptor.AutoCloseInputStream(
+                getUiAutomation().executeShellCommand(command))))) {
+            StringBuilder output = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) output.append(line).append('\n');
+            return output.toString();
+        } catch (IOException failure) { throw new AssertionError(failure); }
+    }
+    private String clipAppOp(String command) { return shellOutput("cmd appops " + command); }
+    private final String op = "dev.zhimo.ime READ_CLIPBOARD";
+    private String readOpMode() {
+        String previous = clipAppOp("get " + op);
+        java.util.regex.Matcher mode = java.util.regex.Pattern.compile("(?:READ_CLIPBOARD: |Default mode: )(allow|foreground)").matcher(previous);
+        if (!mode.find()) throw new AssertionError("Clipboard access must initially be allowed on the QA AVD: " + previous);
+        return mode.group(1);
+    }
+    private void missedPasswordCopy() {
+        reset(101); focus(103);
+        String original = readOpMode();
+        try {
+            clipAppOp("set " + op + " ignore");
+            publicClip("qa-missed-password", false);
+            focus(101);
+        } finally { clipAppOp("set " + op + " " + original); }
+        click("打开私人剪贴板"); clipCount(1);
+        check(secureImeWindow(), "a missed unmarked copy from the password editor is recovered after leaving the field");
+    }
+    private void firstCopy(boolean clear) {
+        reset(101);
+        String original = readOpMode();
+        String first = "qa-first-copy";
+        final EditText source = editor.findViewById(101);
+        runOnMainSync(() -> { source.setText(first); source.selectAll(); });
+        try {
+            clipAppOp("set " + op + " ignore");
+            if (!clipAppOp("get " + op).contains("READ_CLIPBOARD: ignore")) throw new AssertionError("Cannot suspend Android clipboard delivery");
+            runOnMainSync(() -> {
+                if (!source.onTextContextMenuItem(android.R.id.copy)) throw new AssertionError("Editor copy failed");
+                editor.startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
+            });
+            boolean settingsVisible = false;
+            for (int i = 0; i < 100 && !settingsVisible; i++) {
+                AccessibilityNodeInfo active = getUiAutomation().getRootInActiveWindow();
+                settingsVisible = active != null && "com.android.settings".contentEquals(active.getPackageName());
+                if (!settingsVisible) SystemClock.sleep(80);
+            }
+            check(settingsVisible, "switched to Android Settings immediately after one editor copy");
+        } finally { clipAppOp("set " + op + " " + original); }
+        shellOutput("am start -W --activity-reorder-to-front --activity-single-top -n dev.zhimo.ime.test/dev.zhimo.ime.TestEditorActivity");
+        for (int i = 0; i < 100 && !editor.hasWindowFocus(); i++) SystemClock.sleep(80);
+        if (!editor.hasWindowFocus()) throw new AssertionError("Could not return to original copy source");
+        focus(101); click("打开私人剪贴板"); clipCount(1);
+        check(true, "focus and panel opening recover the first copy without another copy or manual import");
+        if (clear) {
+            for (int i = 0; i < 60 && !readPublicClip().isEmpty(); i++) SystemClock.sleep(50);
+            check(readPublicClip().isEmpty(), "recovered copy clears the system clipboard after saving");
+        } else {
+            check(first.equals(readPublicClip()), "keep-system policy retains the original shared clip");
+            click("删除第 1 条"); click("确认删除");
+            click("返回"); click("打开私人剪贴板"); waitNode("选中文字后可存入。内容会保留到你手动删除。");
+            SystemClock.sleep(400);
+            check(find("删除第 1 条") == null && first.equals(readPublicClip()), "opening again does not resurrect a deleted item from the system clipboard");
+            publicClip(first, false); clipCount(1);
+        }
+        publicClip("qa-second", false); clipCount(2);
+        publicClip(first, false);
+        if (clear) {
+            for (int i = 0; i < 60 && !readPublicClip().isEmpty(); i++) SystemClock.sleep(50);
+        } else SystemClock.sleep(300);
+        clipCount(2);
+        runOnMainSync(() -> source.setSelection(source.length()));
+        click("粘贴第 1 条"); waitText(101, first + first);
+        check(true, "open list updates and copying identical text again makes it newest without a duplicate row");
+        try {
+            clipAppOp("set " + op + " ignore");
+            publicClip("qa-transient-read", false);
+            click("打开私人剪贴板"); waitNode("从系统收存");
+        } finally { clipAppOp("set " + op + " " + original); }
+        clipCount(3);
+        check(true, "visible clipboard recovers from a temporarily denied read without tapping again");
+        click("自动收存 ✓"); publicClip("qa-while-disabled", false); click("自动收存");
+        click("返回"); click("打开私人剪贴板"); clipCount(3);
+        check("qa-while-disabled".equals(readPublicClip()), "re-enabling auto capture does not save or clear the disabled-period copy");
+        click("返回");
     }
     private void privateClipboard() {
         final String saved = "仅保存在测试设备 😀", sentinel = "system-fixture";

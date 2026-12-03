@@ -194,6 +194,13 @@ public final class SmokeInstrumentation extends Instrumentation {
                 check(page.count == 1 && page.rows.get(0).line.contains("敏感内容"), "one masked entry");
                 report.putString("stream", "PASS selected screen text saved to private vault"); finish(-1, report); return;
             }
+            if (mode.equals("verify-missed-password")) {
+                PrivateClipboard vault = PrivateClipboard.get(context);
+                PrivateClipboard.Page page = vault.page(0);
+                check(page.count == 1 && page.rows.get(0).line.contains("敏感内容"), "recovered password preview masked");
+                check(vault.text(page.rows.get(0).id).equals("qa-missed-password"), "original fixture text saved");
+                report.putString("stream", "PASS recovered password is stored once with a masked preview"); finish(-1, report); return;
+            }
             if (mode.equals("update-hosts")) {
                 report.putString("stream", dev.zhimo.hotwords.UpdateSourceChecks.run());
                 finish(-1, report); return;
