@@ -6,6 +6,8 @@
 
 同一套 31 项检查也在 Android 8.0 模拟器上全部通过。两台模拟器使用相同的正式 APK 和测试 APK，记录包含每个安装包的 SHA-256。[Android 8 检查](first-copy-0.18.2-alpha29-api26.json) · [发行包审计](apk-audit.json)
 
+从已发布的 alpha28 分别选择 GitHub 和 GitLab，在两台模拟器完成应用内覆盖更新。首次并行访问公开源时遇到网络中断，重试后两边均可下载，经一次系统安装确认更新至 alpha29，已安装 APK 的摘要一致。[Android 8 · GitHub](software-update-0.18.2-alpha29-emulator-5592-github.json) · [Android 15 · GitLab](software-update-0.18.2-alpha29-emulator-5590-gitlab.json)
+
 # Android 0.18.1-alpha28 验证
 
 在 Android 8.0 模拟器中切换知墨、讯飞、搜狗、微信、Gboard 和 SwiftKey 六种输入习惯，分别在同一屏幕坐标点两次表情和私人剪贴板。六种布局均在第二次点击后显示原键盘。打开表情后点编辑可直接切换，在编辑面板用实体按键输入 `n` 后可看到拼音候选。另有 29 项隐私检查通过，包含密码框、禁止个性化输入框以及九宫格候选展开。核心测试的 179 项断言通过。[六种布局和隐私检查](toolbar-panels-0.18.1-alpha28-api26.json) · [核心测试记录](core-tests-0.18.1-alpha28.txt)
