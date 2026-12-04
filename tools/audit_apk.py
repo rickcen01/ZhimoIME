@@ -47,11 +47,16 @@ assert re.search(r'fullBackupContent[^\n]*=false', manifest), 'Legacy backup mus
 checked = []
 with zipfile.ZipFile(APK) as bundle:
     assert bundle.getinfo('resources.arsc').compress_type == zipfile.ZIP_STORED
-    if int(VERSION_CODE) >= 25:
-        tone = bundle.getinfo('res/raw/delete_tick.wav')
+    sound_samples = {}
+    for since, filename, field in [(25, 'delete_tick.wav', 'deleteRepeatSample'), (30, 'key_click.wav', 'keyClickSample')]:
+        if int(VERSION_CODE) < since:
+            continue
+        tone = bundle.getinfo('res/raw/' + filename)
         assert tone.compress_type == zipfile.ZIP_STORED, 'SoundPool requires an uncompressed raw resource'
         packaged_tone = bundle.read(tone)
-        assert packaged_tone == (ROOT / 'app/src/main/res/raw/delete_tick.wav').read_bytes()
+        assert packaged_tone == (ROOT / 'app/src/main/res/raw' / filename).read_bytes()
+        sound_samples[field] = {'file': tone.filename, 'bytes': tone.file_size, 'stored': True,
+                                'sha256': hashlib.sha256(packaged_tone).hexdigest()}
     dex = bundle.read('classes.dex')
     community = json.loads(bundle.read('assets/community-lexicon.json'))
     extended = json.loads(bundle.read('assets/extended-lexicon.json'))
@@ -110,9 +115,7 @@ report = {'apk': APK.name, 'sha256': hashlib.sha256(APK.read_bytes()).hexdigest(
           'mediaProvider': {'authority': 'dev.zhimo.ime.media', 'exported': False, 'individualReadGrants': True}, 'abis': ['arm64-v8a', 'x86_64'],
           'modelSha256Verified': checked, 'testCodeExcluded': True, 'zipAlignment16KB': True,
           'nativeSegmentAlignment16KB': True}
-if int(VERSION_CODE) >= 25:
-    report['deleteRepeatSample'] = {'file': tone.filename, 'bytes': tone.file_size, 'stored': True,
-                                    'sha256': hashlib.sha256(packaged_tone).hexdigest()}
+report.update(sound_samples)
 # Only the public data and release downloaders can open HTTP connections.
 network = ROOT / 'app/src/main/java'
 preferences = (network/'dev/zhimo/ime/Prefs.java').read_text('utf8')

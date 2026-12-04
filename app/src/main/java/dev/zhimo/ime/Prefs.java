@@ -11,7 +11,9 @@ final class Prefs {
     boolean t9() { return data.getBoolean("t9", false); }
     boolean haptic() { return data.getBoolean("haptic", true); }
     boolean sound() { return data.getBoolean("keySound", false); }
-    int feedbackStyle() { return Math.max(0, Math.min(2, data.getInt("feedbackStyle", 1))); }
+    boolean systemKeySound() { return data.getBoolean("systemKeySound", false); }
+    static final int FIRM_FEEDBACK = 3;
+    int feedbackStyle() { return Math.max(0, Math.min(FIRM_FEEDBACK, data.getInt("feedbackStyle", FIRM_FEEDBACK))); }
     int soundVolume() { return Math.max(0, Math.min(100, data.getInt("soundVolume", 35))); }
     boolean autoClip() { return data.getBoolean("autoClip", true); }
     boolean autoStickerCapture() { return data.getBoolean("autoStickerCapture", false); }
@@ -19,6 +21,7 @@ final class Prefs {
     boolean clearSystemClip() { return data.getBoolean("clearSystemClip", true); }
     boolean sensitiveClips() { return data.getBoolean("sensitiveClips", true); }
     boolean preview() { return data.getBoolean("pressPreview", true); }
+    boolean wideKeycaps() { return data.getBoolean("wideKeycaps", true); }
     boolean flick() { return data.getBoolean("flickAlternate", true); }
     int holdMillis() { return data.getInt("holdMillis", android.view.ViewConfiguration.getLongPressTimeout()); }
     boolean correction() { return data.getBoolean("correction", true); }

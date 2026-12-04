@@ -48,7 +48,8 @@ final class KeyboardView extends LinearLayout {
     private final TextView status, idleStatus, preview;
     private final Button tools, emoji, edit, idleUndo, toolbarClip, footClip;
     private final LinearLayout footBar;
-    private boolean previewVisible;
+    private boolean previewInOverlay;
+    private final boolean wideKeycaps;
     private final android.graphics.Rect previewBounds = new android.graphics.Rect();
     private final Button privacy, hide, layout, expand, clear, literal, undo;
     private final LinearLayout syllableRow, candidateGrid;
@@ -79,6 +80,7 @@ final class KeyboardView extends LinearLayout {
         windowWidthPx = getResources().getDisplayMetrics().widthPixels;
         layoutOrientation = getResources().getConfiguration().orientation;
         profile = prefs.profile(); font = prefs.font(); letterSize = prefs.keySize(); choiceSize = prefs.candidateSize();
+        wideKeycaps = prefs.wideKeycaps();
         keyFace = Typeface.create(font.equals("medium") ? "sans-serif-medium" : font.equals("light") ? "sans-serif-light" : "sans-serif", Typeface.NORMAL);
         boolean dark = Ui.dark(context);
         ink = dark ? 0xffeff2f1 : profile == KeyboardProfile.IFLYTEK ? Color.BLACK : 0xff202b30;
@@ -146,6 +148,10 @@ final class KeyboardView extends LinearLayout {
         statusBar = new LinearLayout(context); statusBar.addView(status, new LayoutParams(0, -1, 1));
         literal = small("原样", "LITERAL"); literal.setContentDescription("原样上屏"); statusBar.addView(literal, new LayoutParams(Ui.dp(context, 42), -1));
         clear = small("清空", "CLEAR"); clear.setContentDescription("清空拼音"); statusBar.addView(clear, new LayoutParams(Ui.dp(context, 42), -1));
+        clear.setOnClickListener(v -> {
+            feedback.play("");
+            actions.key(!shownComposing && !shown.isEmpty() ? "DISMISS_PREDICTIONS" : "CLEAR");
+        });
         undo = small("撤销选词", "UNDO"); statusBar.addView(undo, new LayoutParams(Ui.dp(context, 60), -1));
         clear.setVisibility(GONE); literal.setVisibility(GONE); undo.setVisibility(GONE);
         syllableDock = Ui.column(context);
@@ -281,7 +287,7 @@ final class KeyboardView extends LinearLayout {
     }
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        feedback.prepareDeleteRepeat();
+        feedback.attach();
         post(this::requestApplyInsets);
     }
     private boolean iflyPortrait() {
@@ -313,13 +319,14 @@ final class KeyboardView extends LinearLayout {
         int outside = Math.max(0, screenBottom - screenPosition[1] - getHeight());
         if (outside != outsideBottom) { outsideBottom = outside; applyKeyboardPadding(); }
     }
-    private void applyKeyboardPadding() {
+    void applyKeyboardPadding() {
         int width = windowWidthPx;
         int inset = Math.max(0, Math.min(Ui.dp(getContext(), 76),
                 Math.min(width / 6, width - Ui.dp(getContext(), 280))));
         String hand = prefs.hand();
         int pad = iflyPortrait() ? referencePx(IflyKeyboardMetrics.SIDE)
                 : measuredPortrait() ? profilePx(profile.portrait.side) : Ui.dp(getContext(), profile.sidePaddingDp());
+        if (wideKeycaps) pad = Math.max(0, pad - Ui.dp(getContext(), .65f));
         int navInside = Math.max(0, navigationBottom - outsideBottom);
         int boardFoot = Ui.dp(getContext(), prefs.bottomSpace());
         if (measuredPortrait())
@@ -378,7 +385,7 @@ final class KeyboardView extends LinearLayout {
     }
     boolean matchesStyle(Prefs current) {
         return profile == current.profile() && letterSize == current.keySize()
-                && choiceSize == current.candidateSize() && font.equals(current.font());
+                && choiceSize == current.candidateSize() && font.equals(current.font()) && wideKeycaps == current.wideKeycaps();
     }
     int surfaceColor() { return surface; }
     private Button icon(Button button, int resource) {
@@ -390,7 +397,7 @@ final class KeyboardView extends LinearLayout {
     }
     private void showPreview(Button key, String label) {
         if (key == null || privateDisplay || !prefs.preview() || !isShown()) {
-            if (previewVisible) { getOverlay().remove(preview); previewVisible = false; preview.setText(""); }
+            if (previewInOverlay && preview.getVisibility() == VISIBLE) { preview.setVisibility(INVISIBLE); preview.setText(""); }
             return;
         }
         key.getDrawingRect(previewBounds); offsetDescendantRectToMyCoords(key, previewBounds);
@@ -398,7 +405,8 @@ final class KeyboardView extends LinearLayout {
         int height = Ui.dp(getContext(), 45);
         int left = Math.max(0, Math.min(getWidth() - width, previewBounds.centerX() - width / 2));
         int top = Math.max(0, previewBounds.top - height + Ui.dp(getContext(), 2));
-        if (!previewVisible) { getOverlay().add(preview); previewVisible = true; }
+        if (!previewInOverlay) { getOverlay().add(preview); previewInOverlay = true; }
+        preview.setVisibility(VISIBLE);
         preview.setText(label);
         preview.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
         preview.layout(left, top, left + width, top + height);
@@ -565,7 +573,7 @@ final class KeyboardView extends LinearLayout {
             if (!spacer) {
                 Button key = (Button)b;
                 styleKey(key, actions[i]); String alt = alternate(actions[i]);
-                if (!alt.isEmpty() || actions[i].equals("SPACE")) {
+                if (actions[i].length() == 1 || actions[i].equals("SPACE")) {
                     ((KeyButton)key).hint = alt; keys.bind(key, alt, actions[i].equals("SPACE"));
                 }
             }
@@ -621,7 +629,7 @@ final class KeyboardView extends LinearLayout {
         if (weighted && action.matches("[2-9]")) {
             b.setAllCaps(true); ((KeyButton) b).hint = action; keys.bind(b, action, false);
             b.setTextSize(letterSize);
-        }
+        } else if (action.length() == 1) keys.bind(b, "", false);
         styleKey(b, action);
         LayoutParams params = new GridParams(weighted ? 0 : -1, cellHeightPx(), 1, weighted ? 1 : 0);
         parent.addView(b, params);
@@ -653,7 +661,7 @@ final class KeyboardView extends LinearLayout {
         int height = landscape ? Math.round(prefs.height() * 0.72f) : prefs.height();
         if (this.mode.equals(mode + enterLabel) && lastT9 == t9 && lastAscii == ascii && keyHeight == height && lastNumbers == prefs.numberRow() && numericField == numeric && fieldType == variation) {
             if (mode.equals("en") && (lastShift != shift || lastCaps != caps)) updateCase(keys, shift, caps);
-            lastShift = shift; lastCaps = caps; applyKeyboardPadding(); return;
+            lastShift = shift; lastCaps = caps; return;
         }
         if (symbolPanel != null) { symbolGroup = symbolPanel.group(); symbolPanel = null; }
         fieldType = variation;
@@ -757,9 +765,9 @@ final class KeyboardView extends LinearLayout {
         privacySwitch(privacy);
         literal.setVisibility(composing ? VISIBLE : GONE);
         boolean predicting = !composing && !candidates.isEmpty();
-        clear.setText(predicting ? "×" : "清空");
-        clear.setContentDescription(predicting ? "关闭联想" : "清空拼音");
-        clear.setOnClickListener(v -> { feedback.play(""); actions.key(predicting ? "DISMISS_PREDICTIONS" : "CLEAR"); });
+        String clearLabel = predicting ? "×" : "清空", clearDescription = predicting ? "关闭联想" : "清空拼音";
+        if (!android.text.TextUtils.equals(clear.getText(), clearLabel)) clear.setText(clearLabel);
+        if (!android.text.TextUtils.equals(clear.getContentDescription(), clearDescription)) clear.setContentDescription(clearDescription);
         clear.setVisibility(composing || predicting ? VISIBLE : GONE);
         undo.setVisibility(canUndo ? VISIBLE : GONE);
         // Reserve the same height from the idle Chinese layout through composing
@@ -920,7 +928,9 @@ final class KeyboardView extends LinearLayout {
         candidateScroll.setVisibility(expanded ? GONE : VISIBLE);
         expandedTitle.setVisibility(expanded ? VISIBLE : GONE);
         icon(expand, expanded ? R.drawable.key_up : R.drawable.key_down);
-        expand.setText(expanded ? "⌃" : "⌄"); expand.setContentDescription(expanded ? "收起候选" : "展开候选");
+        String arrow = expanded ? "⌃" : "⌄", description = expanded ? "收起候选" : "展开候选";
+        if (!android.text.TextUtils.equals(expand.getText(), arrow)) expand.setText(arrow);
+        if (!android.text.TextUtils.equals(expand.getContentDescription(), description)) expand.setContentDescription(description);
         if (!expanded) return;
         int width = keyboardWidthPx();
         if (gridWidthPx != width) {
@@ -1036,6 +1046,7 @@ final class KeyboardView extends LinearLayout {
             if (face == null) return;
             int gap = iflyPortrait() ? referencePx(IflyKeyboardMetrics.GAP_X)
                     : measuredPortrait() ? profilePx(profile.portrait.insetX) : Ui.dp(getContext(), profile.horizontalInset());
+            if (wideKeycaps && gap > 1) gap = Math.max(1, gap - Ui.dp(getContext(), .65f));
             int inset = iflyPortrait() ? referencePx(IflyKeyboardMetrics.GAP_Y)
                     : measuredPortrait() ? profilePx(profile.portrait.insetY) : Ui.dp(getContext(), profile.verticalInset());
             int extra = innerSide * (iflyPortrait() ? referencePx(17) : Ui.dp(getContext(), 4));
@@ -1315,6 +1326,7 @@ final class KeyboardView extends LinearLayout {
         }
     }
     @Override protected void onDetachedFromWindow() {
+        if (previewInOverlay) { getOverlay().remove(preview); previewInOverlay = false; preview.setText(""); }
         stopRepeat(); if (clipboard != null) closePanel();
         feedback.release();
         if (wordMenu != null) wordMenu.dismiss(); super.onDetachedFromWindow();

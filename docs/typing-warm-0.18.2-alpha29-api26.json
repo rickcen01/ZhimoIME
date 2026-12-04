@@ -1,0 +1,76 @@
+{
+  "apk": "ZhimoIME-0.18.2-alpha29.apk",
+  "apkSha256": "249e5121fcf5a7a3b048c7327697d735c1efc988c52ca3333825ee039fd7a193",
+  "instrumentationSha256": "d9352e2e9fa5438af9c18e8b5b62b0982676d0b2fde31b73b6f393378f388825",
+  "avd": "Zhimo_API26",
+  "capture": "EmulatorController.streamAudio, 48 kHz mono PCM16; injection and packet clocks aligned via adb",
+  "clockDriftMs": -0.1,
+  "cases": [
+    {
+      "gesture": "warm0",
+      "holdMs": 42,
+      "onsetFromDownMs": [
+        112.8
+      ],
+      "peakPcm16": 10828
+    },
+    {
+      "gesture": "warm1",
+      "holdMs": 40,
+      "onsetFromDownMs": [
+        107.3
+      ],
+      "peakPcm16": 10650
+    },
+    {
+      "gesture": "warm2",
+      "holdMs": 40,
+      "onsetFromDownMs": [
+        122.0
+      ],
+      "peakPcm16": 10768
+    },
+    {
+      "gesture": "warm3",
+      "holdMs": 42,
+      "onsetFromDownMs": [
+        116.2,
+        171.9
+      ],
+      "peakPcm16": 10643
+    },
+    {
+      "gesture": "warm4",
+      "holdMs": 39,
+      "onsetFromDownMs": [
+        128.2
+      ],
+      "peakPcm16": 10670
+    },
+    {
+      "gesture": "warm5",
+      "holdMs": 39,
+      "onsetFromDownMs": [
+        118.2
+      ],
+      "peakPcm16": 10732
+    },
+    {
+      "gesture": "warm6",
+      "holdMs": 40,
+      "onsetFromDownMs": [
+        122.8
+      ],
+      "peakPcm16": 10692
+    },
+    {
+      "gesture": "warm7",
+      "holdMs": 38,
+      "onsetFromDownMs": [
+        119.1
+      ],
+      "peakPcm16": 10692
+    }
+  ],
+  "medianOnsetFromDownMs": 118.65
+}

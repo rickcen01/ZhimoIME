@@ -1,0 +1,114 @@
+{
+  "avd": "Zhimo_API26",
+  "mode": "delete-feedback-local",
+  "apkSha256": "ec989d497da568101399e3530d91699d6145f6721832c7c35a089ebe95f03291",
+  "instrumentationSha256": "f865c7b8fd44cd97210329b4c10bc6229d661b6d18edaac01acb86daa6a847cb",
+  "measurement": "Actual editor deletions and calls to AudioManager.playSoundEffect(int, float) and IAudioTrack starts to audioserver from the IME process, measured using Android 8 Binder tracing.",
+  "cases": [
+    {
+      "gesture": "tap",
+      "deleted": 1,
+      "systemSoundRequests": 1,
+      "localTrackStarts": 0
+    },
+    {
+      "gesture": "release",
+      "deleted": 11,
+      "systemSoundRequests": 1,
+      "localTrackStarts": 10
+    },
+    {
+      "gesture": "cancel",
+      "deleted": 11,
+      "systemSoundRequests": 1,
+      "localTrackStarts": 10
+    },
+    {
+      "gesture": "slide out",
+      "deleted": 11,
+      "systemSoundRequests": 1,
+      "localTrackStarts": 10
+    },
+    {
+      "gesture": "composing",
+      "deleted": 10,
+      "systemSoundRequests": 1,
+      "localTrackStarts": 9
+    },
+    {
+      "gesture": "silent ringer",
+      "deleted": 11,
+      "systemSoundRequests": 0,
+      "localTrackStarts": 0
+    },
+    {
+      "gesture": "system sounds off",
+      "deleted": 11,
+      "systemSoundRequests": 0,
+      "localTrackStarts": 0
+    },
+    {
+      "gesture": "sound off",
+      "deleted": 11,
+      "systemSoundRequests": 0,
+      "localTrackStarts": 0
+    },
+    {
+      "gesture": "zero volume",
+      "deleted": 11,
+      "systemSoundRequests": 0,
+      "localTrackStarts": 0
+    }
+  ],
+  "unloadedSampleSystemFallback": true,
+  "toneRoutingOnDown": [
+    {
+      "tone": "system",
+      "key": "q",
+      "systemRequests": 1,
+      "localTrackStarts": 0
+    },
+    {
+      "tone": "system",
+      "key": "\u7a7a\u683c\u6216\u9009\u62e9\u9996\u5019\u9009",
+      "systemRequests": 1,
+      "localTrackStarts": 0
+    },
+    {
+      "tone": "system",
+      "key": "\uff0c",
+      "systemRequests": 1,
+      "localTrackStarts": 0
+    },
+    {
+      "tone": "system",
+      "key": "5",
+      "systemRequests": 1,
+      "localTrackStarts": 0
+    },
+    {
+      "tone": "crisp",
+      "key": "q",
+      "systemRequests": 0,
+      "localTrackStarts": 1
+    },
+    {
+      "tone": "crisp",
+      "key": "\u7a7a\u683c\u6216\u9009\u62e9\u9996\u5019\u9009",
+      "systemRequests": 0,
+      "localTrackStarts": 1
+    },
+    {
+      "tone": "crisp",
+      "key": "\uff0c",
+      "systemRequests": 0,
+      "localTrackStarts": 1
+    },
+    {
+      "tone": "crisp",
+      "key": "5",
+      "systemRequests": 0,
+      "localTrackStarts": 1
+    }
+  ]
+}

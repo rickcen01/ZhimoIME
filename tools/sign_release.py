@@ -77,6 +77,8 @@ def keyboard_permissions(code):
         permissions.update(("READ_EXTERNAL_STORAGE", "READ_MEDIA_IMAGES", "READ_MEDIA_VISUAL_USER_SELECTED"))
     if code >= 23:
         permissions.add("MANAGE_EXTERNAL_STORAGE")
+    if code >= 30:
+        permissions.add("VIBRATE")
     return {"android.permission." + name for name in permissions}
 
 

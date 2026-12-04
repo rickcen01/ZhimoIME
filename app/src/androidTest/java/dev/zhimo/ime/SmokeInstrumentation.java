@@ -23,6 +23,38 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (mode.equals("touch-response-setup") || mode.equals("touch-response-restore")) {
+                Prefs prefs = new Prefs(context);
+                android.content.SharedPreferences saved = context.getSharedPreferences("qa.touch.original", 0);
+                String[] names = {"profile", "hand", "english", "t9", "incognito", "haptic", "feedbackStyle", "flickAlternate", "holdMillis", "wideKeycaps"};
+                android.content.SharedPreferences.Editor edit = prefs.data.edit();
+                if (mode.endsWith("-setup")) {
+                    // Only write the fixture's own keys, restoring absence as well as explicit settings.
+                    if (!saved.contains("active")) {
+                        android.content.SharedPreferences.Editor backup = saved.edit().putBoolean("active", true);
+                        Map<String, ?> before = prefs.data.getAll();
+                        for (String name : names) if (before.containsKey(name))
+                            backup.putString(name, new org.json.JSONArray().put(before.get(name)).toString());
+                        if (!backup.commit()) throw new IOException("Cannot save test settings");
+                    }
+                    edit.putString("profile", "iflytek").putString("hand", "full").putBoolean("t9", false)
+                            .putBoolean("english", true).putBoolean("incognito", false).putBoolean("haptic", true)
+                            .remove("feedbackStyle").putBoolean("flickAlternate", true).putInt("holdMillis", 700)
+                            .remove("wideKeycaps");
+                } else if (saved.contains("active")) {
+                    for (String name : names) {
+                        edit.remove(name);
+                        if (!saved.contains(name)) continue;
+                        Object v = new org.json.JSONArray(saved.getString(name, "[]")).get(0);
+                        if (v instanceof Boolean) edit.putBoolean(name, (Boolean)v);
+                        else if (v instanceof Integer) edit.putInt(name, (Integer)v);
+                        else edit.putString(name, (String)v);
+                    }
+                }
+                if (!edit.commit()) throw new IOException("Cannot change test settings");
+                if (mode.endsWith("-restore")) saved.edit().clear().commit();
+                report.putString("stream", "PASS touch response fixture"); finish(-1, report); return;
+            }
             if (mode.equals("toolbar-setup") || mode.equals("toolbar-restore")) {
                 Prefs prefs = new Prefs(context);
                 android.content.SharedPreferences saved = context.getSharedPreferences("qa.toolbar.original", 0);
@@ -113,7 +145,14 @@ public final class SmokeInstrumentation extends Instrumentation {
                     trace.start();
                     int requests;
                     try {
-                        runOnMainSync(() -> new KeyFeedback(new android.view.View(context), prefs).playDeleteRepeat());
+                        runOnMainSync(() -> {
+                            KeyFeedback feedback = new KeyFeedback(new android.view.View(context), prefs);
+                            feedback.attach();
+                            try {
+                                // SoundPool delivers its load callback on this looper after this call.
+                                feedback.playDeleteRepeat();
+                            } finally { feedback.release(); }
+                        });
                     } finally { requests = trace.stop(); }
                     check(requests == 1 && trace.trackStarts == 0, "Unloaded repeat sample must use one system sound");
                     report.putString("stream", "PASS unloaded sample used one system playback request");

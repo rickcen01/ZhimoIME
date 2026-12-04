@@ -2,6 +2,7 @@ package dev.zhimo.ime;
 
 import android.content.Context;
 import android.graphics.Rect;
+import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 import android.widget.Button;
@@ -33,7 +34,7 @@ final class TypingGrid extends LinearLayout {
     private int pointer = -1, cursorSteps;
     private float downX, downY;
     private Key origin, current;
-    private boolean swiped, changedKey, draggingSpace, physicalClick;
+    private boolean swiped, changedKey, draggingSpace, physicalClick, holdArmed;
     private final Runnable longPress = () -> complete(true);
 
     TypingGrid(Context context, Prefs prefs, Feedback feedback) {
@@ -56,29 +57,36 @@ final class TypingGrid extends LinearLayout {
     void clearKeys() { cancelPress(); keys.clear(); removeAllViews(); }
     boolean physicalClick() { return physicalClick; }
     private Key at(float x, float y) {
-        for (Key key : keys) if (key.bounds.contains((int) Math.floor(x), (int) Math.floor(y))) return key;
+        int px = (int)Math.floor(x), py = (int)Math.floor(y);
+        for (int i = 0; i < keys.size(); i++) {
+            Key key = keys.get(i);
+            if (key.bounds.contains(px, py)) return key;
+        }
         return null;
     }
+    private void disarmHold() {
+        if (holdArmed) { removeCallbacks(longPress); holdArmed = false; }
+    }
     void cancelPress() {
-        removeCallbacks(longPress);
+        disarmHold();
         if (current != null) current.button.setPressed(false);
         feedback.preview(null, "");
         pointer = -1; origin = current = null; swiped = changedKey = draggingSpace = false; cursorSteps = 0;
     }
     private void select(Key key) {
-        removeCallbacks(longPress);
         if (current != null) current.button.setPressed(false);
         current = key;
         if (key == null) { feedback.preview(null, ""); return; }
         key.button.setPressed(true);
         feedback.preview(key.space ? null : key.button, key.button.getText().toString());
-        if (!key.alt.isEmpty() && !changedKey) postDelayed(longPress, prefs.holdMillis());
     }
     private void complete(boolean held) {
         Key key = current; boolean alternate = held || swiped, cursorOnly = draggingSpace;
         cancelPress();
         if (key == null || cursorOnly || !key.button.isShown()) return;
-        if (alternate && !key.alt.isEmpty()) {
+        if (held && key.alt.isEmpty()) {
+            key.button.performLongClick();
+        } else if (alternate && !key.alt.isEmpty()) {
             if (held) feedback.hold();
             feedback.literal(key.alt);
         } else {
@@ -89,7 +97,8 @@ final class TypingGrid extends LinearLayout {
     private void move(float x, float y) {
         if (origin == null) return;
         float dx = x - downX, dy = y - downY;
-        if (dx * dx + dy * dy > slop * slop) removeCallbacks(longPress);
+        boolean moved = dx * dx + dy * dy > slop * slop;
+        if (moved) disarmHold();
         if (origin.space) {
             if (!draggingSpace && Math.abs(dy) > origin.bounds.height() && Math.abs(dy) > Math.abs(dx)) { cancelPress(); return; }
             if (feedback.composing()) return;
@@ -104,7 +113,7 @@ final class TypingGrid extends LinearLayout {
         // A vertical flick is armed only on the original key. A diagonal correction stays a letter.
         if (!changedKey && !origin.alt.isEmpty() && prefs.flick() && -dy >= Math.max(slop * 2, origin.bounds.height() * .44f)
                 && -dy > Math.abs(dx) * 1.4f) {
-            if (!swiped) { removeCallbacks(longPress); swiped = true; feedback.preview(origin.button, origin.alt); }
+            if (!swiped) { disarmHold(); swiped = true; feedback.preview(origin.button, origin.alt); }
             return;
         }
         if (swiped) {
@@ -112,8 +121,13 @@ final class TypingGrid extends LinearLayout {
             swiped = false; select(origin);
         }
         if (current != null) {
+            // A tap on a seam can settle on either side by a few pixels. Once the
+            // finger actually travels, let it correct into the visible neighbouring key.
+            if (current == origin && !changedKey && !moved) return;
             Rect b = current.bounds;
-            if (x >= b.left - slop && x < b.right + slop && y >= b.top - slop && y < b.bottom + slop) return;
+            int horizontal = Math.min(slop, b.width() / 8);
+            int vertical = Math.min(slop, b.height() / 8);
+            if (x >= b.left - horizontal && x < b.right + horizontal && y >= b.top - vertical && y < b.bottom + vertical) return;
         }
         Key next = at(x, y); if (next != null && next.space) next = null;
         if (next != current) { changedKey = true; select(next); }
@@ -122,19 +136,34 @@ final class TypingGrid extends LinearLayout {
         int action = event.getActionMasked(), index = event.getActionIndex();
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
             float x = event.getX(index), y = event.getY(index);
-            if (action == MotionEvent.ACTION_POINTER_DOWN) feedback.stopRepeat();
-            // Resolve the older key before the new one, even when the younger finger lifts first.
-            if (pointer >= 0) complete(false);
             Key key = at(x, y);
+            // Starting the younger finger's feedback must not wait for the previous
+            // commit, which can synchronously replace views or call the editor.
+            if (key != null) feedback.press(key.button, key.space);
+            if (action == MotionEvent.ACTION_POINTER_DOWN) {
+                feedback.stopRepeat();
+                if (pointer >= 0) {
+                    int older = event.findPointerIndex(pointer);
+                    if (older >= 0) move(event.getX(older), event.getY(older));
+                    complete(false);
+                    // A previous action may have rebuilt the grid.
+                    key = at(x, y);
+                }
+            } else if (pointer >= 0) cancelPress();
             if (key != null) {
                 pointer = event.getPointerId(index); origin = key; downX = x; downY = y;
-                feedback.press(key.button, key.space);
                 select(key);
+                if (!key.alt.isEmpty() || key.button.isLongClickable()) {
+                    holdArmed = true;
+                    long delay = event.getEventTime() + prefs.holdMillis() - SystemClock.uptimeMillis();
+                    postDelayed(longPress, Math.max(0, delay));
+                }
             }
         } else if (action == MotionEvent.ACTION_MOVE && pointer >= 0) {
             int pos = event.findPointerIndex(pointer); if (pos >= 0) move(event.getX(pos), event.getY(pos));
         } else if ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) && event.getPointerId(index) == pointer) {
-            move(event.getX(index), event.getY(index)); complete(false);
+            if ((event.getFlags() & MotionEvent.FLAG_CANCELED) != 0) cancelPress();
+            else { move(event.getX(index), event.getY(index)); complete(false); }
         } else if (action == MotionEvent.ACTION_CANCEL) cancelPress();
         return super.dispatchTouchEvent(event);
     }

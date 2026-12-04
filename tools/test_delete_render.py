@@ -33,10 +33,10 @@ def connect(serial, sdk, directory):
     discovery = Path(os.environ['LOCALAPPDATA']) / 'Temp/avd/running'
     for file in discovery.glob('pid_*.ini'):
         values = dict(line.split('=', 1) for line in file.read_text().splitlines() if '=' in line)
-        if values.get('port.serial') == serial.removeprefix('emulator-') and values.get('avd.id') == 'Zhimo_API35':
+        if values.get('port.serial') == serial.removeprefix('emulator-') and values.get('avd.id') in ('Zhimo_API26', 'Zhimo_API35'):
             break
     else:
-        raise RuntimeError('Cannot locate the dedicated API 35 emulator discovery file')
+        raise RuntimeError('Cannot locate the dedicated emulator discovery file')
     lib = sdk / 'emulator/lib'
     assert protoc.main(['protoc', '-I' + str(lib), '-I' + str(Path(grpc_tools.__file__).parent / '_proto'),
                         '--python_out=' + directory, str(lib / 'emulator_controller.proto')]) == 0
@@ -55,15 +55,23 @@ def connect(serial, sdk, directory):
 
 def guest_clock_offset(serial):
     measurements = []
+    # Android 8 toybox date has no sub-second format. Logcat supplies the guest's
+    # millisecond wall clock for a synthetic calibration marker on that image.
+    legacy = not adb(serial, 'shell', 'date', '+%s%3N').strip().isdigit()
     for _ in range(5):
         before = time.time_ns() / 1e6
-        guest = int(adb(serial, 'shell', 'date', '+%s%3N'))
+        if legacy:
+            output = adb(serial, 'shell', 'log -t ZhimoPcmClock sync; logcat -b main -v epoch -d -t 128 -s ZhimoPcmClock:I')
+            stamps = re.findall(rb'([0-9]+\.[0-9]+)\s+[^\n]*ZhimoPcmClock: sync', output)
+            guest = float(stamps[-1]) * 1000
+        else:
+            guest = int(adb(serial, 'shell', 'date', '+%s%3N'))
         after = time.time_ns() / 1e6
         measurements.append((after - before, (before + after) / 2 - guest))
     return min(measurements)[1]
 
 
-def capture(serial, sdk):
+def capture_output(serial, sdk, mode):
     offset = guest_clock_offset(serial)
     chunks = []
     errors = []
@@ -82,7 +90,7 @@ def capture(serial, sdk):
         reader = threading.Thread(target=receive)
         reader.start()
         try:
-            output = adb(serial, 'shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', 'delete-pcm',
+            output = adb(serial, 'shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', mode,
                          'dev.zhimo.ime.test/dev.zhimo.ime.UiSmokeInstrumentation').decode('utf8', 'replace')
             time.sleep(.35)
         finally:
@@ -91,6 +99,11 @@ def capture(serial, sdk):
             channel.close()
     if errors:
         raise errors[0]
+    return chunks, output, offset
+
+
+def capture(serial, sdk):
+    chunks, output, offset = capture_output(serial, sdk, 'delete-pcm')
     assert 'PASS rendered delete gestures' in output, output
     matches = re.findall(r'pcm (tap|hold|appMuted) deleted=(\d+) startMs=(\d+) endMs=(\d+)', output)
     assert len(matches) == 3 and chunks, (matches, len(chunks))

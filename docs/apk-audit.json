@@ -1,7 +1,7 @@
 {
-  "apk": "ZhimoIME-0.18.2-alpha29.apk",
-  "sha256": "249e5121fcf5a7a3b048c7327697d735c1efc988c52ca3333825ee039fd7a193",
-  "bytes": 57206090,
+  "apk": "ZhimoIME-0.19.0-alpha30.apk",
+  "sha256": "ec989d497da568101399e3530d91699d6145f6721832c7c35a089ebe95f03291",
+  "bytes": 57206157,
   "requestedPermissions": [
     "android.permission.ACCESS_NETWORK_STATE",
     "android.permission.FOREGROUND_SERVICE",
@@ -13,7 +13,8 @@
     "android.permission.READ_MEDIA_IMAGES",
     "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
     "android.permission.RECEIVE_BOOT_COMPLETED",
-    "android.permission.REQUEST_INSTALL_PACKAGES"
+    "android.permission.REQUEST_INSTALL_PACKAGES",
+    "android.permission.VIBRATE"
   ],
   "backupDisabled": true,
   "clipboardAutoCaptureDefault": true,
@@ -52,6 +53,12 @@
     "bytes": 3116,
     "stored": true,
     "sha256": "9cfbd9b459249b95e425c1f5b7d74007333a1a7e25946dd41eb9dcd42b91b56c"
+  },
+  "keyClickSample": {
+    "file": "res/raw/key_click.wav",
+    "bytes": 1772,
+    "stored": true,
+    "sha256": "11cd5b572f6e4bd60d33af7f6c4abdd09f6161c8ba876a8e33279c5cf41b091d"
   },
   "communityLexicon": {
     "entries": 24000,

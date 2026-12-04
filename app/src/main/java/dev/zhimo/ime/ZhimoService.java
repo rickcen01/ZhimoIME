@@ -262,6 +262,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (keyboard != null && !keyboard.matchesStyle(prefs)) {
             keyboard = new KeyboardView(this, this); setInputView(keyboard); updateNavigationColor();
         }
+        if (keyboard != null && ("hand".equals(key) || "bottomSpace".equals(key))) keyboard.applyKeyboardPadding();
         if ("incognito".equals(key) || "learning".equals(key)) {
             cancelClipboardJob(); if (keyboard != null && keyboard.clipboardPanel() != null) keyboard.closePanel();
             vault.invalidatePending();

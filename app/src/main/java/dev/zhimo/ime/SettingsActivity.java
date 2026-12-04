@@ -44,9 +44,10 @@ public final class SettingsActivity extends Activity {
                 }).setNegativeButton("取消", null).show());
         Ui.gap(layout, 12);
         toggle(layout, "独立数字行", "在全键盘上方显示数字，也可长按顶排字母输入。", "numberRow", prefs.numberRow());
+        toggle(layout, "略宽键帽", "略微加宽按键两侧，保留原有行高。关闭可恢复该输入习惯的原始间距。", "wideKeycaps", prefs.wideKeycaps());
         slider(layout, true); slider(layout, false);
-        toggle(layout, "按键轻触反馈", "跟随系统触感设置。", "haptic", prefs.haptic());
-        String[] feels = {"轻柔", "标准", "仅选词确认"};
+        toggle(layout, "按键轻触反馈", "跟随系统触感设置。加强模式在支持的马达上使用一次短促点击。", "haptic", prefs.haptic());
+        String[] feels = {"轻柔", "标准", "仅选词确认", "清脆加强"};
         Button feel = Ui.button(this, "触感方式  ·  " + feels[prefs.feedbackStyle()], false);
         layout.addView(feel);
         feel.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("触感方式")
@@ -54,7 +55,15 @@ public final class SettingsActivity extends Activity {
                     prefs.data.edit().putInt("feedbackStyle", which).apply();
                     feel.setText("触感方式  ·  " + feels[which]); d.dismiss();
                 }).setNegativeButton("取消", null).show());
-        toggle(layout, "按键音", "点按使用系统键音，按住删除时每次连删播放短音。两者都跟随系统音效设置。", "keySound", prefs.sound());
+        toggle(layout, "按键音", "跟随系统触摸音效和铃声模式。可按手机听感选择清脆短音或系统原声。", "keySound", prefs.sound());
+        String[] tones = {"清脆短音", "系统原声"};
+        Button tone = Ui.button(this, "键音音色  ·  " + tones[prefs.systemKeySound() ? 1 : 0], false);
+        layout.addView(tone);
+        tone.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("键音音色")
+                .setSingleChoiceItems(tones, prefs.systemKeySound() ? 1 : 0, (d, which) -> {
+                    prefs.put("systemKeySound", which == 1);
+                    tone.setText("键音音色  ·  " + tones[which]); d.dismiss();
+                }).setNegativeButton("取消", null).show());
         TextView volume = Ui.text(this, "按键音量  " + prefs.soundVolume() + "%", 15, Ui.INK, false);
         layout.addView(volume);
         SeekBar sound = new SeekBar(this); sound.setMax(100); sound.setProgress(prefs.soundVolume());

@@ -1,5 +1,13 @@
 # 安卓键盘交互研究与改进
 
+## 落指反馈和相邻键
+
+键帽的白色外观与接收触摸的整格分开。两键之间的细缝沿格子中线划分。默认的「略宽键帽」将每侧的水平缩进减少约 0.65 dp，保留至少一像素的键帽边距；键盘外沿也各利用最多约 0.65 dp。关闭这个选项可恢复下文的截图标定尺寸。AOSP LatinIME 同样独立处理触摸边界和键帽视觉内缩，并用移动距离区分轻微抖动和滑到邻键。[LatinIME 键帽与触区](https://android.googlesource.com/platform/packages/inputmethods/LatinIME/+/HEAD/java/src/com/android/inputmethod/keyboard/Key.java) · [触点判定](https://android.googlesource.com/platform/packages/inputmethods/LatinIME/+/HEAD/java/src/com/android/inputmethod/keyboard/KeyDetector.java)
+
+知墨在手指落下时给出字键反馈，抬起时确定字符。双指交错时，第二指先收到反馈，再按照该次触摸事件中第一指的最新坐标确定前一个字。滑动改键、上滑符号、长按逗号和取消触摸有各自的提交条件。讯飞公开资料列出了可定制的按键、音效与振动；本次对照使用公开接口和知墨的可重复测量，讯飞的内部处理时序未作实机测量。[讯飞输入法服务说明](https://s1.voicecloud.cn/activity/imeuserserviceagreement/index.html)
+
+开启按键音后，可在「键音音色」里选择清脆短音或系统原声。清脆短音使用 SoundPool 预载自制的 18 毫秒音源，空格、回车和选词使用不同音高。音源尚未就绪时可播放系统键音。加强触感优先使用马达支持的预定义重点击或点击基元，回退时用 Android 键盘触感。设备的马达、音频输出和系统设置均会影响最终体感。[Android SoundPool](https://developer.android.com/reference/android/media/SoundPool) · [Android 触感反馈](https://developer.android.com/develop/ui/views/haptics/haptic-feedback)
+
 ## 按安卓原版键面校准竖屏全键盘
 
 讯飞习惯使用用户提供的同机截图作标尺。第二张是讯飞，第一张是旧版知墨。两张均为 1200 × 2670，笔记编辑器上方的圆形工具条属于宿主应用；只从输入法自己的工具栏开始计量。模拟器对照时应同时检查 Q、A、Z 和空格的可见键帽、各排落点，以及底部系统手势区域。个人笔记截图只用于测量。

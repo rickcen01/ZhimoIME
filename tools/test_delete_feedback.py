@@ -23,6 +23,7 @@ def main():
     parser.add_argument('--apk', type=Path, default=ROOT / 'dist' / APK_NAME)
     parser.add_argument('--baseline', action='store_true', help='Check the original alpha21 behavior.')
     parser.add_argument('--system-only', action='store_true', help='Check original alpha22 through alpha24 system effects.')
+    parser.add_argument('--check-tone-switch', action='store_true', help='Trace canceled presses after selecting each current key sound in Settings.')
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     serial = args.serial
@@ -53,6 +54,7 @@ def main():
             adb(serial, 'shell', 'settings', 'put', 'secure', policy_key, ':'.join(allowed + ['com.android.shell']))
         adb(serial, 'shell', 'settings', 'put', 'system', 'sound_effects_enabled', '1')
         result = run(mode, 'UiSmokeInstrumentation')
+        routes = run('typing-tone-routing', 'UiSmokeInstrumentation') if args.check_tone_switch else ''
         if mode == 'delete-feedback-local':
             assert 'unloaded sample used one system playback request' in run('delete-audio-unloaded', 'SmokeInstrumentation')
             try:
@@ -78,6 +80,11 @@ def main():
                   cases=[dict(gesture=label, deleted=int(count), systemSoundRequests=int(sounds), localTrackStarts=int(starts))
                          for label, count, sounds, starts in checks])
     if mode == 'delete-feedback-local': report['unloadedSampleSystemFallback'] = True
+    if args.check_tone_switch:
+        cases = re.findall(r'(system|crisp) (\S+) down system=(\d+) local=(\d+)', routes)
+        assert len(cases) == 8
+        report['toneRoutingOnDown'] = [dict(tone=tone, key=key, systemRequests=int(system), localTrackStarts=int(local))
+                                       for tone, key, system, local in cases]
     args.out.write_text(json.dumps(report, indent=2) + '\n', encoding='utf8')
 
 

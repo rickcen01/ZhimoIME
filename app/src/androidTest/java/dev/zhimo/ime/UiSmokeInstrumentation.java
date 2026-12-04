@@ -29,6 +29,11 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
             getUiAutomation().setServiceInfo(info);
             editor = startActivitySync(new Intent().setClassName("dev.zhimo.ime.test", "dev.zhimo.ime.TestEditorActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            if (mode.equals("touch-response") || mode.equals("touch-response-baseline")) {
+                report.putString("metrics", touchResponse(mode.endsWith("baseline")).toString());
+                report.putString("stream", "PASS " + passed.size() + " touch response scenarios");
+                finish(-1, report); return;
+            }
             if (mode.equals("toolbar-panels") || mode.equals("toolbar-profiles")) {
                 if (mode.equals("toolbar-panels")) toolbarPanels(); else toolbarProfiles();
                 report.putString("stream", "PASS " + String.join(" / ", passed));
@@ -48,6 +53,14 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             if (mode.equals("delete-pcm")) {
                 deletePcm();
                 report.putString("stream", "PASS rendered delete gestures\n"); finish(-1, report); return;
+            }
+            if (mode.equals("typing-tone-routing")) {
+                verifyToneRouting();
+                report.putString("stream", "PASS " + String.join(" / ", passed)); finish(-1, report); return;
+            }
+            if (mode.equals("typing-pcm") || mode.equals("typing-warm-pcm") || mode.equals("typing-system-pcm")) {
+                typingPcm(mode.equals("typing-warm-pcm"), mode.equals("typing-system-pcm"));
+                report.putString("stream", "PASS rendered typing gestures\n"); finish(-1, report); return;
             }
             if (mode.equals("delete-feedback") || mode.equals("delete-feedback-baseline") || mode.equals("delete-feedback-local") || mode.equals("delete-feedback-zero")) {
                 deleteFeedback(mode.endsWith("-baseline"));
@@ -1333,6 +1346,191 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         click("英文"); click("返回");
         reset(101); chooseProfile("知墨默认");
     }
+    private int capWidth(android.graphics.Rect key) {
+        android.graphics.Bitmap screen = getUiAutomation().takeScreenshot();
+        if (screen == null) throw new AssertionError("Cannot capture key surface");
+        try {
+            // On the test AVD the light iFly cap is white and the surrounding keyboard is grey.
+            int y = key.top + key.height() / 3;
+            int first = key.right, last = key.left - 1;
+            for (int x = key.left; x < key.right; x++) {
+                int pixel = screen.getPixel(x, y);
+                if (android.graphics.Color.red(pixel) >= 248 && android.graphics.Color.green(pixel) >= 248
+                        && android.graphics.Color.blue(pixel) >= 248) {
+                    first = Math.min(first, x); last = x;
+                }
+            }
+            if (last < first) throw new AssertionError("White key face not detected");
+            return last - first + 1;
+        } finally { screen.recycle(); }
+    }
+    private String hapticHistory() {
+        String dump = shellOutput("dumpsys vibrator_manager");
+        int begin = dump.indexOf("Recent vibrations:"), end = dump.indexOf("Aggregated vibration history:", begin);
+        if (begin < 0 || end <= begin) throw new AssertionError("Missing API 35 vibration history");
+        StringBuilder history = new StringBuilder();
+        for (String line : dump.substring(begin, end).split("\n"))
+            if (line.contains("dev.zhimo.ime (uid=")) history.append(line.trim()).append('\n');
+        return history.toString();
+    }
+    private void responsePhase(org.json.JSONObject result, String key, boolean downExpected) throws Exception {
+        android.graphics.Rect target = bounds(key);
+        SystemClock.sleep(360);
+        String prior = hapticHistory(), starting = text(101);
+        long down = SystemClock.uptimeMillis(); points(down, MotionEvent.ACTION_DOWN, target.centerX(), target.centerY());
+        boolean gotDown;
+        try {
+            SystemClock.sleep(260);
+            gotDown = !hapticHistory().equals(prior);
+            check(text(101).equals(starting), key + " does not commit before release");
+        } finally { points(down, MotionEvent.ACTION_UP, target.centerX(), target.centerY()); }
+        waitText(101, starting + key);
+        SystemClock.sleep(360);
+        check(gotDown == downExpected && !hapticHistory().equals(prior),
+                key + " vibration requested on " + (gotDown ? "press" : "release"));
+        result.put(key, gotDown ? "down" : "up");
+    }
+    private org.json.JSONArray commitTimes(android.graphics.Rect key) throws Exception {
+        EditText field = editor.findViewById(101);
+        java.util.concurrent.BlockingQueue<Long> edits = new java.util.concurrent.LinkedBlockingQueue<>();
+        android.text.TextWatcher watcher = new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (count == 1) edits.offer(SystemClock.uptimeMillis());
+            }
+            public void afterTextChanged(android.text.Editable editable) { }
+        };
+        runOnMainSync(() -> field.addTextChangedListener(watcher));
+        org.json.JSONArray samples = new org.json.JSONArray();
+        try {
+            for (int i = 0; i < 36; i++) {
+                long down = SystemClock.uptimeMillis(); points(down, MotionEvent.ACTION_DOWN, key.centerX(), key.centerY());
+                long up = SystemClock.uptimeMillis(); points(down, MotionEvent.ACTION_UP, key.centerX(), key.centerY());
+                Long changed = edits.poll(2, java.util.concurrent.TimeUnit.SECONDS);
+                if (changed == null || changed < up) throw new AssertionError("Missing release commit");
+                if (i >= 4) samples.put(changed - up);
+            }
+        } finally { runOnMainSync(() -> field.removeTextChangedListener(watcher)); }
+        return samples;
+    }
+    private void defaultHaptic(org.json.JSONObject result, android.graphics.Rect key, boolean baseline) throws Exception {
+        SystemClock.sleep(360);
+        String prior = hapticHistory();
+        tap(key.centerX(), key.centerY());
+        SystemClock.sleep(380);
+        String after = hapticHistory().trim();
+        check(!after.equals(prior.trim()), "system vibrator registered the default Q key effect");
+        String last = after.substring(after.lastIndexOf('\n') + 1);
+        int start = last.indexOf("played: "), end = last.indexOf(" | original:", start);
+        if (start < 0 || end < 0) throw new AssertionError("Missing played vibration: " + last);
+        String effect = last.substring(start + "played: ".length(), end);
+        result.put("defaultVibrationEffect", effect);
+        android.os.Vibrator vibrator = editor.getSystemService(android.os.Vibrator.class);
+        if (!baseline && vibrator.areEffectsSupported(android.os.VibrationEffect.EFFECT_HEAVY_CLICK)[0]
+                == android.os.Vibrator.VIBRATION_EFFECT_SUPPORT_YES)
+            check(effect.contains("HEAVY_CLICK"), "strong preset selects the HAL-supported HEAVY_CLICK");
+        final String setting = "system keyboard_vibration_enabled";
+        String original = shellOutput("settings get " + setting).trim();
+        try {
+            shellOutput("settings put " + setting + " 0"); SystemClock.sleep(250);
+            String muted = hapticHistory();
+            tap(key.centerX(), key.centerY()); SystemClock.sleep(380);
+            String mutedAfter = hapticHistory();
+            boolean registered = !muted.equals(mutedAfter);
+            if (baseline) {
+                String entry = mutedAfter.trim();
+                result.put("systemMutedBaselineRecord", registered
+                        ? entry.substring(entry.lastIndexOf('\n') + 1).split("\\|")[2].trim() : "none");
+            } else check(!registered, "system keyboard-vibration switch stops requests");
+            result.put("newVibrationRecordWhileSystemMuted", registered);
+        } finally {
+            shellOutput(original.equals("null") ? "settings delete " + setting : "settings put " + setting + " " + original);
+            SystemClock.sleep(220);
+        }
+    }
+    private org.json.JSONObject touchResponse(boolean baseline) throws Exception {
+        reset(101); waitNode("q");
+        android.graphics.Rect q = bounds("q"), w = bounds("w"), e = bounds("e"), a = bounds("a");
+        org.json.JSONObject result = new org.json.JSONObject();
+        result.put("qCellWidthPx", q.width()); result.put("qFaceWidthPx", capWidth(q));
+        result.put("qCellLeftPx", q.left);
+        int width = editor.getResources().getDisplayMetrics().widthPixels;
+        int edge = Math.round(width * 10f / 1200) - 1;
+        tap(edge, q.centerY()); tap(width - edge - 1, q.centerY());
+        String outside = text(101);
+        check(outside.equals(baseline ? "" : "qp"), "tap just outside original outer columns commits " + (outside.isEmpty() ? "nothing" : outside));
+        result.put("originalOuterEdgeHits", outside.length());
+        reset(101);
+        // Sample both halves of a vertical, horizontal and staggered visual gutter.
+        tap(q.right - 1, q.centerY()); tap(w.left, w.centerY());
+        tap(q.centerX(), q.bottom - 1); tap(a.centerX(), a.top);
+        tap(a.left, a.centerY()); tap(a.right - 1, a.centerY());
+        waitText(101, "qwqaaa"); check(true, "6/6 seam and staggered-edge taps resolved");
+
+        reset(101); long down = SystemClock.uptimeMillis();
+        points(down, MotionEvent.ACTION_DOWN, q.right - 1, q.centerY());
+        points(down, MotionEvent.ACTION_UP, w.left + 1, w.centerY()); waitText(101, "q");
+        int distance = Math.min(ViewConfiguration.get(editor).getScaledTouchSlop() - 2, w.width() / 6);
+        stroke(q.centerX(), q.centerY(), w.left + distance, w.centerY());
+        String crossing = textAfterSettling(2);
+        result.put("shallowSlide", crossing.substring(1));
+        result.put("slideDistanceIntoWpx", distance);
+        check((baseline ? crossing.equals("qq") || crossing.equals("qw") : crossing.equals("qw")),
+                "2px jitter stays on Q; intentional shallow crossing at " + distance + "px chooses " + crossing.substring(1));
+        org.json.JSONObject sweep = new org.json.JSONObject(); result.put("smallCorrectionSweep", sweep);
+        for (int dx = 0; dx <= 20; dx += 2) {
+            stroke(q.centerX(), q.centerY(), w.left + dx, w.centerY());
+            String after = textAfterSettling(3 + dx / 2);
+            sweep.put(String.valueOf(dx), after.substring(after.length() - 1));
+        }
+
+        reset(101); down = SystemClock.uptimeMillis();
+        points(down, MotionEvent.ACTION_DOWN, q.centerX(), q.centerY());
+        // InputDispatcher reports every active pointer on POINTER_DOWN even when MOVE was coalesced.
+        points(down, MotionEvent.ACTION_POINTER_DOWN | 1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT,
+                w.centerX(), w.centerY(), e.centerX(), e.centerY());
+        points(down, MotionEvent.ACTION_POINTER_UP | 1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT,
+                w.centerX(), w.centerY(), e.centerX(), e.centerY());
+        points(down, MotionEvent.ACTION_UP, w.centerX(), w.centerY());
+        String roll = textAfterSettling(2); result.put("coalescedRoll", roll);
+        check(roll.equals(baseline ? "qe" : "we"), "older finger position at rollover yields " + roll);
+        for (int i = 0; i < 5; i++) overlap(q, w);
+        waitText(101, roll + "qwqwqwqwqw"); check(true, "10/10 letters retained on reversed two-finger lift order");
+
+        reset(101); down = SystemClock.uptimeMillis();
+        points(down, MotionEvent.ACTION_DOWN, q.centerX(), q.centerY());
+        points(down, MotionEvent.ACTION_CANCEL, q.centerX(), q.centerY());
+        stroke(q.centerX(), q.centerY(), q.centerX(), q.centerY() - q.height() * 2 / 3);
+        waitText(101, "1"); check(true, "cancel commits nothing and upward flick commits its alternate exactly once");
+        result.put("releaseToEditorMs", commitTimes(q));
+        defaultHaptic(result, q, baseline);
+        org.json.JSONObject phase = new org.json.JSONObject(); result.put("hapticRequestPhase", phase);
+        responsePhase(phase, ",", !baseline); responsePhase(phase, ".", !baseline);
+        String prior = text(101); android.graphics.Rect comma = bounds(",");
+        down = SystemClock.uptimeMillis(); points(down, MotionEvent.ACTION_DOWN, comma.centerX(), comma.centerY());
+        SystemClock.sleep(900); points(down, MotionEvent.ACTION_UP, comma.centerX(), comma.centerY());
+        waitText(101, prior + "."); check(true, "holding the comma inserts one period and no comma");
+        click("123"); responsePhase(phase, "5", !baseline); click("返回");
+        click("En/中"); switchLayout("26 → 9"); reset(101);
+        android.graphics.Rect abc = bounds("abc"), def = bounds("def");
+        tap(abc.right - 1, abc.centerY()); tap(def.left, def.centerY()); waitText(101, "23");
+        check(true, "T9 seam hits both adjoining keys in order");
+        if (!baseline) {
+            reset(101); switchLayout("9 → 26"); click("中/En");
+            click("工具"); click("设置"); waitNode("键盘设置");
+            if (!waitNode("略宽键帽").isChecked()) throw new AssertionError("Wide keycaps not enabled");
+            click("略宽键帽"); click("返回"); reset(101);
+            android.graphics.Rect original = bounds("q");
+            int normal = capWidth(original); result.put("originalQFaceWidthPx", normal);
+            check(normal < result.getInt("qFaceWidthPx") && original.height() == q.height(),
+                    "switching off wide keycaps restores the narrower face at the same row height");
+        }
+        return result;
+    }
+    private String textAfterSettling(int length) {
+        for (int i = 0; i < 60 && text(101).length() < length; i++) SystemClock.sleep(20);
+        return text(101);
+    }
     private void touchKeyboard() {
         reset(101); chooseProfile("知墨默认");
         if (find("9 → 26") != null) switchLayout("9 → 26");
@@ -1381,6 +1579,106 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         editorType(cls);
     }
     // Leave a quiet interval around each gesture for the emulator's guest-output PCM probe.
+    private void typingPcm(boolean warm, boolean systemTone) {
+        reset(101); chooseProfile("知墨默认");
+        boolean previousSound = keyboardSound(true);
+        boolean previousTone = systemTone && selectSystemTone(true);
+        try {
+            if (find("En/中") != null) click("En/中");
+            if (find("9 → 26") != null) switchLayout("9 → 26");
+            if (warm) {
+                if (find("中/En") != null) click("中/En");
+                android.graphics.Rect key = bounds("q");
+                tap(key.centerX(), key.centerY());
+                SystemClock.sleep(240);
+                for (int i = 0; i < 8; i++) {
+                    long downMs = System.currentTimeMillis(), touch = SystemClock.uptimeMillis();
+                    points(touch, MotionEvent.ACTION_DOWN, key.centerX(), key.centerY());
+                    SystemClock.sleep(35);
+                    long upMs = System.currentTimeMillis();
+                    points(touch, MotionEvent.ACTION_UP, key.centerX(), key.centerY());
+                    check(true, "typing-pcm warm" + i + " downMs=" + downMs + " upMs=" + upMs);
+                    SystemClock.sleep(200);
+                }
+                waitText(101, "qqqqqqqqq"); click("En/中");
+                return;
+            }
+            for (String gesture : new String[]{"letter", "space", "comma", "number", "pick", "appMuted"}) {
+                if (gesture.equals("appMuted")) keyboardSound(false);
+                reset(101);
+                android.graphics.Rect target;
+                String expected;
+                switch (gesture) {
+                    case "space": target = bounds("空格或选择首候选"); expected = " "; break;
+                    case "comma": target = bounds("，"); expected = "，"; break;
+                    case "number": click("123"); target = bounds("5"); expected = "5"; break;
+                    case "pick":
+                        type("nihao"); target = new android.graphics.Rect();
+                        waitNihao().getBoundsInScreen(target); expected = "你好"; break;
+                    default: target = bounds("q"); expected = "q";
+                }
+                SystemClock.sleep(650);
+                long downMs = System.currentTimeMillis(), touch = SystemClock.uptimeMillis();
+                points(touch, MotionEvent.ACTION_DOWN, target.centerX(), target.centerY());
+                SystemClock.sleep(210);
+                long upMs = System.currentTimeMillis();
+                points(touch, MotionEvent.ACTION_UP, target.centerX(), target.centerY());
+                waitText(101, expected);
+                SystemClock.sleep(560);
+                check(true, "typing-pcm " + gesture + " downMs=" + downMs + " upMs=" + upMs);
+                if (gesture.equals("number")) click("返回");
+            }
+        } finally {
+            reset(101);
+            if (systemTone) selectSystemTone(previousTone);
+            keyboardSound(previousSound);
+        }
+    }
+    private boolean selectSystemTone(boolean system) {
+        String crisp = "键音音色  ·  清脆短音", original = "键音音色  ·  系统原声";
+        openTools(); click("设置"); waitNode("键盘设置");
+        for (int i = 0; i < 9 && find(crisp) == null && find(original) == null; i++)
+            swipe(540, 1750, 540, 680);
+        boolean previous = find(original) != null;
+        click(previous ? original : crisp);
+        click(system ? "系统原声" : "清脆短音");
+        waitNode(system ? original : crisp);
+        click("返回"); reset(101);
+        return previous;
+    }
+    private void verifyToneRouting() throws Exception {
+        reset(101); chooseProfile("知墨默认");
+        boolean sound = keyboardSound(true);
+        boolean oldTone = selectSystemTone(true);
+        try {
+            if (find("En/中") != null) click("En/中");
+            if (find("9 → 26") != null) switchLayout("9 → 26");
+            DeleteAudioTrace trace = new DeleteAudioTrace(getUiAutomation(), editor);
+            for (boolean system : new boolean[]{true, false}) {
+                if (!system) selectSystemTone(false);
+                for (String key : new String[]{"q", "空格或选择首候选", "，", "5"}) {
+                    if (key.equals("5")) click("123");
+                    android.graphics.Rect target = bounds(key);
+                    SystemClock.sleep(240);
+                    trace.start();
+                    int requests;
+                    try {
+                        long t = SystemClock.uptimeMillis();
+                        points(t, MotionEvent.ACTION_DOWN, target.centerX(), target.centerY());
+                        SystemClock.sleep(100);
+                        // A canceled tap has no click/commit phase: every sound came from DOWN.
+                        points(t, MotionEvent.ACTION_CANCEL, target.centerX(), target.centerY());
+                        SystemClock.sleep(210);
+                    } finally { requests = trace.stop(); }
+                    check(text(101).isEmpty() && requests == (system ? 1 : 0) && trace.trackStarts == (system ? 0 : 1),
+                            (system ? "system" : "crisp") + " " + key + " down system=" + requests + " local=" + trace.trackStarts);
+                    if (key.equals("5")) click("返回");
+                }
+            }
+        } finally {
+            reset(101); selectSystemTone(oldTone); keyboardSound(sound);
+        }
+    }
     private void deletePcm() {
         reset(101);
         boolean originalSound = keyboardSound(true);

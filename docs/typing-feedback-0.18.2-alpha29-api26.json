@@ -1,0 +1,55 @@
+{
+  "apk": "ZhimoIME-0.18.2-alpha29.apk",
+  "apkSha256": "249e5121fcf5a7a3b048c7327697d735c1efc988c52ca3333825ee039fd7a193",
+  "instrumentationSha256": "1347a1e18b5aad20ea23292e59e5aa8494451377e9c41670d1d68d3b82ea2ab6",
+  "avd": "Zhimo_API26",
+  "capture": "EmulatorController.streamAudio, 48 kHz mono PCM16; injection and packet clocks aligned via adb",
+  "cases": [
+    {
+      "gesture": "letter",
+      "holdMs": 215,
+      "onsetFromDownMs": [
+        50.0
+      ],
+      "peakPcm16": 10723
+    },
+    {
+      "gesture": "space",
+      "holdMs": 217,
+      "onsetFromDownMs": [
+        75.6
+      ],
+      "peakPcm16": 11496
+    },
+    {
+      "gesture": "comma",
+      "holdMs": 213,
+      "onsetFromDownMs": [
+        327.9
+      ],
+      "peakPcm16": 10723
+    },
+    {
+      "gesture": "number",
+      "holdMs": 213,
+      "onsetFromDownMs": [
+        331.8
+      ],
+      "peakPcm16": 11014
+    },
+    {
+      "gesture": "pick",
+      "holdMs": 214,
+      "onsetFromDownMs": [
+        362.9
+      ],
+      "peakPcm16": 11496
+    },
+    {
+      "gesture": "appMuted",
+      "holdMs": 214,
+      "onsetFromDownMs": [],
+      "peakPcm16": 0
+    }
+  ]
+}
