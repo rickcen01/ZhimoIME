@@ -1,6 +1,6 @@
 {
-  "apk": "ZhimoIME-0.19.1-alpha31.apk",
-  "sha256": "0da4b215fde9e2eed75a602650433ef24639aecb49822ebe5415c6f2f3cc95e2",
+  "apk": "ZhimoIME-0.20.0-alpha32.apk",
+  "sha256": "934dca3c79df7941cfd220fcb560f4e67b8dcfbd8c935aba26690c125dae9771",
   "bytes": 57206157,
   "requestedPermissions": [
     "android.permission.ACCESS_NETWORK_STATE",

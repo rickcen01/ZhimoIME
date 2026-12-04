@@ -5,17 +5,33 @@ import android.content.SharedPreferences;
 
 final class Prefs {
     final SharedPreferences data;
-    Prefs(Context context) { data = context.getSharedPreferences("preferences", Context.MODE_PRIVATE); }
+    Prefs(Context context) {
+        data = context.getSharedPreferences("preferences", Context.MODE_PRIVATE);
+        synchronized (data) {
+            if (!data.getBoolean("longVibrationDefaultsApplied", false)) {
+                SharedPreferences.Editor settings = data.edit().putBoolean("longVibrationDefaultsApplied", true)
+                        .putBoolean("keySound", false);
+                if (data.getInt("feedbackStyle", FIRM_FEEDBACK) >= FIRM_FEEDBACK)
+                    settings.putInt("feedbackStyle", LONG_FEEDBACK);
+                settings.apply();
+            }
+        }
+    }
     boolean learning() { return data.getBoolean("learning", true); }
     boolean incognito() { return data.getBoolean("incognito", false); }
     boolean t9() { return data.getBoolean("t9", false); }
     boolean haptic() { return data.getBoolean("haptic", true); }
-    // In alpha30 selecting a tone wrote only systemKeySound. An explicit on/off choice still wins.
-    boolean sound() { return data.getBoolean("keySound", data.contains("systemKeySound")); }
+    boolean sound() { return data.getBoolean("keySound", false); }
     boolean systemKeySound() { return data.getBoolean("systemKeySound", false); }
     static final int FIRM_FEEDBACK = 3;
     static final int PULSE_FEEDBACK = 4;
-    int feedbackStyle() { return Math.max(0, Math.min(PULSE_FEEDBACK, data.getInt("feedbackStyle", FIRM_FEEDBACK))); }
+    static final int LONG_FEEDBACK = 5;
+    static final int DEFAULT_VIBRATION_MS = 60;
+    int feedbackStyle() { return Math.max(0, Math.min(LONG_FEEDBACK, data.getInt("feedbackStyle", LONG_FEEDBACK))); }
+    int vibrationMillis() {
+        int ms = data.getInt("vibrationMillis", DEFAULT_VIBRATION_MS);
+        return ms >= 40 && ms <= 100 && ms % 20 == 0 ? ms : DEFAULT_VIBRATION_MS;
+    }
     int soundVolume() { return Math.max(0, Math.min(100, data.getInt("soundVolume", 35))); }
     boolean autoClip() { return data.getBoolean("autoClip", true); }
     boolean autoStickerCapture() { return data.getBoolean("autoStickerCapture", false); }

@@ -1,4 +1,8 @@
 <resources>
+    <style name="KeyboardSurface">
+        <!-- The IME plays its chosen feedback. Menus and controls should not add Android's click sound. -->
+        <item name="android:soundEffectsEnabled">false</item>
+    </style>
     <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">#166B5A</item>

@@ -107,7 +107,7 @@ final class PrivateClipboardPanel extends LinearLayout {
         private final TextPaint paint = new TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         String line = "";
         PreviewCell(Context c) {
-            super(c); setFocusable(true); setSaveEnabled(false);
+            super(c); setSoundEffectsEnabled(false); setFocusable(true); setSaveEnabled(false);
             paint.setColor(Ui.color(c, Ui.INK));
             paint.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 16, getResources().getDisplayMetrics()));
             if (android.os.Build.VERSION.SDK_INT >= 34) setAccessibilityDataSensitive(ACCESSIBILITY_DATA_SENSITIVE_YES);

@@ -1,0 +1,22 @@
+{
+  "version": "0.20.0-alpha32",
+  "avd": "Zhimo_API35",
+  "installedSha256": {
+    "dev.zhimo.ime": "934dca3c79df7941cfd220fcb560f4e67b8dcfbd8c935aba26690c125dae9771",
+    "dev.zhimo.ime.test": "f61d38b1e9571ab46af1b320177457d38203cfc9a04b31641128d82f136c288a"
+  },
+  "measurement": "Android vibrator service played effects for dev.zhimo.ime; durations are software requests, not measured physical motor motion.",
+  "effects": {
+    "migratedKey": "Step=60ms(amplitude=1.00)",
+    "preview40": "Step=40ms(amplitude=1.00)",
+    "preview80": "Step=80ms(amplitude=1.00)",
+    "preview100": "Step=100ms(amplitude=1.00)",
+    "key100": "Step=100ms(amplitude=1.00)",
+    "candidate100": "Step=100ms(amplitude=1.00)",
+    "heldDeleteCharacters": 11,
+    "heldDeletePulses": 6,
+    "quietAfterReleaseMs": 500,
+    "keyboard_vibration_enabledOff": "none",
+    "haptic_feedback_enabledOff": "none"
+  }
+}

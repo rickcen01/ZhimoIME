@@ -26,7 +26,7 @@ public final class SmokeInstrumentation extends Instrumentation {
             if (mode.equals("touch-response-setup") || mode.equals("touch-response-restore")) {
                 Prefs prefs = new Prefs(context);
                 android.content.SharedPreferences saved = context.getSharedPreferences("qa.touch.original", 0);
-                String[] names = {"profile", "hand", "english", "t9", "incognito", "haptic", "feedbackStyle", "flickAlternate", "holdMillis", "wideKeycaps"};
+                String[] names = {"profile", "hand", "english", "t9", "incognito", "haptic", "feedbackStyle", "vibrationMillis", "flickAlternate", "holdMillis", "wideKeycaps"};
                 android.content.SharedPreferences.Editor edit = prefs.data.edit();
                 if (mode.endsWith("-setup")) {
                     // Only write the fixture's own keys, restoring absence as well as explicit settings.
@@ -39,7 +39,7 @@ public final class SmokeInstrumentation extends Instrumentation {
                     }
                     edit.putString("profile", "iflytek").putString("hand", "full").putBoolean("t9", false)
                             .putBoolean("english", true).putBoolean("incognito", false).putBoolean("haptic", true)
-                            .remove("feedbackStyle").putBoolean("flickAlternate", true).putInt("holdMillis", 700)
+                            .remove("feedbackStyle").remove("vibrationMillis").putBoolean("flickAlternate", true).putInt("holdMillis", 700)
                             .remove("wideKeycaps");
                 } else if (saved.contains("active")) {
                     for (String name : names) {

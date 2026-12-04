@@ -36,6 +36,11 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 try { feedbackChoice(); } finally { clock.stop(); clock.release(); }
                 report.putString("stream", "PASS feedback choices"); finish(-1, report); return;
             }
+            if (mode.equals("long-vibration-seed") || mode.equals("long-vibration")) {
+                report.putString("metrics", longVibration(mode.endsWith("-seed")).toString());
+                report.putString("stream", "PASS " + passed.size() + " long vibration checks");
+                finish(-1, report); return;
+            }
             if (mode.startsWith("haptic-choices")) {
                 report.putString("metrics", hapticChoices(mode.endsWith("-baseline")).toString());
                 report.putString("stream", "PASS " + passed.size() + " feedback checks"); finish(-1, report); return;
@@ -1416,7 +1421,11 @@ public final class UiSmokeInstrumentation extends Instrumentation {
     private org.json.JSONObject hapticChoices(boolean baseline) throws Exception {
         org.json.JSONObject observations = new org.json.JSONObject();
         final String firm = "清脆加强", pulse = "强劲短振", control = "触感方式  ·  ";
-        reset(101); hapticSettings(firm);
+        reset(101);
+        if (longVibrationDefault()) {
+            hapticSettings("长振动");
+            click(control + "长振动"); click(firm);
+        } else hapticSettings(firm);
         if (waitNode("按键轻触反馈").isChecked()) click("按键轻触反馈");
         click(control + firm);
         String nativeEffect = measureHaptic(observations, "selectFirmFromOff", () -> click(firm), !baseline);
@@ -1452,6 +1461,76 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         }, false);
         observations.put("disabledPreviewHint", hint);
         return observations;
+    }
+    private org.json.JSONObject longVibration(boolean seed) throws Exception {
+        org.json.JSONObject result = new org.json.JSONObject();
+        reset(101);
+        if (seed) {
+            hapticSettings("清脆加强"); click("触感方式  ·  清脆加强"); click("强劲短振");
+            check(waitNode("按键轻触反馈").isChecked(), "alpha31 firm haptics enabled");
+            key(KeyEvent.KEYCODE_BACK); reset(101); keyboardSound(true);
+            String old = measureHaptic(result, "previousKey", () -> tapKey("q"), true);
+            check(old.contains("Step=26ms"), "alpha31 key used its 26 ms pulse");
+            return result;
+        }
+        String migrated = measureHaptic(result, "migratedKey", () -> tapKey("q"), true);
+        check(migrated.contains("Step=60ms"), "upgraded Q vibrates for 60 ms");
+        waitText(101, "q"); reset(101); hapticSettings("长振动");
+        int current = 60;
+        for (int duration : new int[]{40, 80, 100}) {
+            String control = "振动时长  ·  " + current + " 毫秒";
+            for (int i = 0; i < 7 && find(control) == null; i++) swipe(540, 1720, 540, 800);
+            click(control);
+            String effect = measureHaptic(result, "preview" + duration, () -> click(duration + " 毫秒"), true);
+            check(effect.contains("Step=" + duration + "ms"), "trial duration matches " + duration);
+            current = duration;
+        }
+        key(KeyEvent.KEYCODE_BACK); reset(101);
+        String keyPulse = measureHaptic(result, "key100", () -> tapKey("q"), true);
+        check(keyPulse.contains("Step=100ms"), "Q uses chosen 100 ms"); waitText(101, "q");
+        reset(101); click("En/中"); type("nihao");
+        String candidate = find("你好，个人记忆") == null ? "你好，候选" : "你好，个人记忆";
+        waitNode(candidate);
+        check(measureHaptic(result, "candidate100", () -> tapKey(candidate), true).equals(keyPulse),
+                "candidate pulse matches Q");
+        waitText(101, "你好"); reset(101); click("中/En");
+        // Fill the synthetic editor directly so only the ensuing gesture can produce a new haptic.
+        String digits = "1234567890123456789012345678901234567890";
+        runOnMainSync(() -> {
+            EditText field = editor.findViewById(101);
+            field.setText(digits); field.setSelection(digits.length());
+        });
+        android.graphics.Rect delete = bounds("删除");
+        SystemClock.sleep(380);
+        List<String> before = Arrays.asList(hapticHistory().split("\n"));
+        long down = SystemClock.uptimeMillis();
+        points(down, MotionEvent.ACTION_DOWN, delete.centerX(), delete.centerY());
+        SystemClock.sleep(1350);
+        points(down, MotionEvent.ACTION_UP, delete.centerX(), delete.centerY());
+        SystemClock.sleep(180);
+        String settled = hapticHistory(), afterText = text(101);
+        int repeatPulses = 0;
+        for (String line : settled.split("\n")) {
+            if (line.isEmpty() || before.contains(line)) continue;
+            check(line.contains(keyPulse), "delete uses selected duration");
+            repeatPulses++;
+        }
+        int removed = digits.length() - afterText.length();
+        check(repeatPulses >= 3 && repeatPulses < removed, "held delete pulses are spaced, removed=" + removed + " pulses=" + repeatPulses);
+        result.put("heldDeleteCharacters", removed); result.put("heldDeletePulses", repeatPulses);
+        SystemClock.sleep(500);
+        check(settled.equals(hapticHistory()) && afterText.equals(text(101)), "no further deletion or haptic after release");
+        result.put("quietAfterReleaseMs", 500);
+        for (String systemSwitch : new String[]{"keyboard_vibration_enabled", "haptic_feedback_enabled"}) {
+            shellOutput("settings put system " + systemSwitch + " 0"); SystemClock.sleep(400);
+            try {
+                reset(101); measureHaptic(result, systemSwitch + "Off", () -> tapKey("q"), false);
+                waitText(101, "q");
+            } finally {
+                shellOutput("settings put system " + systemSwitch + " 1"); SystemClock.sleep(350);
+            }
+        }
+        return result;
     }
     private void responsePhase(org.json.JSONObject result, String key, boolean downExpected) throws Exception {
         android.graphics.Rect target = bounds(key);
@@ -1493,6 +1572,9 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         } finally { runOnMainSync(() -> field.removeTextChangedListener(watcher)); }
         return samples;
     }
+    private boolean longVibrationDefault() throws android.content.pm.PackageManager.NameNotFoundException {
+        return editor.getPackageManager().getPackageInfo("dev.zhimo.ime", 0).versionCode >= 32;
+    }
     private void defaultHaptic(org.json.JSONObject result, android.graphics.Rect key, boolean baseline) throws Exception {
         SystemClock.sleep(360);
         String prior = hapticHistory();
@@ -1506,7 +1588,9 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         String effect = last.substring(start + "played: ".length(), end);
         result.put("defaultVibrationEffect", effect);
         android.os.Vibrator vibrator = editor.getSystemService(android.os.Vibrator.class);
-        if (!baseline && vibrator.areEffectsSupported(android.os.VibrationEffect.EFFECT_HEAVY_CLICK)[0]
+        if (longVibrationDefault()) {
+            check(effect.contains("Step=60ms"), "default long pulse requests 60 ms");
+        } else if (!baseline && vibrator.areEffectsSupported(android.os.VibrationEffect.EFFECT_HEAVY_CLICK)[0]
                 == android.os.Vibrator.VIBRATION_EFFECT_SUPPORT_YES)
             check(effect.contains("HEAVY_CLICK"), "strong preset selects the HAL-supported HEAVY_CLICK");
         final String setting = "system keyboard_vibration_enabled";
@@ -1743,6 +1827,10 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         waitText(101, "q"); reset(101);
     }
     private void feedbackChoice() {
+        if (mode.contains("-vibration-")) {
+            vibrationOnlySound();
+            return;
+        }
         reset(101); openSoundSettings();
         if (mode.startsWith("feedback-choice-inspect-")) {
             boolean expect = mode.endsWith("-on");
@@ -1772,6 +1860,59 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         shellOutput("settings put system sound_effects_enabled 0"); SystemClock.sleep(400);
         selectSystemTone(true); probeLetter("systemToneSystemOff");
         selectSystemTone(false); keyboardSound(false); probeLetter("appMuted");
+    }
+    private void vibrationOnlySound() {
+        reset(101);
+        openSoundSettings();
+        if (mode.endsWith("-seed")) {
+            click("触感方式  ·  清脆加强"); click("清脆加强");
+            click("键音音色  ·  清脆短音"); click("清脆短音");
+            check(waitNode("按键音").isChecked(), "alpha31 sound enabled");
+            click("返回"); probeLetter("previousKey");
+            return;
+        }
+        check(!waitNode("按键音").isChecked(), "upgraded keyboard starts silent");
+        check(find("键音音色  ·  清脆短音") == null, "tone selection hidden while silent");
+        click("返回");
+        probeLetter("letter");
+        if (find("En/中") != null) click("En/中");
+        type("nihao");
+        android.graphics.Rect choice = new android.graphics.Rect();
+        waitNihao().getBoundsInScreen(choice);
+        markedSound("candidate", () -> tap(choice.centerX(), choice.centerY()));
+        waitText(101, "你好");
+        reset(101);
+        markedSound("symbols", () -> {
+            click("符"); click("全部符号分类"); click("序号"); click("①");
+        });
+        waitText(101, "①"); click("返回"); reset(101);
+        String original = "123456789012345678901234567890";
+        runOnMainSync(() -> {
+            EditText field = editor.findViewById(101);
+            field.setText(original); field.setSelection(original.length());
+        });
+        android.graphics.Rect delete = bounds("删除");
+        markedSound("holdDelete", () -> {
+            long down = SystemClock.uptimeMillis();
+            points(down, MotionEvent.ACTION_DOWN, delete.centerX(), delete.centerY());
+            SystemClock.sleep(920);
+            points(down, MotionEvent.ACTION_UP, delete.centerX(), delete.centerY());
+        });
+        check(original.length() - text(101).length() > 2, "hold really removed multiple characters");
+        reset(101); openSoundSettings();
+        markedSound("duration", () -> {
+            click("振动时长  ·  60 毫秒"); click("80 毫秒");
+        });
+        waitNode("振动时长  ·  80 毫秒");
+        click("按键音");
+        check(waitNode("按键音").isChecked(), "explicitly enabled audio");
+        click("返回"); probeLetter("optedIn");
+        openSoundSettings();
+        markedSound("durationAfterSound", () -> {
+            click("振动时长  ·  80 毫秒"); click("100 毫秒");
+        });
+        check(!waitNode("按键音").isChecked(), "selecting a duration returns to vibration only");
+        click("返回"); probeLetter("silentAgain");
     }
     private boolean selectSystemTone(boolean system) {
         String crisp = "键音音色  ·  清脆短音", original = "键音音色  ·  系统原声";

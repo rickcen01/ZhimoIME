@@ -2,7 +2,9 @@
 
 Start Zhimo_API26 with audio and a localhost token-protected gRPC endpoint, as
 for test_typing_audio.py. This test clears only the dedicated QA emulator's app
-state and recreates two distinct alpha30 preference histories through its UI.
+state. By default upgrade an explicitly audible alpha31 keyboard and measure
+its silent keys on the current release. --alpha31 replays the earlier alpha30
+to alpha31 sound-picker fix.
 """
 import argparse
 import hashlib
@@ -61,7 +63,9 @@ def probe(mode, expected):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--baseline-only', action='store_true')
+    history = parser.add_mutually_exclusive_group()
+    history.add_argument('--baseline-only', action='store_true', help='Record the historical alpha30 picker.')
+    history.add_argument('--alpha31', action='store_true', help='Run the alpha30 to alpha31 regression.')
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     assert adb(SERIAL, 'emu', 'avd', 'name').decode().splitlines()[0] == 'Zhimo_API26'
@@ -70,20 +74,34 @@ def main():
     qa = ROOT / 'dist/zhimo-instrumentation.apk'
     assert b'Success' in adb(SERIAL, 'install', '-r', qa)
     old = ROOT / 'dist/ZhimoIME-0.19.0-alpha30.apk'
-    current = ROOT / 'dist' / APK_NAME
-    report = dict(avd='Zhimo_API26', version='0.19.0-alpha30' if args.baseline_only else VERSION,
+    previous = ROOT / 'dist/ZhimoIME-0.19.1-alpha31.apk'
+    current = previous if args.alpha31 else ROOT / 'dist' / APK_NAME
+    version = '0.19.0-alpha30' if args.baseline_only else '0.19.1-alpha31' if args.alpha31 else VERSION
+    report = dict(avd='Zhimo_API26', version=version,
                   capture='Guest output via EmulatorController.streamAudio, mono 48 kHz PCM16 absolute peak; audible threshold 24.',
                   instrumentationSha256=hashlib.sha256(qa.read_bytes()).hexdigest())
     try:
-        adb(SERIAL, 'shell', 'settings', 'put', 'system', 'sound_effects_enabled', '0')
-        fixed = not args.baseline_only
-        report['apkSha256'] = install(current if fixed else old, fresh=True)
-        cases = dict(selectCrisp=fixed, selected=fixed, explicitCrispSystemOff=fixed, crispSystemOn=True,
-                     systemToneSystemOff=False, appMuted=False)
-        if fixed:
-            cases['preview'] = True
-        report['peakPcm16'] = probe('fixed' if fixed else 'baseline', cases)
-        if fixed:
+        if not (args.baseline_only or args.alpha31):
+            # Leave system sounds ON so native widget clicks cannot masquerade as silence.
+            adb(SERIAL, 'shell', 'settings', 'put', 'system', 'sound_effects_enabled', '1')
+            report['previousApkSha256'] = install(previous, fresh=True)
+            before = probe('vibration-seed', {'previousKey': True})
+            report['apkSha256'] = install(current)
+            report['systemTouchSoundsEnabled'] = True
+            report['peakPcm16'] = {**before, **probe('vibration-upgraded', {
+                'letter': False, 'candidate': False, 'symbols': False, 'holdDelete': False,
+                'duration': False, 'optedIn': True, 'durationAfterSound': False, 'silentAgain': False
+            })}
+        else:
+            adb(SERIAL, 'shell', 'settings', 'put', 'system', 'sound_effects_enabled', '0')
+            fixed = args.alpha31
+            report['apkSha256'] = install(current if fixed else old, fresh=True)
+            cases = dict(selectCrisp=fixed, selected=fixed, explicitCrispSystemOff=fixed, crispSystemOn=True,
+                         systemToneSystemOff=False, appMuted=False)
+            if fixed:
+                cases['preview'] = True
+            report['peakPcm16'] = probe('fixed' if fixed else 'baseline', cases)
+        if args.alpha31:
             report['upgrades'] = {}
             for history, enabled in [('tone', True), ('muted', False)]:
                 report['previousApkSha256'] = install(old, fresh=True)

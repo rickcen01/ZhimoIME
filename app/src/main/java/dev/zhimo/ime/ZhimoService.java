@@ -10,6 +10,7 @@ import android.inputmethodservice.InputMethodService;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.view.ContextThemeWrapper;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -150,7 +151,12 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         });
     }
     @Override public View onCreateInputView() {
-        keyboard = new KeyboardView(this, this); render(); return keyboard;
+        keyboard = createKeyboard();
+        render();
+        return keyboard;
+    }
+    private KeyboardView createKeyboard() {
+        return new KeyboardView(new ContextThemeWrapper(this, R.style.KeyboardSurface), this);
     }
     @Override public boolean onEvaluateFullscreenMode() { return false; }
     @Override public void onStartInput(EditorInfo info, boolean restarting) {
@@ -260,7 +266,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if ("sensitiveClips".equals(key)) autoClipboard.invalidate();
         if ("autoClip".equals(key) || "sensitiveClips".equals(key) || "incognito".equals(key)) autoClipboard.configure(protectedClipField);
         if (keyboard != null && !keyboard.matchesStyle(prefs)) {
-            keyboard = new KeyboardView(this, this); setInputView(keyboard); updateNavigationColor();
+            keyboard = createKeyboard(); setInputView(keyboard); updateNavigationColor();
         }
         if (keyboard != null && ("hand".equals(key) || "bottomSpace".equals(key))) keyboard.applyKeyboardPadding();
         if ("incognito".equals(key) || "learning".equals(key)) {

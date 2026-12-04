@@ -39,7 +39,9 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
     private final View keyboard;
     private final AudioManager audio;
     private final Vibrator vibrator;
-    private VibrationEffect strongClick, strongPulse;
+    private VibrationEffect strongClick, strongPulse, longPulse;
+    private int motorAmplitude, vibrationMillis;
+    private long nextRepeatPulseAt;
     private boolean attached, normalRinger, systemSounds, systemHaptics, appHaptics, systemKeySound;
     private int style;
     private float volume;
@@ -85,15 +87,15 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
         normalRinger = audio != null && audio.getRingerMode() == AudioManager.RINGER_MODE_NORMAL;
         readSystemSettings();
         prefs.data.registerOnSharedPreferenceChangeListener(this);
-        readPreferences();
         prepareHaptics();
+        readPreferences();
     }
 
     private void prepareHaptics() {
         if (vibrator == null || !vibrator.hasVibrator()) return;
         boolean canScale = vibrator.hasAmplitudeControl();
-        int amplitude = canScale ? 255 : VibrationEffect.DEFAULT_AMPLITUDE;
-        strongPulse = VibrationEffect.createOneShot(canScale ? 26 : 30, amplitude);
+        motorAmplitude = canScale ? 255 : VibrationEffect.DEFAULT_AMPLITUDE;
+        strongPulse = VibrationEffect.createOneShot(canScale ? 26 : 30, motorAmplitude);
         if (Build.VERSION.SDK_INT >= 30 && vibrator.areAllEffectsSupported(VibrationEffect.EFFECT_HEAVY_CLICK)
                 == Vibrator.VIBRATION_EFFECT_SUPPORT_YES) {
             strongClick = VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK);
@@ -101,7 +103,7 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
             // Android 12+ reports support for each individual primitive.
             strongClick = VibrationEffect.startComposition().addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1f).compose();
         } else {
-            strongClick = VibrationEffect.createOneShot(canScale ? 18 : 22, amplitude);
+            strongClick = VibrationEffect.createOneShot(canScale ? 18 : 22, motorAmplitude);
         }
     }
 
@@ -114,13 +116,18 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
 
     @Override public void onSharedPreferenceChanged(SharedPreferences data, String key) {
         if (key == null || key.equals("keySound") || key.equals("systemKeySound") || key.equals("soundVolume")
-                || key.equals("haptic") || key.equals("feedbackStyle"))
+                || key.equals("haptic") || key.equals("feedbackStyle") || key.equals("vibrationMillis"))
             readPreferences();
     }
     private void readPreferences() {
         appHaptics = prefs.haptic();
         systemKeySound = prefs.systemKeySound();
         style = prefs.feedbackStyle();
+        int duration = prefs.vibrationMillis();
+        if (strongPulse != null && (vibrationMillis != duration || longPulse == null)) {
+            vibrationMillis = duration;
+            longPulse = VibrationEffect.createOneShot(duration, motorAmplitude);
+        }
         volume = prefs.sound() ? prefs.soundVolume() / 100f : 0f;
         if (attached && volume > 0f) warmSoundPreview();
         if (volume == 0f || systemKeySound) pendingSoundAt = 0;
@@ -162,7 +169,8 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
         prefs.data.unregisterOnSharedPreferenceChangeListener(this);
         context.getContentResolver().unregisterContentObserver(systemSettings);
         context.unregisterReceiver(ringerChanges);
-        strongClick = strongPulse = null;
+        strongClick = strongPulse = longPulse = null;
+        nextRepeatPulseAt = 0;
         releaseSamples();
     }
     private void releaseSamples() {
@@ -183,17 +191,25 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
 
     private void playHaptic(boolean pick, boolean hold) {
         if (!appHaptics || !systemHaptics || (style == 2 && !pick)) return;
-        if (hold) {
+        if (style == Prefs.LONG_FEEDBACK && longPulse != null) {
+            vibrate(longPulse);
+            // Leave a perceptible gap between repeats without delaying the next deletion.
+            nextRepeatPulseAt = SystemClock.uptimeMillis() + vibrationMillis + 20;
+        } else if (hold) {
             keyboard.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         } else if (style >= Prefs.FIRM_FEEDBACK && strongClick != null) {
             VibrationEffect effect = style == Prefs.PULSE_FEEDBACK || pick ? strongPulse : strongClick;
-            if (Build.VERSION.SDK_INT >= 33) vibrator.vibrate(effect, TouchVibration.ATTRIBUTES);
-            else vibrator.vibrate(effect, SONIFICATION);
+            vibrate(effect);
         } else if (pick) {
             keyboard.performHapticFeedback(Build.VERSION.SDK_INT >= 30
                     ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY);
         } else keyboard.performHapticFeedback(style == 0 && Build.VERSION.SDK_INT >= 34
                 ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK : HapticFeedbackConstants.KEYBOARD_TAP);
+    }
+
+    private void vibrate(VibrationEffect effect) {
+        if (Build.VERSION.SDK_INT >= 33) vibrator.vibrate(effect, TouchVibration.ATTRIBUTES);
+        else vibrator.vibrate(effect, SONIFICATION);
     }
 
     String playHapticPreview() {
@@ -280,7 +296,7 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
 
     String previewSound() {
         readPreferences();
-        if (!prefs.sound()) return "按键音已关闭，选择音色即可开启。";
+        if (!prefs.sound()) return "按键音已关闭。";
         if (volume == 0f) return "按键音量为 0，请调高知墨的按键音量。";
         if (audio == null) return "设备音频服务不可用。";
         if (!normalRinger) return "手机处于静音或振动模式，切换到响铃模式即可试听。";
@@ -296,6 +312,9 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
     }
 
     void playDeleteRepeat() {
+        if (!attached) return;
+        if (style == Prefs.LONG_FEEDBACK && SystemClock.uptimeMillis() >= nextRepeatPulseAt)
+            playHaptic(false, false);
         if (!audible()) return;
         if (!systemKeySound) { playLocal(true, 1f); return; }
         if (repeatReady && pool.play(repeatSample, volume, volume, 1, 0, 1f) != 0) return;
