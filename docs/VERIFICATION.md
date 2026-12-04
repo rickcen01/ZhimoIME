@@ -1,10 +1,14 @@
 # Android 0.19.1-alpha31 验证
 
+在 Android 8 关闭系统「触摸音效」，用两版公开签名 APK 从知墨的设置页选择「清脆短音」，再回到键盘按 Q。alpha30 没有音频输出，alpha31 当场选音、点「试听按键音」和实际按 Q 均录到清晰波形，PCM16 绝对峰值分别为 4785、4792、4805。系统原声在同一条件下、以及手动关闭知墨按键音后，均录到 0。用旧版设置覆盖升级时，只选过音色的用户按 Q 录到 4799，明确关闭过声音的用户录到 0。数据取自模拟器的数字音频输出。[旧版波形结果](feedback-selection-0.19.0-alpha30-api26.json) · [新版波形与升级结果](feedback-selection-0.19.1-alpha31-api26.json) · [复测脚本](../tools/test_feedback_selection.py)
+
 Android 15 使用两个全新安装的 alpha30 设置状态分别测试覆盖升级。仅在旧版设置里选择「清脆短音」时，旧版的按键音开关仍关闭，覆盖安装 alpha31 后自动开启。在旧版明确开启再关闭按键音时，同样覆盖安装后开关保持关闭。
 
 在 Android 15 专用模拟器上，从知墨触感关闭的状态选择「清脆加强」。alpha30 的开关保持关闭，系统也没有收到试振请求。alpha31 当场开启触感，试振和实际 Q 键各触发一次满幅点击。选择「强劲短振」后，设置预览、Q 键以及点选「你好」各触发一次 26 毫秒的满幅脉冲。关闭系统键盘振动后，按 Q 和点设置预览均未产生请求，设置页提示开启系统触感和键盘振动。以上参数来自安卓振动服务，手机马达的实际振幅需由设备测量。[alpha30 振动记录](haptic-settings-0.19.0-alpha30-api35.json) · [alpha31 振动记录](haptic-settings-0.19.1-alpha31-api35.json)
 
-在 Android 15 采集模拟器输出的 48 kHz 音频。轻点删除 1 个字录到 1 声，长按删除 14 个字录到 14 声，每声均与 APK 内置的退格音匹配。关闭知墨按键音后，长按仍删除 14 个字，录到 0 声。[连续退格波形](delete-render-0.19.1-alpha31-api35.json)
+在 Android 15 采集模拟器输出的 48 kHz 音频。轻点删除 1 个字录到 1 声，长按删除 14 个字录到 14 声，每声均与 APK 内置的退格音匹配。关闭知墨按键音后，长按仍删除 14 个字，录到 0 声。Android 8 上，系统触摸音关闭时连删 11 字，观察到 11 次本地播放。在响铃静音、知墨音量为零、关闭按键音这三种情况下，各删除 11 字，均未发出声音请求。[连续退格波形](delete-render-0.19.1-alpha31-api35.json) · [删除与落指路由记录](delete-feedback-0.19.1-alpha31-api26.json)
+
+两台专用模拟器均从公开签名的 0.19.0-alpha30 打开「一键更新」，在取消系统安装后重试成功，重新打开显示最新版。Android 15 走 GitLab，Android 8 走 GitHub，回读安装包的 SHA-256 均与发行包一致。[GitLab 更新](software-update-0.19.1-alpha31-emulator-5590-gitlab.json) · [GitHub 更新](software-update-0.19.1-alpha31-emulator-5592-github.json)
 
 # Android 0.19.0-alpha30 验证
 
