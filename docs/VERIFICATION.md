@@ -19,6 +19,8 @@ Android 8 使用模拟器输出的 48 kHz 单声道 PCM，按住约 0.21 秒以�
 
 切换到「系统原声」后，Q、空格、逗号与数字 5 仅落指、随后取消，各产生一次系统音请求，编辑器保持为空。切回「清脆短音」后，相同手势各启动一次本地音轨。Android 15 上重启知墨后仍保留选择。[系统原声音频](typing-system-tone-0.19.0-alpha30-api26.json) · [音色选择与重启](tone-settings-0.19.0-alpha30-api35.json)
 
+使用上一版公开签名 APK 0.18.2-alpha29，从知墨主页检查更新。Android 15 选择 GitLab，Android 8 选择 GitHub。两个设备均在首次取消安装后成功重试，只需一次安装确认，重开主页显示「已是最新版本」。从两个设备回读已安装的 APK，SHA-256 均为 `ec989d497da568101399e3530d91699d6145f6721832c7c35a089ebe95f03291`。[GitLab 覆盖更新](software-update-0.19.0-alpha30-emulator-5590-gitlab.json) · [GitHub 覆盖更新](software-update-0.19.0-alpha30-emulator-5592-github.json)
+
 # Android 0.18.2-alpha29 验证
 
 在 Android 15 专用模拟器上暂时限制知墨读取系统剪贴板，在独立编辑器按一次系统「复制」后立即切到 Android 设置。恢复读取并回到编辑器，旧版 alpha28 的私人剪贴板仍为空。同一套测试在 alpha29 找回第一次复制的文字。测试分别覆盖保留和清除系统副本、面板已打开时恢复读取、已删除的条目再次打开时仍然消失，以及主动重新复制同样文字后移到最近位置。[旧版复现](first-copy-baseline-0.18.1-alpha28-api35.json) · [新版 Android 15 记录](first-copy-0.18.2-alpha29-api35.json)

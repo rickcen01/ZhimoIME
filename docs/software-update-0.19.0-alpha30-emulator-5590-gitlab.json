@@ -1,0 +1,18 @@
+{
+  "version": "0.19.0-alpha30",
+  "serial": "emulator-5590",
+  "transport": "gitlab",
+  "sourceConsent": true,
+  "scheduledCheckAndBadge": true,
+  "cancelAndRetry": true,
+  "keyboardUpdated": true,
+  "singlePackage": true,
+  "installConfirmations": 1,
+  "sha256": {
+    "ZhimoIME-0.19.0-alpha30.apk": "ec989d497da568101399e3530d91699d6145f6721832c7c35a089ebe95f03291"
+  },
+  "latestVersionDisplayed": true,
+  "installedApkDigestVerified": true,
+  "selectedSource": "gitlab",
+  "previousPublicRelease": "0.18.2-alpha29"
+}
