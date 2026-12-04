@@ -1,24 +1,29 @@
 package dev.zhimo.ime;
 
+import android.app.NotificationManager;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.res.AssetFileDescriptor;
 import android.database.ContentObserver;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
+import android.media.MediaPlayer;
 import android.media.SoundPool;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.Settings;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
+import java.io.IOException;
 
 /** Main-thread feedback for the attached IME. No settings-provider reads or sample loads on key-down. */
 final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeListener {
@@ -34,13 +39,19 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
     private final View keyboard;
     private final AudioManager audio;
     private final Vibrator vibrator;
-    private VibrationEffect strongClick;
+    private VibrationEffect strongClick, strongPulse;
     private boolean attached, normalRinger, systemSounds, systemHaptics, appHaptics, systemKeySound;
     private int style;
     private float volume;
     private SoundPool pool;
     private int keySample, repeatSample;
-    private boolean keyReady, repeatReady;
+    private boolean keyReady, repeatReady, poolFailed;
+    private MediaPlayer fallbackClick;
+    private boolean fallbackReady, fallbackFailed;
+    private final Runnable fallbackLoad = this::prepareFallback;
+    private long pendingSoundAt;
+    private boolean pendingDelete;
+    private float pendingPitch;
 
     private final ContentObserver systemSettings = new ContentObserver(new Handler(Looper.getMainLooper())) {
         @Override public void onChange(boolean selfChange) { if (attached) readSystemSettings(); }
@@ -75,13 +86,22 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
         readSystemSettings();
         prefs.data.registerOnSharedPreferenceChangeListener(this);
         readPreferences();
-        // Request a motor-tuned pulse only where Android reports native support.
-        if (Build.VERSION.SDK_INT >= 30 && vibrator != null && vibrator.hasVibrator()) {
-            if (vibrator.areEffectsSupported(VibrationEffect.EFFECT_HEAVY_CLICK)[0] == Vibrator.VIBRATION_EFFECT_SUPPORT_YES)
-                strongClick = VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK);
-            else if (vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK))
-                strongClick = VibrationEffect.startComposition()
-                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1f).compose();
+        prepareHaptics();
+    }
+
+    private void prepareHaptics() {
+        if (vibrator == null || !vibrator.hasVibrator()) return;
+        boolean canScale = vibrator.hasAmplitudeControl();
+        int amplitude = canScale ? 255 : VibrationEffect.DEFAULT_AMPLITUDE;
+        strongPulse = VibrationEffect.createOneShot(canScale ? 26 : 30, amplitude);
+        if (Build.VERSION.SDK_INT >= 30 && vibrator.areAllEffectsSupported(VibrationEffect.EFFECT_HEAVY_CLICK)
+                == Vibrator.VIBRATION_EFFECT_SUPPORT_YES) {
+            strongClick = VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK);
+        } else if (Build.VERSION.SDK_INT >= 31 && vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK)) {
+            // Android 12+ reports support for each individual primitive.
+            strongClick = VibrationEffect.startComposition().addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1f).compose();
+        } else {
+            strongClick = VibrationEffect.createOneShot(canScale ? 18 : 22, amplitude);
         }
     }
 
@@ -102,22 +122,37 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
         systemKeySound = prefs.systemKeySound();
         style = prefs.feedbackStyle();
         volume = prefs.sound() ? prefs.soundVolume() / 100f : 0f;
-        if (attached && volume > 0f && audio != null && pool == null) preload();
+        if (attached && volume > 0f) warmSoundPreview();
+        if (volume == 0f || systemKeySound) pendingSoundAt = 0;
     }
 
     private void preload() {
         try {
             pool = new SoundPool.Builder().setAudioAttributes(SONIFICATION).setMaxStreams(3).build();
             pool.setOnLoadCompleteListener((source, sample, status) -> {
-                if (source != pool || status != 0) return;
-                if (sample == keySample) keyReady = true;
-                if (sample == repeatSample) repeatReady = true;
+                if (source != pool) return;
+                boolean delete = sample == repeatSample;
+                if (delete) repeatReady = status == 0;
+                else if (sample == keySample) keyReady = status == 0;
+                else return;
+                if (status != 0) prepareFallback();
+                if (delete == pendingDelete && freshSound() && audible() && !systemKeySound) {
+                    if (status == 0) playLocal(delete, pendingPitch);
+                    else if (fallbackReady) startFallback();
+                }
             });
             keySample = pool.load(keyboard.getContext(), R.raw.key_click, 1);
             repeatSample = pool.load(keyboard.getContext(), R.raw.delete_tick, 1);
+            if (keySample == 0 || repeatSample == 0) prepareFallback();
         } catch (RuntimeException unavailable) {
             releaseSamples();
+            poolFailed = true;
+            prepareFallback();
         }
+    }
+
+    void warmSoundPreview() {
+        if (attached && audio != null && pool == null && !poolFailed) preload();
     }
 
     void release() {
@@ -127,41 +162,142 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
         prefs.data.unregisterOnSharedPreferenceChangeListener(this);
         context.getContentResolver().unregisterContentObserver(systemSettings);
         context.unregisterReceiver(ringerChanges);
-        strongClick = null;
+        strongClick = strongPulse = null;
         releaseSamples();
     }
     private void releaseSamples() {
-        keyReady = repeatReady = false;
+        keyboard.removeCallbacks(fallbackLoad);
+        keyReady = repeatReady = poolFailed = false;
         if (pool != null) { pool.release(); pool = null; }
+        if (fallbackClick != null) { fallbackClick.release(); fallbackClick = null; }
+        fallbackReady = fallbackFailed = false;
+        pendingSoundAt = 0;
     }
 
     void play(String action) {
         if (!attached) return;
         boolean pick = "PICK".equals(action), hold = "HOLD".equals(action);
-        if (appHaptics && systemHaptics && (style != 2 || pick)) {
-            if (hold) keyboard.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            else if (pick) keyboard.performHapticFeedback(Build.VERSION.SDK_INT >= 30
+        playHaptic(pick, hold);
+        if (!hold) playKeySound(action);
+    }
+
+    private void playHaptic(boolean pick, boolean hold) {
+        if (!appHaptics || !systemHaptics || (style == 2 && !pick)) return;
+        if (hold) {
+            keyboard.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        } else if (style >= Prefs.FIRM_FEEDBACK && strongClick != null) {
+            VibrationEffect effect = style == Prefs.PULSE_FEEDBACK || pick ? strongPulse : strongClick;
+            if (Build.VERSION.SDK_INT >= 33) vibrator.vibrate(effect, TouchVibration.ATTRIBUTES);
+            else vibrator.vibrate(effect, SONIFICATION);
+        } else if (pick) {
+            keyboard.performHapticFeedback(Build.VERSION.SDK_INT >= 30
                     ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY);
-            else if (style == Prefs.FIRM_FEEDBACK && strongClick != null) {
-                if (Build.VERSION.SDK_INT >= 33)
-                    vibrator.vibrate(strongClick, TouchVibration.ATTRIBUTES);
-                else vibrator.vibrate(strongClick, SONIFICATION);
-            } else keyboard.performHapticFeedback(style == 0 && Build.VERSION.SDK_INT >= 34
-                    ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK : HapticFeedbackConstants.KEYBOARD_TAP);
-        }
-        if (hold || !audible()) return;
-        if ("BACKSPACE".equals(action)) { audio.playSoundEffect(AudioManager.FX_KEYPRESS_DELETE, volume); return; }
+        } else keyboard.performHapticFeedback(style == 0 && Build.VERSION.SDK_INT >= 34
+                ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK : HapticFeedbackConstants.KEYBOARD_TAP);
+    }
+
+    String playHapticPreview() {
+        if (!attached) return null;
+        if (strongPulse == null) return "设备未报告可用的振动马达";
+        if (!systemHaptics) return "请在系统设置中开启触感和键盘振动";
+        playHaptic(style == 2, false);
+        return null;
+    }
+
+    private void playKeySound(String action) {
+        if (!audible()) return;
+        boolean pick = "PICK".equals(action), delete = "BACKSPACE".equals(action);
         boolean space = "SPACE".equals(action), confirm = pick || "ENTER".equals(action);
         float pitch = space ? .78f : confirm ? 1.12f : 1f;
-        if (!systemKeySound && keyReady && pool.play(keySample, volume, volume, 1, 0, pitch) != 0) return;
-        int sound = space ? AudioManager.FX_KEYPRESS_SPACEBAR : confirm ? AudioManager.FX_KEYPRESS_RETURN : AudioManager.FX_KEYPRESS_STANDARD;
+        if (!systemKeySound) { playLocal(delete, pitch); return; }
+        int sound = delete ? AudioManager.FX_KEYPRESS_DELETE : space ? AudioManager.FX_KEYPRESS_SPACEBAR :
+                confirm ? AudioManager.FX_KEYPRESS_RETURN : AudioManager.FX_KEYPRESS_STANDARD;
         audio.playSoundEffect(sound, volume);
     }
 
-    private boolean audible() { return attached && audio != null && volume > 0f && normalRinger && systemSounds; }
+    private boolean audible() {
+        return attached && audio != null && volume > 0f && normalRinger && (!systemKeySound || systemSounds);
+    }
+
+    private void playLocal(boolean delete, float pitch) {
+        boolean ready = delete ? repeatReady : keyReady;
+        if (ready && pool.play(delete ? repeatSample : keySample, volume, volume, 1, 0, pitch) != 0) {
+            pendingSoundAt = 0;
+            return;
+        }
+        // One recent click can be completed by the async loader. Never queue a
+        // burst of delayed key sounds or construct a player inside a touch event.
+        pendingSoundAt = SystemClock.uptimeMillis();
+        pendingDelete = delete;
+        pendingPitch = pitch;
+        if (fallbackReady) { startFallback(); return; }
+        if (fallbackFailed) { playSystemFallback(); return; }
+        if (ready) {
+            keyboard.removeCallbacks(fallbackLoad);
+            keyboard.post(fallbackLoad);
+        }
+    }
+    private void prepareFallback() {
+        if (!attached || fallbackClick != null || fallbackFailed) return;
+        try (AssetFileDescriptor fd = keyboard.getResources().openRawResourceFd(R.raw.key_click)) {
+            fallbackClick = new MediaPlayer();
+            fallbackClick.setAudioAttributes(SONIFICATION);
+            fallbackClick.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
+            fallbackClick.setOnPreparedListener(player -> {
+                if (player != fallbackClick) return;
+                fallbackReady = true;
+                if (freshSound() && audible() && !systemKeySound) startFallback();
+            });
+            fallbackClick.setOnErrorListener((player, what, extra) -> {
+                if (player == fallbackClick) discardFallback();
+                return true;
+            });
+            fallbackClick.prepareAsync();
+        } catch (IOException | RuntimeException unavailable) { discardFallback(); }
+    }
+    private void startFallback() {
+        try {
+            fallbackClick.setVolume(volume, volume);
+            if (fallbackClick.isPlaying()) fallbackClick.seekTo(0);
+            fallbackClick.start();
+            pendingSoundAt = 0;
+        } catch (IllegalStateException unavailable) { discardFallback(); }
+    }
+    private void discardFallback() {
+        if (fallbackClick != null) fallbackClick.release();
+        fallbackClick = null;
+        fallbackReady = false;
+        fallbackFailed = true;
+        if (freshSound() && audible() && !systemKeySound) playSystemFallback();
+    }
+    private boolean freshSound() {
+        return pendingSoundAt != 0 && SystemClock.uptimeMillis() - pendingSoundAt < 150;
+    }
+    private void playSystemFallback() {
+        pendingSoundAt = 0;
+        if (systemSounds) audio.playSoundEffect(AudioManager.FX_KEYPRESS_STANDARD, volume);
+    }
+
+    String previewSound() {
+        readPreferences();
+        if (!prefs.sound()) return "按键音已关闭，选择音色即可开启。";
+        if (volume == 0f) return "按键音量为 0，请调高知墨的按键音量。";
+        if (audio == null) return "设备音频服务不可用。";
+        if (!normalRinger) return "手机处于静音或振动模式，切换到响铃模式即可试听。";
+        if (systemKeySound && !systemSounds) return "系统触摸音效已关闭，可选「清脆短音」或开启系统触摸音效。";
+        NotificationManager notifications = keyboard.getContext().getSystemService(NotificationManager.class);
+        int filter = notifications == null ? NotificationManager.INTERRUPTION_FILTER_UNKNOWN : notifications.getCurrentInterruptionFilter();
+        if (filter == NotificationManager.INTERRUPTION_FILTER_NONE || filter == NotificationManager.INTERRUPTION_FILTER_ALARMS)
+            return "手机的勿扰模式已静音系统音效。";
+        if (audio.getStreamVolume(SONIFICATION.getVolumeControlStream()) == 0) return "手机的系统音效音量为 0，请在系统设置中调高音量。";
+        playKeySound("");
+        if (filter == NotificationManager.INTERRUPTION_FILTER_PRIORITY) return "勿扰模式已开启。能否听到键音取决于手机的勿扰设置。";
+        return "";
+    }
 
     void playDeleteRepeat() {
         if (!audible()) return;
+        if (!systemKeySound) { playLocal(true, 1f); return; }
         if (repeatReady && pool.play(repeatSample, volume, volume, 1, 0, 1f) != 0) return;
         audio.playSoundEffect(AudioManager.FX_KEYPRESS_DELETE, volume);
     }

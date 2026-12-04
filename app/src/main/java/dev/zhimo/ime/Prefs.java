@@ -10,10 +10,12 @@ final class Prefs {
     boolean incognito() { return data.getBoolean("incognito", false); }
     boolean t9() { return data.getBoolean("t9", false); }
     boolean haptic() { return data.getBoolean("haptic", true); }
-    boolean sound() { return data.getBoolean("keySound", false); }
+    // In alpha30 selecting a tone wrote only systemKeySound. An explicit on/off choice still wins.
+    boolean sound() { return data.getBoolean("keySound", data.contains("systemKeySound")); }
     boolean systemKeySound() { return data.getBoolean("systemKeySound", false); }
     static final int FIRM_FEEDBACK = 3;
-    int feedbackStyle() { return Math.max(0, Math.min(FIRM_FEEDBACK, data.getInt("feedbackStyle", FIRM_FEEDBACK))); }
+    static final int PULSE_FEEDBACK = 4;
+    int feedbackStyle() { return Math.max(0, Math.min(PULSE_FEEDBACK, data.getInt("feedbackStyle", FIRM_FEEDBACK))); }
     int soundVolume() { return Math.max(0, Math.min(100, data.getInt("soundVolume", 35))); }
     boolean autoClip() { return data.getBoolean("autoClip", true); }
     boolean autoStickerCapture() { return data.getBoolean("autoStickerCapture", false); }

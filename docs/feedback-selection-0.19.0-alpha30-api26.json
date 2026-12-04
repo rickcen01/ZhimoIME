@@ -1,0 +1,15 @@
+{
+  "avd": "Zhimo_API26",
+  "version": "0.19.0-alpha30",
+  "capture": "Guest output via EmulatorController.streamAudio, mono 48 kHz PCM16 absolute peak; audible threshold 24.",
+  "instrumentationSha256": "5a6c4f00258d7ebaf2476356e3ea5627721c89a8719144ca4ac884a3f4dc3b03",
+  "apkSha256": "ec989d497da568101399e3530d91699d6145f6721832c7c35a089ebe95f03291",
+  "peakPcm16": {
+    "selectCrisp": 0,
+    "selected": 0,
+    "explicitCrispSystemOff": 0,
+    "crispSystemOn": 4848,
+    "systemToneSystemOff": 0,
+    "appMuted": 0
+  }
+}

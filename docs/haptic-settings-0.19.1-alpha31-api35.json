@@ -1,0 +1,19 @@
+{
+  "version": "0.19.1-alpha31",
+  "avd": "Zhimo_API35",
+  "installedSha256": {
+    "dev.zhimo.ime": "0da4b215fde9e2eed75a602650433ef24639aecb49822ebe5415c6f2f3cc95e2",
+    "dev.zhimo.ime.test": "3fa6e0c3990e015bca6eb815e1782dde54550bf9f1e68ab979b0a35d715e9380"
+  },
+  "measurement": "Effects in Android vibrator_manager history attributed to dev.zhimo.ime. Each observed effect was one request. Physical motor strength is not measured.",
+  "effects": {
+    "selectFirmFromOff": "Primitive=CLICK(scale=1.00, delay=0ms)",
+    "firmKey": "Primitive=CLICK(scale=1.00, delay=0ms)",
+    "selectPulse": "Step=26ms(amplitude=1.00)",
+    "pulseKey": "Step=26ms(amplitude=1.00)",
+    "candidate": "Step=26ms(amplitude=1.00)",
+    "keyWithKeyboardVibrationOff": "none",
+    "previewWithKeyboardVibrationOff": "none",
+    "disabledPreviewHint": "请在系统设置中开启触感和键盘振动"
+  }
+}

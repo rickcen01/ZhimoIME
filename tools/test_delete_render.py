@@ -185,13 +185,18 @@ def main():
         cases.append(dict(gesture=gesture, deleted=int(removed), audiblePulses=pulses,
                           matchedRepeatSamples=ticks, peakPcm16=peak))
     print(json.dumps(cases), flush=True)
+    # A crisp initial press uses the same sample as repeats. System tone and
+    # older releases use a distinct first click, measured by the isolated tap.
+    first_matches = next(case['matchedRepeatSamples'] for case in cases if case['gesture'] == 'tap')
+    assert first_matches in (0, 1), cases
     for case in cases:
         if case['gesture'] == 'tap':
             assert case['audiblePulses'] == 1, case
         if case['gesture'] == 'appMuted':
             assert case['audiblePulses'] == 0 and case['matchedRepeatSamples'] == 0, case
         if not args.baseline and case['gesture'] == 'hold':
-            assert case['matchedRepeatSamples'] == case['deleted'] - 1 and case['audiblePulses'] == case['deleted'], case
+            assert case['audiblePulses'] == case['deleted'], case
+            assert case['matchedRepeatSamples'] == case['deleted'] - 1 + first_matches, case
     if args.repeat_preview:
         assert not args.baseline and preview is not None
         args.repeat_preview.parent.mkdir(parents=True, exist_ok=True)

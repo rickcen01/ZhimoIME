@@ -8,6 +8,7 @@ import android.widget.*;
 /** Preferences use the same persisted values as the live keyboard controls. */
 public final class SettingsActivity extends Activity {
     private Prefs prefs;
+    private KeyFeedback feedbackPreview;
     private Switch incognito;
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener privacyListener = (values, key) -> {
         if ("incognito".equals(key)) incognito.setChecked(prefs.incognito());
@@ -16,14 +17,18 @@ public final class SettingsActivity extends Activity {
         super.onStart();
         prefs.data.registerOnSharedPreferenceChangeListener(privacyListener);
         incognito.setChecked(prefs.incognito());
+        feedbackPreview.attach();
+        feedbackPreview.warmSoundPreview();
     }
     @Override protected void onStop() {
+        feedbackPreview.release();
         prefs.data.unregisterOnSharedPreferenceChangeListener(privacyListener);
         super.onStop();
     }
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved); prefs = new Prefs(this);
         LinearLayout body = Ui.page(this);
+        feedbackPreview = new KeyFeedback(body, prefs);
         Button back = Ui.button(this, "返回", false); body.addView(back); back.setOnClickListener(v -> finish());
         Ui.gap(body, 18); body.addView(Ui.text(this, "键盘设置", 28, Ui.INK, true)); Ui.gap(body, 20);
         LinearLayout layout = section(body, "布局与手感");
@@ -46,33 +51,50 @@ public final class SettingsActivity extends Activity {
         toggle(layout, "独立数字行", "在全键盘上方显示数字，也可长按顶排字母输入。", "numberRow", prefs.numberRow());
         toggle(layout, "略宽键帽", "略微加宽按键两侧，保留原有行高。关闭可恢复该输入习惯的原始间距。", "wideKeycaps", prefs.wideKeycaps());
         slider(layout, true); slider(layout, false);
-        toggle(layout, "按键轻触反馈", "跟随系统触感设置。加强模式在支持的马达上使用一次短促点击。", "haptic", prefs.haptic());
-        String[] feels = {"轻柔", "标准", "仅选词确认", "清脆加强"};
+        Switch haptics = toggle(layout, "按键轻触反馈", "选择触感会开启并试振一次。清脆加强优先使用马达原生重按，强劲短振会延长单次振动。", "haptic", prefs.haptic());
+        String[] feels = {"轻柔", "标准", "仅选词确认", "清脆加强", "强劲短振"};
         Button feel = Ui.button(this, "触感方式  ·  " + feels[prefs.feedbackStyle()], false);
         layout.addView(feel);
         feel.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("触感方式")
                 .setSingleChoiceItems(feels, prefs.feedbackStyle(), (d, which) -> {
-                    prefs.data.edit().putInt("feedbackStyle", which).apply();
-                    feel.setText("触感方式  ·  " + feels[which]); d.dismiss();
+                    prefs.data.edit().putInt("feedbackStyle", which).putBoolean("haptic", true).apply();
+                    haptics.setChecked(true);
+                    feel.setText("触感方式  ·  " + feels[which]);
+                    d.dismiss();
+                    String reason = feedbackPreview.playHapticPreview();
+                    if (reason != null) Toast.makeText(this, reason, Toast.LENGTH_SHORT).show();
                 }).setNegativeButton("取消", null).show());
-        toggle(layout, "按键音", "跟随系统触摸音效和铃声模式。可按手机听感选择清脆短音或系统原声。", "keySound", prefs.sound());
+        Switch keySound = toggle(layout, "按键音", "选择音色会开启按键音并试听。清脆短音可独立开启；系统原声跟随手机的触摸音效开关。静音、振动模式和勿扰策略仍然生效。", "keySound", prefs.sound());
         String[] tones = {"清脆短音", "系统原声"};
         Button tone = Ui.button(this, "键音音色  ·  " + tones[prefs.systemKeySound() ? 1 : 0], false);
         layout.addView(tone);
-        tone.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("键音音色")
+        tone.setOnClickListener(v -> {
+            AlertDialog choices = new AlertDialog.Builder(this).setTitle("键音音色")
                 .setSingleChoiceItems(tones, prefs.systemKeySound() ? 1 : 0, (d, which) -> {
-                    prefs.put("systemKeySound", which == 1);
-                    tone.setText("键音音色  ·  " + tones[which]); d.dismiss();
-                }).setNegativeButton("取消", null).show());
+                    prefs.data.edit().putBoolean("systemKeySound", which == 1).putBoolean("keySound", true).apply();
+                    keySound.setChecked(true);
+                    tone.setText("键音音色  ·  " + tones[which]);
+                    d.dismiss();
+                    previewSound();
+                }).setNegativeButton("取消", null).show();
+            choices.getListView().setSoundEffectsEnabled(false);
+        });
         TextView volume = Ui.text(this, "按键音量  " + prefs.soundVolume() + "%", 15, Ui.INK, false);
         layout.addView(volume);
         SeekBar sound = new SeekBar(this); sound.setMax(100); sound.setProgress(prefs.soundVolume());
         sound.setContentDescription("按键音量"); layout.addView(sound);
         sound.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar s, int n, boolean user) { volume.setText("按键音量  " + n + "%"); }
+            public void onProgressChanged(SeekBar s, int n, boolean user) {
+                volume.setText("按键音量  " + n + "%");
+                if (user) prefs.data.edit().putInt("soundVolume", n).apply();
+            }
             public void onStartTrackingTouch(SeekBar s) { }
-            public void onStopTrackingTouch(SeekBar s) { prefs.data.edit().putInt("soundVolume", s.getProgress()).apply(); }
+            public void onStopTrackingTouch(SeekBar s) { if (prefs.sound()) previewSound(); }
         });
+        Button listen = Ui.button(this, "试听按键音", false);
+        listen.setSoundEffectsEnabled(false);
+        layout.addView(listen);
+        listen.setOnClickListener(v -> previewSound());
         toggle(layout, "按键预览", "触摸字母时显示放大的键帽。隐身和敏感输入框自动隐藏。", "pressPreview", prefs.preview());
         toggle(layout, "上滑输入副字符", "从字母或九宫格按键向上滑动，松手输入角标。长按也可输入。", "flickAlternate", prefs.flick());
         String[] timing = {"跟随系统", "灵敏 · 280 毫秒", "标准 · 400 毫秒", "舒缓 · 600 毫秒"};
@@ -107,6 +129,10 @@ public final class SettingsActivity extends Activity {
         clipboard.addView(Ui.text(this, "敏感文字可用键盘「编辑 → 私密复制」，也可在支持的应用选中文字后点「存入知墨」。这两种方式直接写入本机，粘贴目标只收到所选条目。", 13, Ui.MUTED, false));
         Ui.gap(body, 18);
         body.addView(Ui.text(this, "横滑空格移动光标；英文 Shift 单击输入一个大写字母，双击锁定大写。键盘工具中可调整尺寸和单手模式。", 14, Ui.MUTED, false));
+    }
+    private void previewSound() {
+        String reason = feedbackPreview.previewSound();
+        if (!reason.isEmpty()) Toast.makeText(this, reason, Toast.LENGTH_LONG).show();
     }
     private int handIndex() { return prefs.hand().equals("left") ? 1 : prefs.hand().equals("right") ? 2 : 0; }
     @Override protected void onActivityResult(int request, int result, android.content.Intent data) {

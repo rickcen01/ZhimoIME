@@ -1,0 +1,13 @@
+{
+  "version": "0.19.0-alpha30",
+  "avd": "Zhimo_API35",
+  "installedSha256": {
+    "dev.zhimo.ime": "ec989d497da568101399e3530d91699d6145f6721832c7c35a089ebe95f03291",
+    "dev.zhimo.ime.test": "d9bd5fb211380eb65d1cbbe0becc9902e438b701473628a26a651401b78c2540"
+  },
+  "measurement": "Effects in Android vibrator_manager history attributed to dev.zhimo.ime. Each observed effect was one request. Physical motor strength is not measured.",
+  "effects": {
+    "selectFirmFromOff": "none",
+    "firmKey": "Primitive=CLICK(scale=1.00, delay=0ms)"
+  }
+}

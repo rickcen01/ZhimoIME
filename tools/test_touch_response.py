@@ -13,7 +13,9 @@ from build_config import APK_NAME, ROOT, VERSION
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--baseline", action="store_true", help="exercise the published alpha29 before the fix")
+    parser.add_argument("--baseline", action="store_true", help="exercise alpha30 for haptics or alpha29 for touch response")
+    parser.add_argument("--haptics", action="store_true", help="measure style selection, real keys, candidates and the system switch")
+    parser.add_argument("--qa-apk", type=Path, default=ROOT / "dist/zhimo-instrumentation.apk")
     args = parser.parse_args()
     serial = "emulator-5590"
     adb_exe = Path(os.environ.get("ANDROID_HOME", "G:/DevData/SGMBuild/sdk")) / "platform-tools" / "adb.exe"
@@ -22,13 +24,14 @@ def main():
         return subprocess.check_output([shutil.which("adb") or str(adb_exe), "-s", serial, *opts], timeout=180).decode("utf8")
 
     assert adb("emu", "avd", "name").splitlines()[0] == "Zhimo_API35"
-    version = "0.18.2-alpha29" if args.baseline else VERSION
+    baseline_version = "0.19.0-alpha30" if args.haptics else "0.18.2-alpha29"
+    version = baseline_version if args.baseline else VERSION
     hashes = {}
     apk = f"ZhimoIME-{version}.apk" if args.baseline else APK_NAME
-    for pkg, name in (("dev.zhimo.ime", apk), ("dev.zhimo.ime.test", "zhimo-instrumentation.apk")):
+    for pkg, path in (("dev.zhimo.ime", ROOT / "dist" / apk), ("dev.zhimo.ime.test", args.qa_apk)):
         location = adb("shell", "pm", "path", pkg).strip().removeprefix("package:")
         hashes[pkg] = adb("shell", "toybox", "sha256sum", location).split()[0]
-        assert hashes[pkg] == hashlib.sha256((ROOT / "dist" / name).read_bytes()).hexdigest()
+        assert hashes[pkg] == hashlib.sha256(path.read_bytes()).hexdigest()
 
     def run(mode, receiver):
         result = adb("shell", "am", "instrument", "-w", "-r", "-e", "mode", mode, "dev.zhimo.ime.test/dev.zhimo.ime." + receiver)
@@ -39,12 +42,21 @@ def main():
     ime = "dev.zhimo.ime/.ZhimoService"
     original = adb("shell", "settings", "get", "secure", "default_input_method").strip()
     enabled = adb("shell", "ime", "list", "-s").splitlines()
+    system_options = {}
     try:
+        if args.haptics:
+            for key in ("haptic_feedback_enabled", "keyboard_vibration_enabled"):
+                system_options[key] = adb("shell", "settings", "get", "system", key).strip()
+                adb("shell", "settings", "put", "system", key, "1")
         run("touch-response-setup", "SmokeInstrumentation")
         adb("shell", "ime", "enable", ime)
         adb("shell", "ime", "set", ime)
-        output = run("touch-response-baseline" if args.baseline else "touch-response", "UiSmokeInstrumentation")
+        scenario = "haptic-choices" if args.haptics else "touch-response"
+        output = run(scenario + ("-baseline" if args.baseline else ""), "UiSmokeInstrumentation")
     finally:
+        for key, value in system_options.items():
+            if value == "null": adb("shell", "settings", "delete", "system", key)
+            else: adb("shell", "settings", "put", "system", key, value)
         if original and original not in ("null", ime):
             adb("shell", "ime", "set", original)
         if ime not in enabled:
@@ -52,6 +64,14 @@ def main():
         run("touch-response-restore", "SmokeInstrumentation")
     metrics = json.loads(next(line.split("metrics=", 1)[1] for line in output.splitlines()
                               if line.startswith("INSTRUMENTATION_RESULT: metrics=")))
+    if args.haptics:
+        record = dict(version=version, avd="Zhimo_API35", installedSha256=hashes,
+                      measurement="Effects in Android vibrator_manager history attributed to dev.zhimo.ime. "
+                                  "Each observed effect was one request. Physical motor strength is not measured.",
+                      effects=metrics)
+        path = ROOT / "docs" / f"haptic-settings-{version}-api35.json"
+        path.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
+        return
     measurements = metrics["releaseToEditorMs"]
     assert len(measurements) == 32
     metrics["releaseToEditorP50Ms"] = statistics.median(measurements)

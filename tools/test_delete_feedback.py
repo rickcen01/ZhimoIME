@@ -23,6 +23,7 @@ def main():
     parser.add_argument('--apk', type=Path, default=ROOT / 'dist' / APK_NAME)
     parser.add_argument('--baseline', action='store_true', help='Check the original alpha21 behavior.')
     parser.add_argument('--system-only', action='store_true', help='Check original alpha22 through alpha24 system effects.')
+    parser.add_argument('--legacy-local', action='store_true', help='Check the alpha25 through alpha30 delete routing.')
     parser.add_argument('--check-tone-switch', action='store_true', help='Trace canceled presses after selecting each current key sound in Settings.')
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
@@ -34,7 +35,9 @@ def main():
     qa_path = adb(serial, 'shell', 'pm', 'path', 'dev.zhimo.ime.test').decode().strip().removeprefix('package:')
     qa_digest = hashlib.sha256(adb(serial, 'exec-out', 'cat', qa_path)).hexdigest()
     assert qa_digest == hashlib.sha256((ROOT / 'dist/zhimo-instrumentation.apk').read_bytes()).hexdigest()
-    mode = 'delete-feedback-baseline' if args.baseline else 'delete-feedback' if args.system_only else 'delete-feedback-local'
+    mode = ('delete-feedback-baseline' if args.baseline else 'delete-feedback' if args.system_only else
+            'delete-feedback-local' if args.legacy_local else 'delete-feedback-crisp')
+    local = mode in ('delete-feedback-local', 'delete-feedback-crisp')
     def run(mode_name, activity):
         output = adb(serial, 'shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', mode_name,
                      'dev.zhimo.ime.test/dev.zhimo.ime.' + activity).decode()
@@ -47,7 +50,7 @@ def main():
     # restore normal ringer after the test and put the original approval list back.
     policy_key = 'enabled_notification_policy_access_packages'
     policies = adb(serial, 'shell', 'settings', 'get', 'secure', policy_key).strip().decode()
-    grant = mode == 'delete-feedback-local' and 'com.android.shell' not in policies.split(':')
+    grant = local and 'com.android.shell' not in policies.split(':')
     try:
         if grant:
             allowed = [] if policies in ('null', '') else policies.split(':')
@@ -55,7 +58,7 @@ def main():
         adb(serial, 'shell', 'settings', 'put', 'system', 'sound_effects_enabled', '1')
         result = run(mode, 'UiSmokeInstrumentation')
         routes = run('typing-tone-routing', 'UiSmokeInstrumentation') if args.check_tone_switch else ''
-        if mode == 'delete-feedback-local':
+        if local:
             assert 'unloaded sample used one system playback request' in run('delete-audio-unloaded', 'SmokeInstrumentation')
             try:
                 run('delete-audio-zero', 'SmokeInstrumentation')
@@ -73,13 +76,13 @@ def main():
         else:
             adb(serial, 'shell', 'settings', 'put', 'system', 'sound_effects_enabled', system_sounds)
     checks = re.findall(r'(tap|release|cancel|slide out|composing|zero volume|silent ringer|system sounds off|sound off) deleted=(\d+) systemSoundRequests=(\d+) localTrackStarts=(\d+)', result)
-    assert len(checks) == (9 if mode == 'delete-feedback-local' else 6)
+    assert len(checks) == (9 if local else 6)
     report = dict(avd=avd, mode=mode, apkSha256=digest, instrumentationSha256=qa_digest,
                   measurement='Actual editor deletions and calls to AudioManager.playSoundEffect(int, float) '
                               'and IAudioTrack starts to audioserver from the IME process, measured using Android 8 Binder tracing.',
                   cases=[dict(gesture=label, deleted=int(count), systemSoundRequests=int(sounds), localTrackStarts=int(starts))
                          for label, count, sounds, starts in checks])
-    if mode == 'delete-feedback-local': report['unloadedSampleSystemFallback'] = True
+    if local: report['unloadedSystemToneRepeatFallsBackToSystemSound'] = True
     if args.check_tone_switch:
         cases = re.findall(r'(system|crisp) (\S+) down system=(\d+) local=(\d+)', routes)
         assert len(cases) == 8

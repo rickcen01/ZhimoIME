@@ -29,6 +29,17 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
             getUiAutomation().setServiceInfo(info);
             editor = startActivitySync(new Intent().setClassName("dev.zhimo.ime.test", "dev.zhimo.ime.TestEditorActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            if (mode.startsWith("feedback-choice-")) {
+                // Keep the guest mixer awake so that a silent negative has actual
+                // zero-valued PCM packets, even before the IME's first audible key.
+                android.media.AudioTrack clock = silentMixerTrack();
+                try { feedbackChoice(); } finally { clock.stop(); clock.release(); }
+                report.putString("stream", "PASS feedback choices"); finish(-1, report); return;
+            }
+            if (mode.startsWith("haptic-choices")) {
+                report.putString("metrics", hapticChoices(mode.endsWith("-baseline")).toString());
+                report.putString("stream", "PASS " + passed.size() + " feedback checks"); finish(-1, report); return;
+            }
             if (mode.equals("touch-response") || mode.equals("touch-response-baseline")) {
                 report.putString("metrics", touchResponse(mode.endsWith("baseline")).toString());
                 report.putString("stream", "PASS " + passed.size() + " touch response scenarios");
@@ -62,7 +73,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 typingPcm(mode.equals("typing-warm-pcm"), mode.equals("typing-system-pcm"));
                 report.putString("stream", "PASS rendered typing gestures\n"); finish(-1, report); return;
             }
-            if (mode.equals("delete-feedback") || mode.equals("delete-feedback-baseline") || mode.equals("delete-feedback-local") || mode.equals("delete-feedback-zero")) {
+            if (mode.equals("delete-feedback") || mode.equals("delete-feedback-baseline") || mode.equals("delete-feedback-local") || mode.equals("delete-feedback-crisp") || mode.equals("delete-feedback-zero")) {
                 deleteFeedback(mode.endsWith("-baseline"));
                 report.putString("stream", "PASS " + String.join(" / ", passed));
                 finish(-1, report); return;
@@ -1373,6 +1384,75 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             if (line.contains("dev.zhimo.ime (uid=")) history.append(line.trim()).append('\n');
         return history.toString();
     }
+    private String measureHaptic(org.json.JSONObject result, String name, Runnable action, boolean expected) throws Exception {
+        SystemClock.sleep(400);
+        List<String> prior = Arrays.asList(hapticHistory().split("\n"));
+        action.run();
+        SystemClock.sleep(360);
+        List<String> newEntries = new ArrayList<>();
+        for (String record : hapticHistory().split("\n"))
+            if (!record.isEmpty() && !prior.contains(record)) newEntries.add(record);
+        check(newEntries.size() == (expected ? 1 : 0), name + " vibration records: " + newEntries);
+        String effect = "none";
+        if (expected) {
+            String record = newEntries.get(0);
+            int start = record.indexOf("played: "), end = record.indexOf(" | original:", start);
+            if (start < 0 || end <= start) throw new AssertionError("No played effect: " + record);
+            effect = record.substring(start + 8, end);
+        }
+        result.put(name, effect);
+        return effect;
+    }
+    private void hapticSettings(String current) {
+        openTools(); click("设置"); waitNode("键盘设置");
+        String button = "触感方式  ·  " + current;
+        for (int i = 0; i < 9 && find(button) == null; i++) swipe(540, 1720, 540, 810);
+        waitNode(button);
+    }
+    private void tapKey(String name) {
+        android.graphics.Rect key = bounds(name);
+        tap(key.centerX(), key.centerY());
+    }
+    private org.json.JSONObject hapticChoices(boolean baseline) throws Exception {
+        org.json.JSONObject observations = new org.json.JSONObject();
+        final String firm = "清脆加强", pulse = "强劲短振", control = "触感方式  ·  ";
+        reset(101); hapticSettings(firm);
+        if (waitNode("按键轻触反馈").isChecked()) click("按键轻触反馈");
+        click(control + firm);
+        String nativeEffect = measureHaptic(observations, "selectFirmFromOff", () -> click(firm), !baseline);
+        check(waitNode("按键轻触反馈").isChecked() != baseline, "choosing a style sets switch " + !baseline);
+        if (baseline) click("按键轻触反馈");
+        key(KeyEvent.KEYCODE_BACK); reset(101);
+        String firmKey = measureHaptic(observations, "firmKey", () -> tapKey("q"), true);
+        waitText(101, "q");
+        if (baseline) return observations;
+        check(nativeEffect.equals(firmKey), "firm preview and Q use identical effect");
+        reset(101); hapticSettings(firm); click(control + firm);
+        String pulseEffect = measureHaptic(observations, "selectPulse", () -> click(pulse), true);
+        check(!nativeEffect.equals(pulseEffect), "pulse is different from native click");
+        key(KeyEvent.KEYCODE_BACK); reset(101);
+        String ordinary = measureHaptic(observations, "pulseKey", () -> tapKey("q"), true);
+        waitText(101, "q");
+        check(pulseEffect.equals(ordinary), "pulse preview and Q use identical effect");
+        reset(101); click("En/中"); type("nihao");
+        String label = find("你好，个人记忆") == null ? "你好，候选" : "你好，个人记忆";
+        waitNode(label);
+        String picked = measureHaptic(observations, "candidate", () -> tapKey(label), true);
+        waitText(101, "你好");
+        check(picked.equals(ordinary), "successful candidate uses strong pulse");
+        reset(101); click("中/En");
+        shellOutput("settings put system keyboard_vibration_enabled 0"); SystemClock.sleep(400);
+        measureHaptic(observations, "keyWithKeyboardVibrationOff", () -> tapKey("q"), false);
+        waitText(101, "q"); reset(101); hapticSettings(pulse); click(control + pulse);
+        String hint = "请在系统设置中开启触感和键盘振动";
+        measureHaptic(observations, "previewWithKeyboardVibrationOff", () -> {
+            click(pulse);
+            boolean visible = find(hint) != null || shellOutput("dumpsys notification --noredact").contains(hint);
+            check(visible, "disabled keyboard vibration shows a settings hint");
+        }, false);
+        observations.put("disabledPreviewHint", hint);
+        return observations;
+    }
     private void responsePhase(org.json.JSONObject result, String key, boolean downExpected) throws Exception {
         android.graphics.Rect target = bounds(key);
         SystemClock.sleep(360);
@@ -1634,6 +1714,65 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             keyboardSound(previousSound);
         }
     }
+    private android.media.AudioTrack silentMixerTrack() {
+        int frames = 24000;
+        android.media.AudioTrack track = new android.media.AudioTrack(android.media.AudioManager.STREAM_MUSIC, 48000,
+                android.media.AudioFormat.CHANNEL_OUT_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT,
+                frames * 2, android.media.AudioTrack.MODE_STATIC);
+        if (track.write(new short[frames], 0, frames) != frames || track.setLoopPoints(0, frames, -1) != 0)
+            throw new AssertionError("Unable to hold a silent guest output stream");
+        track.play(); return track;
+    }
+    private void openSoundSettings() {
+        openTools(); click("设置"); waitNode("键盘设置");
+        for (int i = 0; i < 9 && find("按键音") == null; i++) swipe(540, 1750, 540, 680);
+        waitNode("按键音");
+    }
+    private void markedSound(String label, Runnable action) {
+        SystemClock.sleep(650);
+        long begin = System.currentTimeMillis();
+        action.run();
+        long end = System.currentTimeMillis();
+        SystemClock.sleep(560);
+        check(true, "audio-window " + label + " " + begin + " " + end);
+    }
+    private void probeLetter(String label) {
+        reset(101);
+        android.graphics.Rect key = bounds("q");
+        markedSound(label, () -> tap(key.centerX(), key.centerY()));
+        waitText(101, "q"); reset(101);
+    }
+    private void feedbackChoice() {
+        reset(101); openSoundSettings();
+        if (mode.startsWith("feedback-choice-inspect-")) {
+            boolean expect = mode.endsWith("-on");
+            check(waitNode("按键音").isChecked() == expect, "upgraded sound switch " + expect);
+            click("返回"); probeLetter("upgraded"); return;
+        }
+        boolean old = mode.endsWith("-baseline") || mode.contains("-seed-");
+        String crisp = "键音音色  ·  清脆短音";
+        check(!waitNode("按键音").isChecked(), "clean install sound starts disabled");
+        for (int i = 0; i < 5 && find(crisp) == null; i++) swipe(540, 1750, 540, 850);
+        click(crisp);
+        markedSound("selectCrisp", () -> click("清脆短音"));
+        check(waitNode("按键音").isChecked() == !old, "sound switch after choosing crisp " + !old);
+        if (mode.contains("-seed-")) {
+            if (mode.endsWith("-muted")) { click("按键音"); click("按键音"); }
+            return;
+        }
+        if (!old) {
+            for (int i = 0; i < 5 && find("试听按键音") == null; i++) swipe(540, 1750, 540, 850);
+            markedSound("preview", () -> click("试听按键音"));
+        }
+        click("返回"); probeLetter("selected");
+        keyboardSound(true);
+        probeLetter("explicitCrispSystemOff");
+        shellOutput("settings put system sound_effects_enabled 1"); SystemClock.sleep(400);
+        probeLetter("crispSystemOn");
+        shellOutput("settings put system sound_effects_enabled 0"); SystemClock.sleep(400);
+        selectSystemTone(true); probeLetter("systemToneSystemOff");
+        selectSystemTone(false); keyboardSound(false); probeLetter("appMuted");
+    }
     private boolean selectSystemTone(boolean system) {
         String crisp = "键音音色  ·  清脆短音", original = "键音音色  ·  系统原声";
         openTools(); click("设置"); waitNode("键盘设置");
@@ -1722,7 +1861,9 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         try {
             DeleteAudioTrace audio = new DeleteAudioTrace(getUiAutomation(), editor);
             boolean zero = mode.equals("delete-feedback-zero");
-            boolean local = mode.equals("delete-feedback-local") || zero;
+            boolean crisp = mode.equals("delete-feedback-crisp");
+            boolean local = mode.equals("delete-feedback-local") || crisp || zero;
+            if (crisp) selectSystemTone(false);
             String[] gestures = zero ? new String[]{"zero volume"} : local
                     ? new String[]{"tap", "release", "cancel", "slide out", "composing", "silent ringer", "system sounds off", "sound off"}
                     : new String[]{"tap", "release", "cancel", "slide out", "system sounds off", "sound off"};
@@ -1768,9 +1909,9 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 }
                 int deleted = original.length() - text(101).length();
                 if (composing) reset(101);
-                boolean muted = appMuted || systemMuted || zero || silentRinger;
-                int expected = muted ? 0 : local || baseline ? 1 : deleted;
-                int expectedTracks = local && !muted ? deleted - 1 : 0;
+                boolean muted = appMuted || (systemMuted && !crisp) || zero || silentRinger;
+                int expected = muted || crisp ? 0 : local || baseline ? 1 : deleted;
+                int expectedTracks = local && !muted ? (crisp ? deleted : deleted - 1) : 0;
                 check((tap ? deleted == 1 : deleted >= 3) && sounds == expected && (!local || audio.trackStarts == expectedTracks),
                         gesture + " deleted=" + deleted + " systemSoundRequests=" + sounds + " localTrackStarts=" + audio.trackStarts);
             }

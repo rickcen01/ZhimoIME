@@ -139,7 +139,7 @@ public final class SmokeInstrumentation extends Instrumentation {
                     }
                 };
                 Prefs prefs = new Prefs(fixture);
-                prefs.data.edit().putBoolean("keySound", true).putInt("soundVolume", 35).commit();
+                prefs.data.edit().putBoolean("keySound", true).putBoolean("systemKeySound", true).putInt("soundVolume", 35).commit();
                 try {
                     DeleteAudioTrace trace = new DeleteAudioTrace(getUiAutomation(), context);
                     trace.start();

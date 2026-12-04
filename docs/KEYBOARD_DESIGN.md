@@ -6,7 +6,7 @@
 
 知墨在手指落下时给出字键反馈，抬起时确定字符。双指交错时，第二指先收到反馈，再按照该次触摸事件中第一指的最新坐标确定前一个字。滑动改键、上滑符号、长按逗号和取消触摸有各自的提交条件。讯飞公开资料列出了可定制的按键、音效与振动；本次对照使用公开接口和知墨的可重复测量，讯飞的内部处理时序未作实机测量。[讯飞输入法服务说明](https://s1.voicecloud.cn/activity/imeuserserviceagreement/index.html)
 
-开启按键音后，可在「键音音色」里选择清脆短音或系统原声。清脆短音使用 SoundPool 预载自制的 18 毫秒音源，空格、回车和选词使用不同音高。音源尚未就绪时可播放系统键音。加强触感优先使用马达支持的预定义重点击或点击基元，回退时用 Android 键盘触感。设备的马达、音频输出和系统设置均会影响最终体感。[Android SoundPool](https://developer.android.com/reference/android/media/SoundPool) · [Android 触感反馈](https://developer.android.com/develop/ui/views/haptics/haptic-feedback)
+点选音色时会开启键音并试听。「清脆短音」预载知墨内置的 18 毫秒点击声，独立于系统「触摸音效」开关。「系统原声」使用手机的键音，并遵从这个开关。手机的静音状态和音量仍会影响两者。可以点「试听按键音」检查当前设置。选择「清脆加强」会优先使用马达支持的重点击或点击基元，缺少这些效果时使用短脉冲。用户也可以直接选择「强劲短振」，在自己的手机上感受更长的单次反馈。[Android SoundPool](https://developer.android.com/reference/android/media/SoundPool) · [Android 触感反馈](https://developer.android.com/develop/ui/views/haptics/haptic-feedback)
 
 ## 按安卓原版键面校准竖屏全键盘
 
