@@ -1,0 +1,53 @@
+name: Zhimo Android cloud test
+run-name: Zhimo Android cloud test [${{ inputs.request_id }}]
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: Identifier assigned by the Windows cloud compute kit
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  android-debug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      ZHIMO_WORK: ${{ runner.temp }}/zhimo-core
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Run Java core tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p cloud-result
+          printf 'commit=%s\nos=%s\ncpu=%s\n' "$GITHUB_SHA" "$(uname -sm)" "$(nproc)" > cloud-result/runner.txt
+          head -n 1 /proc/meminfo >> cloud-result/runner.txt
+          python3 tools/test_core.py 2>&1 | tee cloud-result/core-tests.log
+      - name: Prepare pinned Android tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;30.0.16248370' 'cmake;3.31.6' 2>&1 | tee cloud-result/android-tools.log
+      - name: Build Android debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash ./gradlew --no-daemon --max-workers=2 --console=plain :app:assembleDebug 2>&1 | tee cloud-result/gradle.log
+          install -m 644 app/build/outputs/apk/debug/app-debug.apk cloud-result/ZhimoIME-cloud-debug.apk
+          (cd cloud-result && sha256sum ZhimoIME-cloud-debug.apk > SHA256SUMS)
+      - name: Upload build evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: zhimo-android-cloud-result
+          path: cloud-result/
+          if-no-files-found: ignore
+          retention-days: 3
