@@ -13,8 +13,6 @@ jobs:
   android-debug:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    env:
-      ZHIMO_WORK: ${{ runner.temp }}/zhimo-core
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -24,6 +22,8 @@ jobs:
           distribution: temurin
           java-version: "17"
       - name: Run Java core tests
+        env:
+          ZHIMO_WORK: ${{ runner.temp }}/zhimo-core
         shell: bash
         run: |
           set -euo pipefail
