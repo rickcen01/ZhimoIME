@@ -1,6 +1,8 @@
+import java.util.Properties
+
 plugins { id("com.android.application") }
 dependencies { implementation(files("../third_party/ocr/tesseract4android-4.9.0.aar")) }
-val releaseVersion = java.util.Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
+val releaseVersion = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
 val communityMetadata = tasks.register<Copy>("copyCommunityMetadata") {
     from(rootProject.file("updates/community-lexicon.json"))
     from(rootProject.file("updates/extended-lexicon.json"))
