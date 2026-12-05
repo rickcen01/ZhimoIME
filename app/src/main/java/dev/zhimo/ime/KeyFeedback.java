@@ -39,7 +39,7 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
     private final View keyboard;
     private final AudioManager audio;
     private final Vibrator vibrator;
-    private VibrationEffect strongClick, strongPulse, longPulse;
+    private VibrationEffect lightTap, strongClick, strongPulse, longPulse;
     private int motorAmplitude, vibrationMillis;
     private long nextRepeatPulseAt;
     private boolean attached, normalRinger, systemSounds, systemHaptics, appHaptics, systemKeySound;
@@ -94,6 +94,15 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
     private void prepareHaptics() {
         if (vibrator == null || !vibrator.hasVibrator()) return;
         boolean canScale = vibrator.hasAmplitudeControl();
+        if (Build.VERSION.SDK_INT >= 31 && vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_TICK)) {
+            lightTap = VibrationEffect.startComposition()
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, .40f).compose();
+        } else if (Build.VERSION.SDK_INT >= 30 && vibrator.areAllEffectsSupported(VibrationEffect.EFFECT_TICK)
+                == Vibrator.VIBRATION_EFFECT_SUPPORT_YES) {
+            lightTap = VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK);
+        } else if (canScale) {
+            lightTap = VibrationEffect.createOneShot(8, 64);
+        }
         motorAmplitude = canScale ? 255 : VibrationEffect.DEFAULT_AMPLITUDE;
         strongPulse = VibrationEffect.createOneShot(canScale ? 26 : 30, motorAmplitude);
         if (Build.VERSION.SDK_INT >= 30 && vibrator.areAllEffectsSupported(VibrationEffect.EFFECT_HEAVY_CLICK)
@@ -169,7 +178,7 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
         prefs.data.unregisterOnSharedPreferenceChangeListener(this);
         context.getContentResolver().unregisterContentObserver(systemSettings);
         context.unregisterReceiver(ringerChanges);
-        strongClick = strongPulse = longPulse = null;
+        lightTap = strongClick = strongPulse = longPulse = null;
         nextRepeatPulseAt = 0;
         releaseSamples();
     }
@@ -191,7 +200,13 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
 
     private void playHaptic(boolean pick, boolean hold) {
         if (!appHaptics || !systemHaptics || (style == 2 && !pick)) return;
-        if (style == Prefs.LONG_FEEDBACK && longPulse != null) {
+        if (style == Prefs.LIGHT_TAP) {
+            if (lightTap != null) vibrate(lightTap);
+            else keyboard.performHapticFeedback(Build.VERSION.SDK_INT >= 34
+                    ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK : HapticFeedbackConstants.CLOCK_TICK);
+            // Throttle only automatic repeats. Each new finger-down gets immediate feedback.
+            nextRepeatPulseAt = SystemClock.uptimeMillis() + 110;
+        } else if (style == Prefs.LONG_FEEDBACK && longPulse != null) {
             vibrate(longPulse);
             // Leave a perceptible gap between repeats without delaying the next deletion.
             nextRepeatPulseAt = SystemClock.uptimeMillis() + vibrationMillis + 20;
@@ -313,7 +328,7 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
 
     void playDeleteRepeat() {
         if (!attached) return;
-        if (style == Prefs.LONG_FEEDBACK && SystemClock.uptimeMillis() >= nextRepeatPulseAt)
+        if ((style == Prefs.LIGHT_TAP || style == Prefs.LONG_FEEDBACK) && SystemClock.uptimeMillis() >= nextRepeatPulseAt)
             playHaptic(false, false);
         if (!audible()) return;
         if (!systemKeySound) { playLocal(true, 1f); return; }

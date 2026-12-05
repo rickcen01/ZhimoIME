@@ -1,0 +1,12 @@
+{
+  "version": "0.20.0-alpha32",
+  "avd": "Zhimo_API35",
+  "installedSha256": {
+    "dev.zhimo.ime": "934dca3c79df7941cfd220fcb560f4e67b8dcfbd8c935aba26690c125dae9771",
+    "dev.zhimo.ime.test": "3dd4aee8d1b2fab0b2a0ad29cd8fae46fdaf3071d6624832d32b39b3be2c3850"
+  },
+  "measurement": "Android vibrator service played effects for dev.zhimo.ime; durations are software requests, not measured physical motor motion.",
+  "effects": {
+    "standardQ": "Prebaked=CLICK(MEDIUM, with fallback)"
+  }
+}

@@ -9,11 +9,7 @@ final class Prefs {
         data = context.getSharedPreferences("preferences", Context.MODE_PRIVATE);
         synchronized (data) {
             if (!data.getBoolean("longVibrationDefaultsApplied", false)) {
-                SharedPreferences.Editor settings = data.edit().putBoolean("longVibrationDefaultsApplied", true)
-                        .putBoolean("keySound", false);
-                if (data.getInt("feedbackStyle", FIRM_FEEDBACK) >= FIRM_FEEDBACK)
-                    settings.putInt("feedbackStyle", LONG_FEEDBACK);
-                settings.apply();
+                data.edit().putBoolean("longVibrationDefaultsApplied", true).putBoolean("keySound", false).apply();
             }
         }
     }
@@ -23,11 +19,18 @@ final class Prefs {
     boolean haptic() { return data.getBoolean("haptic", true); }
     boolean sound() { return data.getBoolean("keySound", false); }
     boolean systemKeySound() { return data.getBoolean("systemKeySound", false); }
+    // Reuse the old Standard selection so existing keyboards get the calibrated tap on upgrade.
+    static final int LIGHT_TAP = 1;
     static final int FIRM_FEEDBACK = 3;
     static final int PULSE_FEEDBACK = 4;
     static final int LONG_FEEDBACK = 5;
     static final int DEFAULT_VIBRATION_MS = 60;
-    int feedbackStyle() { return Math.max(0, Math.min(LONG_FEEDBACK, data.getInt("feedbackStyle", LONG_FEEDBACK))); }
+    int feedbackStyle() {
+        int selected = data.getInt("feedbackStyle", LIGHT_TAP);
+        // Alpha32 set Long automatically. Only its settings picker also saved a duration.
+        if (selected == LONG_FEEDBACK && !data.contains("vibrationMillis")) return LIGHT_TAP;
+        return selected >= 0 && selected <= LONG_FEEDBACK ? selected : LIGHT_TAP;
+    }
     int vibrationMillis() {
         int ms = data.getInt("vibrationMillis", DEFAULT_VIBRATION_MS);
         return ms >= 40 && ms <= 100 && ms % 20 == 0 ? ms : DEFAULT_VIBRATION_MS;

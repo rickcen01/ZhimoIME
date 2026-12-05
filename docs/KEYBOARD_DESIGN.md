@@ -4,9 +4,17 @@
 
 键帽的白色外观与接收触摸的整格分开。两键之间的细缝沿格子中线划分。默认的「略宽键帽」将每侧的水平缩进减少约 0.65 dp，保留至少一像素的键帽边距；键盘外沿也各利用最多约 0.65 dp。关闭这个选项可恢复下文的截图标定尺寸。AOSP LatinIME 同样独立处理触摸边界和键帽视觉内缩，并用移动距离区分轻微抖动和滑到邻键。[LatinIME 键帽与触区](https://android.googlesource.com/platform/packages/inputmethods/LatinIME/+/HEAD/java/src/com/android/inputmethod/keyboard/Key.java) · [触点判定](https://android.googlesource.com/platform/packages/inputmethods/LatinIME/+/HEAD/java/src/com/android/inputmethod/keyboard/KeyDetector.java)
 
-知墨在手指落下时给出字键反馈，抬起时确定字符。双指交错时，第二指先收到反馈，再按照该次触摸事件中第一指的最新坐标确定前一个字。滑动改键、上滑符号、长按逗号和取消触摸有各自的提交条件。讯飞公开资料列出了可定制的按键、音效与振动；本次对照使用公开接口和知墨的可重复测量，讯飞的内部处理时序未作实机测量。[讯飞输入法服务说明](https://s1.voicecloud.cn/activity/imeuserserviceagreement/index.html)
+知墨在手指落下时给出字键反馈，抬起时确定字符。双指交错时，第二指先收到反馈，再按照该次触摸事件中第一指的最新坐标确定前一个字。滑动改键、上滑符号、长按逗号和取消触摸有各自的提交条件。在小米 15 上分别用讯飞小米版和知墨输入相同的字母、选词和退格，系统振动记录见下表。
 
-新装和从旧版升级时默认关闭按键音。之前关闭了触感或选择「轻柔」「标准」「仅选词确认」的用户保留原设置。新装以及原先选择较强触感的用户默认使用 60 毫秒的长振动，可以在「振动时长」中改为 40、80 或 100 毫秒，并在自己的手机上立即试振。普通字键在落指时振动，候选在成功上屏后振动。Android 系统触感和键盘振动开关仍然生效。用户明确打开按键音后，可以使用预载的本地短音或系统原声。[Android SoundPool](https://developer.android.com/reference/android/media/SoundPool) · [Android 触感反馈](https://developer.android.com/develop/ui/views/haptics/haptic-feedback)
+| 同一部手机上的操作 | 讯飞小米版 8.1.8526 | 知墨 alpha32「标准」 |
+|---|---|---|
+| Q、轻点退格各三次 | 六次都是设备预设 7 | 六次都是 THUD |
+| 输入 hao 后点选「好」 | 设备预设 7 | CLICK |
+| 系统数字音频输出 | 48 kHz PCM 峰值 0 | 48 kHz PCM 峰值 0 |
+
+这部手机的按键音和系统触摸音已关闭，单独开启知墨按键音试听的参照也录到 0。数字输出无法判断扬声器实际响度或马达的机械声。讯飞记录中的 7 是这台设备报告的效果编号。系统日志里的执行时间包含启动、制动等环节，无法据此推算手指感到的振幅或复制波形。
+
+知墨「轻巧点按」优先使用硬件支持的 TICK 基元，传入强度比例 0.40。只有预设轻点的机型使用 EFFECT_TICK。这台小米 15 对基元的支持列表为空，对公开的 EFFECT_TICK 报告支持，用系统命令试振也确实执行了 TICK。缺少上述效果时，能控制振幅的马达使用 8 毫秒、64/255 的短脉冲，其余设备交给系统轻触反馈。普通字键落指时生效，选词成功时反馈一次，自动连删的轻点至少相隔 110 毫秒。开关来自知墨和安卓键盘触感设置。长振动和单独开启的按键音继续可选。[Android 触感设计](https://developer.android.com/develop/ui/views/haptics/haptics-principles) · [Android 硬件效果与基元](https://source.android.com/docs/core/interaction/haptics/haptics-constants-primitives) · [小米 MiHaptic 触感说明](https://dev.mi.com/xiaomihyperos/documentation/detail?pId=1526)
 
 ## 按安卓原版键面校准竖屏全键盘
 
@@ -33,7 +41,7 @@
 
 ## 0.8 的按键和选词
 
-普通键在落指时反馈。选词在编辑器成功接收后给一次确认触感，长按菜单使用系统长按效果。可选轻柔、标准或仅选词确认，按键音可以单独关闭或调节音量。静音、振动模式和系统音效开关优先。实际马达和扬声器的表现依机型而定。[Android 触感指南](https://developer.android.com/develop/ui/views/haptics/haptic-feedback) · [系统触感常量](https://developer.android.com/reference/android/view/HapticFeedbackConstants)
+普通键在落指时反馈。选词在编辑器成功接收后给一次确认触感，「轻巧点按」的长按菜单也使用同一轻点。可选轻柔、仅选词确认或长振动等方式，按键音可以单独关闭或调节音量。静音、振动模式和系统音效开关优先。实际马达和扬声器的表现依机型而定。[Android 触感指南](https://developer.android.com/develop/ui/views/haptics/haptic-feedback) · [系统触感常量](https://developer.android.com/reference/android/view/HapticFeedbackConstants)
 
 六套预设在原键位上更新候选的按下颜色，搜狗的候选更紧凑，微信的首词底色更淡，Gboard 使用圆角胶囊，SwiftKey 使用细分隔线。选词到下一组联想、部分选词到剩余拼音均复用原有候选行。旧词在替换前失去点击资格。换输入框、清空编码和开启隐身会清理旧词。[六套习惯的实际组词界面](screenshots/composing-profiles-alpha11.png) · [点选前后的录屏对照](screenshots/pick-transition-alpha11.png)
 

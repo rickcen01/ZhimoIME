@@ -1,0 +1,19 @@
+{
+  "version": "0.21.0-alpha33",
+  "avd": "Zhimo_API35",
+  "installedSha256": {
+    "dev.zhimo.ime": "8f6a0cb01bc53bad7008026767f0b355929a962b8916620692306997fa5ec39d",
+    "dev.zhimo.ime.test": "3dd4aee8d1b2fab0b2a0ad29cd8fae46fdaf3071d6624832d32b39b3be2c3850"
+  },
+  "measurement": "Android vibrator service played effects for dev.zhimo.ime; durations are software requests, not measured physical motor motion.",
+  "effects": {
+    "upgradedQ": "Primitive=TICK(scale=0.40, delay=0ms)",
+    "preview": "Primitive=TICK(scale=0.40, delay=0ms)",
+    "pick": "Primitive=TICK(scale=0.40, delay=0ms)",
+    "heldDeleteCharacters": 11,
+    "heldDeletePulses": 6,
+    "quietAfterReleaseMs": 500,
+    "keyboard_vibration_enabledOff": "none",
+    "haptic_feedback_enabledOff": "none"
+  }
+}

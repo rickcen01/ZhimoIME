@@ -16,6 +16,7 @@ def main():
     parser.add_argument("--baseline", action="store_true", help="exercise alpha30 for haptics or alpha29 for touch response")
     parser.add_argument("--haptics", action="store_true", help="measure style selection, real keys, candidates and the system switch")
     parser.add_argument("--long-vibration", action="store_true", help="with --baseline, seed alpha31's settings before upgrading in place; then run again on the updated APK")
+    parser.add_argument("--light-tap", action="store_true", help="with --baseline, select Standard and 40 ms on alpha32; then upgrade in place and run again")
     parser.add_argument("--qa-apk", type=Path, default=ROOT / "dist/zhimo-instrumentation.apk")
     args = parser.parse_args()
     serial = "emulator-5590"
@@ -28,6 +29,8 @@ def main():
     baseline_version = "0.19.0-alpha30" if args.haptics else "0.18.2-alpha29"
     if args.long_vibration:
         baseline_version = "0.19.1-alpha31"
+    if args.light_tap:
+        baseline_version = "0.20.0-alpha32"
     version = baseline_version if args.baseline else VERSION
     hashes = {}
     apk = f"ZhimoIME-{version}.apk" if args.baseline else APK_NAME
@@ -47,16 +50,21 @@ def main():
     enabled = adb("shell", "ime", "list", "-s").splitlines()
     system_options = {}
     try:
-        if args.haptics or args.long_vibration:
+        upgrade = args.long_vibration or args.light_tap
+        if args.haptics or upgrade:
             for key in ("haptic_feedback_enabled", "keyboard_vibration_enabled"):
                 system_options[key] = adb("shell", "settings", "get", "system", key).strip()
                 adb("shell", "settings", "put", "system", key, "1")
-        if not args.long_vibration or args.baseline:
+        if not upgrade or args.baseline:
             run("touch-response-setup", "SmokeInstrumentation")
         adb("shell", "ime", "enable", ime)
         adb("shell", "ime", "set", ime)
         scenario = "haptic-choices" if args.haptics else "touch-response"
-        if args.long_vibration:
+        if args.light_tap:
+            scenario = "light-tap-seed" if args.baseline else "light-tap"
+            if not args.baseline:
+                run("light-tap-preferences", "SmokeInstrumentation")
+        elif args.long_vibration:
             scenario = "long-vibration-seed" if args.baseline else "long-vibration"
         elif args.baseline:
             scenario += "-baseline"
@@ -69,15 +77,16 @@ def main():
             adb("shell", "ime", "set", original)
         if ime not in enabled:
             adb("shell", "ime", "disable", ime)
-        if not (args.long_vibration and args.baseline):
+        if not (upgrade and args.baseline):
             run("touch-response-restore", "SmokeInstrumentation")
     metrics = json.loads(next(line.split("metrics=", 1)[1] for line in output.splitlines()
                               if line.startswith("INSTRUMENTATION_RESULT: metrics=")))
-    if args.long_vibration:
+    if args.long_vibration or args.light_tap:
         record = dict(version=version, avd="Zhimo_API35", installedSha256=hashes,
                       measurement="Android vibrator service played effects for dev.zhimo.ime; durations are software requests, not measured physical motor motion.",
                       effects=metrics)
-        path = ROOT / "docs" / f"long-vibration-{version}-api35.json"
+        feature = "light-tap" if args.light_tap else "long-vibration"
+        path = ROOT / "docs" / f"{feature}-{version}-api35.json"
         path.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
         return
     if args.haptics:

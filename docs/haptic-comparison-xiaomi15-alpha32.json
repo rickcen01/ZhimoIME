@@ -1,0 +1,66 @@
+{
+  "device": "Xiaomi 15",
+  "androidApi": 37,
+  "iflytekMiVersion": "8.1.8526",
+  "zhimoVersion": "0.20.0-alpha32",
+  "zhimoStyle": "Standard",
+  "keyboardVibrationEnabled": true,
+  "systemHapticsEnabled": true,
+  "systemTouchSoundsEnabled": false,
+  "zhimoKeySoundEnabled": false,
+  "roomAudioCaptured": false,
+  "measurement": "App-attributed played effects in vibrator_manager history. Elapsed service time does not measure the physical pulse or its amplitude. Digital audio is sampled at the device output only.",
+  "comparison": {
+    "iflytek": {
+      "qAndBackspacePlayed": "Prebaked=7(MEDIUM, with fallback, startTime=-1)",
+      "trialsPerKey": 3,
+      "qAndBackspaceServiceMs": [
+        81,
+        79,
+        81,
+        80,
+        79,
+        79
+      ],
+      "pickHaoPlayed": "Prebaked=7(MEDIUM, with fallback, startTime=-1)",
+      "digitalOutput": {
+        "sampleRate": 48000,
+        "channels": 2,
+        "seconds": 7.04,
+        "peak": 0
+      }
+    },
+    "zhimo": {
+      "qAndBackspacePlayed": "Prebaked=THUD(MEDIUM, with fallback, startTime=-1)",
+      "trialsPerKey": 3,
+      "qAndBackspaceServiceMs": [
+        71,
+        70,
+        71,
+        72,
+        69,
+        69
+      ],
+      "pickHaoPlayed": "Prebaked=CLICK(MEDIUM, with fallback, startTime=-1)",
+      "digitalOutput": {
+        "sampleRate": 48000,
+        "channels": 2,
+        "seconds": 7.04,
+        "peak": 0
+      }
+    }
+  },
+  "nativeTickProbe": {
+    "amplitudeControl": true,
+    "compositionPrimitivesReported": [],
+    "publicEffect": "EFFECT_TICK",
+    "support": "YES",
+    "played": "Prebaked=TICK(MEDIUM, no fallback, startTime=-1)",
+    "serviceMs": 69,
+    "issuer": "Android shell with touch usage and normal system policy"
+  },
+  "audioReference": {
+    "zhimoSoundPreviewPeakPcm16": 0,
+    "interpretation": "The reference was also silent; these samples cannot establish acoustic silence or identify mechanical sound."
+  }
+}

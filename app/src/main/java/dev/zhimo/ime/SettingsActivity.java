@@ -87,8 +87,8 @@ public final class SettingsActivity extends Activity {
         body.addView(Ui.text(this, "横滑空格移动光标；英文 Shift 单击输入一个大写字母，双击锁定大写。键盘工具中可调整尺寸和单手模式。", 14, Ui.MUTED, false));
     }
     private void addFeedbackSettings(LinearLayout layout) {
-        Switch haptics = toggle(layout, "按键轻触反馈", "选择长振动或调整时长会开启振动、关闭按键音，并立即试振。", "haptic", prefs.haptic());
-        String[] feels = {"轻柔", "标准", "仅选词确认", "清脆加强", "强劲短振", "长振动"};
+        Switch haptics = toggle(layout, "按键轻触反馈", "「轻巧点按」在落指和选词时轻点一下。点选即可试手感，长按删除时会间隔轻点。", "haptic", prefs.haptic());
+        String[] feels = {"轻柔", "轻巧点按", "仅选词确认", "清脆加强", "强劲短振", "长振动"};
         Button feel = Ui.button(this, "", false);
         layout.addView(feel);
         Button duration = Ui.button(this, "", false);
@@ -99,6 +99,8 @@ public final class SettingsActivity extends Activity {
         Runnable showHaptics = () -> {
             feel.setText("触感方式  ·  " + feels[prefs.feedbackStyle()]);
             duration.setText("振动时长  ·  " + prefs.vibrationMillis() + " 毫秒");
+            duration.setVisibility(prefs.feedbackStyle() == Prefs.LONG_FEEDBACK
+                    ? android.view.View.VISIBLE : android.view.View.GONE);
             haptics.setChecked(prefs.haptic());
             keySound.setChecked(prefs.sound());
         };
@@ -151,8 +153,8 @@ public final class SettingsActivity extends Activity {
     private void chooseHaptic(int style, int millis) {
         android.content.SharedPreferences.Editor change = prefs.data.edit().putBoolean("haptic", true)
                 .putInt("feedbackStyle", style);
-        if (style == Prefs.LONG_FEEDBACK)
-            change.putInt("vibrationMillis", millis).putBoolean("keySound", false);
+        if (style == Prefs.LONG_FEEDBACK) change.putInt("vibrationMillis", millis);
+        if (style == Prefs.LIGHT_TAP || style == Prefs.LONG_FEEDBACK) change.putBoolean("keySound", false);
         change.apply();
         String reason = feedbackPreview.playHapticPreview();
         if (reason != null) Toast.makeText(this, reason, Toast.LENGTH_SHORT).show();

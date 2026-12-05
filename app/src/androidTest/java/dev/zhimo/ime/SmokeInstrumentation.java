@@ -26,7 +26,7 @@ public final class SmokeInstrumentation extends Instrumentation {
             if (mode.equals("touch-response-setup") || mode.equals("touch-response-restore")) {
                 Prefs prefs = new Prefs(context);
                 android.content.SharedPreferences saved = context.getSharedPreferences("qa.touch.original", 0);
-                String[] names = {"profile", "hand", "english", "t9", "incognito", "haptic", "feedbackStyle", "vibrationMillis", "flickAlternate", "holdMillis", "wideKeycaps"};
+                String[] names = {"profile", "hand", "english", "t9", "incognito", "haptic", "feedbackStyle", "vibrationMillis", "keySound", "flickAlternate", "holdMillis", "wideKeycaps"};
                 android.content.SharedPreferences.Editor edit = prefs.data.edit();
                 if (mode.endsWith("-setup")) {
                     // Only write the fixture's own keys, restoring absence as well as explicit settings.
@@ -39,7 +39,8 @@ public final class SmokeInstrumentation extends Instrumentation {
                     }
                     edit.putString("profile", "iflytek").putString("hand", "full").putBoolean("t9", false)
                             .putBoolean("english", true).putBoolean("incognito", false).putBoolean("haptic", true)
-                            .remove("feedbackStyle").remove("vibrationMillis").putBoolean("flickAlternate", true).putInt("holdMillis", 700)
+                            .remove("feedbackStyle").remove("vibrationMillis").putBoolean("keySound", false)
+                            .putBoolean("flickAlternate", true).putInt("holdMillis", 700)
                             .remove("wideKeycaps");
                 } else if (saved.contains("active")) {
                     for (String name : names) {
@@ -54,6 +55,33 @@ public final class SmokeInstrumentation extends Instrumentation {
                 if (!edit.commit()) throw new IOException("Cannot change test settings");
                 if (mode.endsWith("-restore")) saved.edit().clear().commit();
                 report.putString("stream", "PASS touch response fixture"); finish(-1, report); return;
+            }
+            if (mode.equals("light-tap-preferences")) {
+                android.content.SharedPreferences fixture = context.getSharedPreferences("qa.haptic.migrations", 0);
+                Context isolated = new android.content.ContextWrapper(context) {
+                    @Override public android.content.SharedPreferences getSharedPreferences(String name, int flags) { return fixture; }
+                };
+                try {
+                    fixture.edit().clear().commit();
+                    Prefs fresh = new Prefs(isolated);
+                    check(fresh.feedbackStyle() == Prefs.LIGHT_TAP && !fresh.sound(), "fresh silent light tap");
+                    fixture.edit().putInt("feedbackStyle", Prefs.LONG_FEEDBACK).commit();
+                    check(new Prefs(isolated).feedbackStyle() == Prefs.LIGHT_TAP, "automatic alpha32 long becomes light");
+                    for (int ms : new int[]{40, 60, 80, 100}) {
+                        fixture.edit().putInt("vibrationMillis", ms).commit();
+                        Prefs previous = new Prefs(isolated);
+                        check(previous.feedbackStyle() == Prefs.LONG_FEEDBACK && previous.vibrationMillis() == ms,
+                                "explicit alpha32 long preserved at " + ms);
+                    }
+                    for (int previous = 0; previous <= 4; previous++) {
+                        fixture.edit().putInt("feedbackStyle", previous).putBoolean("haptic", false)
+                                .putBoolean("keySound", true).commit();
+                        Prefs upgraded = new Prefs(isolated);
+                        check(upgraded.feedbackStyle() == previous && !upgraded.haptic() && upgraded.sound(),
+                                "explicit alpha32 style and switches preserved");
+                    }
+                } finally { fixture.edit().clear().commit(); }
+                report.putString("stream", "PASS " + passed + " light tap preference cases"); finish(-1, report); return;
             }
             if (mode.equals("toolbar-setup") || mode.equals("toolbar-restore")) {
                 Prefs prefs = new Prefs(context);

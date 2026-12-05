@@ -36,6 +36,11 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 try { feedbackChoice(); } finally { clock.stop(); clock.release(); }
                 report.putString("stream", "PASS feedback choices"); finish(-1, report); return;
             }
+            if (mode.equals("light-tap-seed") || mode.equals("light-tap")) {
+                report.putString("metrics", lightTap(mode.endsWith("-seed")).toString());
+                report.putString("stream", "PASS " + passed.size() + " light tap checks");
+                finish(-1, report); return;
+            }
             if (mode.equals("long-vibration-seed") || mode.equals("long-vibration")) {
                 report.putString("metrics", longVibration(mode.endsWith("-seed")).toString());
                 report.putString("stream", "PASS " + passed.size() + " long vibration checks");
@@ -1422,10 +1427,9 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         org.json.JSONObject observations = new org.json.JSONObject();
         final String firm = "清脆加强", pulse = "强劲短振", control = "触感方式  ·  ";
         reset(101);
-        if (longVibrationDefault()) {
-            hapticSettings("长振动");
-            click(control + "长振动"); click(firm);
-        } else hapticSettings(firm);
+        String initial = defaultFeel();
+        hapticSettings(initial);
+        if (!initial.equals(firm)) { click(control + initial); click(firm); }
         if (waitNode("按键轻触反馈").isChecked()) click("按键轻触反馈");
         click(control + firm);
         String nativeEffect = measureHaptic(observations, "selectFirmFromOff", () -> click(firm), !baseline);
@@ -1462,6 +1466,44 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         observations.put("disabledPreviewHint", hint);
         return observations;
     }
+    private org.json.JSONObject lightTap(boolean seed) throws Exception {
+        org.json.JSONObject result = new org.json.JSONObject();
+        reset(101);
+        if (seed) {
+            hapticSettings("长振动");
+            click("振动时长  ·  60 毫秒"); click("40 毫秒");
+            click("触感方式  ·  长振动"); click("标准");
+            check(!waitNode("按键音").isChecked(), "old Standard profile is silent");
+            key(KeyEvent.KEYCODE_BACK); reset(101);
+            measureHaptic(result, "standardQ", () -> tapKey("q"), true);
+            return result;
+        }
+        String tap = measureHaptic(result, "upgradedQ", () -> tapKey("q"), true);
+        checkLightEffect(tap);
+        waitText(101, "q"); reset(101); hapticSettings("轻巧点按");
+        check(!waitNode("按键音").isChecked() && find("振动时长  ·  40 毫秒") == null,
+                "Standard upgrades to silent Light Tap; long duration is hidden");
+        click("按键音"); click("触感方式  ·  轻巧点按");
+        check(measureHaptic(result, "preview", () -> click("轻巧点按"), true).equals(tap),
+                "preview matches the real key");
+        check(!waitNode("按键音").isChecked(), "choosing Light Tap turns sound off");
+        key(KeyEvent.KEYCODE_BACK); reset(101); click("En/中"); type("nihao");
+        String candidate = find("你好，个人记忆") == null ? "你好，候选" : "你好，个人记忆";
+        waitNode(candidate);
+        check(measureHaptic(result, "pick", () -> tapKey(candidate), true).equals(tap),
+                "one light tap on a successful pick");
+        waitText(101, "你好"); reset(101); click("中/En");
+        repeatAndMuteChecks(result, tap);
+        return result;
+    }
+    private void checkLightEffect(String effect) {
+        android.os.Vibrator motor = editor.getSystemService(android.os.Vibrator.class);
+        if (motor.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_TICK))
+            check(effect.contains("TICK(scale=0.40"), "scaled light tick");
+        else if (motor.areAllEffectsSupported(VibrationEffect.EFFECT_TICK) == android.os.Vibrator.VIBRATION_EFFECT_SUPPORT_YES)
+            check(effect.contains("TICK"), "hardware tick");
+        else if (motor.hasAmplitudeControl()) check(effect.contains("Step=8ms(amplitude=0.25"), "short low-amplitude fallback");
+    }
     private org.json.JSONObject longVibration(boolean seed) throws Exception {
         org.json.JSONObject result = new org.json.JSONObject();
         reset(101);
@@ -1474,8 +1516,12 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             return result;
         }
         String migrated = measureHaptic(result, "migratedKey", () -> tapKey("q"), true);
-        check(migrated.contains("Step=60ms"), "upgraded Q vibrates for 60 ms");
-        waitText(101, "q"); reset(101); hapticSettings("长振动");
+        boolean lightDefault = defaultFeel().equals("轻巧点按");
+        check(migrated.contains(lightDefault ? "Step=26ms" : "Step=60ms"), "upgraded key uses expected effect");
+        waitText(101, "q"); reset(101);
+        if (lightDefault) {
+            hapticSettings("强劲短振"); click("触感方式  ·  强劲短振"); click("长振动");
+        } else hapticSettings("长振动");
         int current = 60;
         for (int duration : new int[]{40, 80, 100}) {
             String control = "振动时长  ·  " + current + " 毫秒";
@@ -1494,6 +1540,10 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         check(measureHaptic(result, "candidate100", () -> tapKey(candidate), true).equals(keyPulse),
                 "candidate pulse matches Q");
         waitText(101, "你好"); reset(101); click("中/En");
+        repeatAndMuteChecks(result, keyPulse);
+        return result;
+    }
+    private void repeatAndMuteChecks(org.json.JSONObject result, String expectedEffect) throws Exception {
         // Fill the synthetic editor directly so only the ensuing gesture can produce a new haptic.
         String digits = "1234567890123456789012345678901234567890";
         runOnMainSync(() -> {
@@ -1512,7 +1562,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         int repeatPulses = 0;
         for (String line : settled.split("\n")) {
             if (line.isEmpty() || before.contains(line)) continue;
-            check(line.contains(keyPulse), "delete uses selected duration");
+            check(line.contains(expectedEffect), "delete uses selected effect");
             repeatPulses++;
         }
         int removed = digits.length() - afterText.length();
@@ -1530,7 +1580,6 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 shellOutput("settings put system " + systemSwitch + " 1"); SystemClock.sleep(350);
             }
         }
-        return result;
     }
     private void responsePhase(org.json.JSONObject result, String key, boolean downExpected) throws Exception {
         android.graphics.Rect target = bounds(key);
@@ -1572,8 +1621,10 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         } finally { runOnMainSync(() -> field.removeTextChangedListener(watcher)); }
         return samples;
     }
-    private boolean longVibrationDefault() throws android.content.pm.PackageManager.NameNotFoundException {
-        return editor.getPackageManager().getPackageInfo("dev.zhimo.ime", 0).versionCode >= 32;
+    private String defaultFeel() throws android.content.pm.PackageManager.NameNotFoundException {
+        int version = editor.getPackageManager().getPackageInfo("dev.zhimo.ime", 0).versionCode;
+        if (version >= 33) return "轻巧点按";
+        return version == 32 ? "长振动" : "清脆加强";
     }
     private void defaultHaptic(org.json.JSONObject result, android.graphics.Rect key, boolean baseline) throws Exception {
         SystemClock.sleep(360);
@@ -1588,7 +1639,9 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         String effect = last.substring(start + "played: ".length(), end);
         result.put("defaultVibrationEffect", effect);
         android.os.Vibrator vibrator = editor.getSystemService(android.os.Vibrator.class);
-        if (longVibrationDefault()) {
+        if (defaultFeel().equals("轻巧点按")) {
+            checkLightEffect(effect);
+        } else if (defaultFeel().equals("长振动")) {
             check(effect.contains("Step=60ms"), "default long pulse requests 60 ms");
         } else if (!baseline && vibrator.areEffectsSupported(android.os.VibrationEffect.EFFECT_HEAVY_CLICK)[0]
                 == android.os.Vibrator.VIBRATION_EFFECT_SUPPORT_YES)
@@ -1826,7 +1879,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         markedSound(label, () -> tap(key.centerX(), key.centerY()));
         waitText(101, "q"); reset(101);
     }
-    private void feedbackChoice() {
+    private void feedbackChoice() throws Exception {
         if (mode.contains("-vibration-")) {
             vibrationOnlySound();
             return;
@@ -1861,7 +1914,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         selectSystemTone(true); probeLetter("systemToneSystemOff");
         selectSystemTone(false); keyboardSound(false); probeLetter("appMuted");
     }
-    private void vibrationOnlySound() {
+    private void vibrationOnlySound() throws Exception {
         reset(101);
         openSoundSettings();
         if (mode.endsWith("-seed")) {
@@ -1873,6 +1926,11 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         }
         check(!waitNode("按键音").isChecked(), "upgraded keyboard starts silent");
         check(find("键音音色  ·  清脆短音") == null, "tone selection hidden while silent");
+        boolean lightAvailable = defaultFeel().equals("轻巧点按");
+        if (lightAvailable) {
+            click("触感方式  ·  清脆加强"); click("轻巧点按");
+            check(!waitNode("按键音").isChecked(), "Light Tap is silent");
+        }
         click("返回");
         probeLetter("letter");
         if (find("En/中") != null) click("En/中");
@@ -1901,6 +1959,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         check(original.length() - text(101).length() > 2, "hold really removed multiple characters");
         reset(101); openSoundSettings();
         markedSound("duration", () -> {
+            if (lightAvailable) { click("触感方式  ·  轻巧点按"); click("长振动"); }
             click("振动时长  ·  60 毫秒"); click("80 毫秒");
         });
         waitNode("振动时长  ·  80 毫秒");
