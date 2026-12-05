@@ -32,6 +32,7 @@ final class KeyFeedback implements SharedPreferences.OnSharedPreferenceChangeLis
     private static final AudioAttributes SONIFICATION = new AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+    @android.annotation.TargetApi(Build.VERSION_CODES.TIRAMISU)
     private static class TouchVibration {
         static final VibrationAttributes ATTRIBUTES = VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH);
     }

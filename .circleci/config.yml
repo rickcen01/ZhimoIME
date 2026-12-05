@@ -51,7 +51,19 @@ jobs:
           path: app/build/circleci-test-results
       - run:
           name: Android lint
-          command: bash ./gradlew --no-daemon --max-workers=2 --console=plain :app:lintDebug
+          command: |
+            status=0
+            bash ./gradlew --no-daemon --max-workers=2 --console=plain :app:lintDebug || status=$?
+            if [ "$status" -ne 0 ]; then
+              report=app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+              if [ -f "$report" ]; then
+                grep -E 'Error:|^([0-9]+ errors?, )?[0-9]+ warnings?' "$report" || true
+              fi
+            fi
+            exit "$status"
+      - store_artifacts:
+          path: app/build/reports
+          destination: android-reports
   lexicon:
     docker:
       - image: cimg/base:stable
