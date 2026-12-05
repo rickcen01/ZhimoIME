@@ -16,7 +16,7 @@ public final class UpdateActivity extends Activity {
             finish(); return;
         }
         int pad = (int)(24 * getResources().getDisplayMetrics().density);
-        LinearLayout body = new LinearLayout(this); body.setOrientation(1); body.setPadding(pad, pad, pad, pad);
+        LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(pad, pad, pad, pad);
         ScrollView scroll = new ScrollView(this); scroll.setFitsSystemWindows(true); scroll.addView(body); setContentView(scroll);
         TextView title = new TextView(this); title.setTextSize(26); title.setText("抖音热词更新"); body.addView(title);
         TextView detail = new TextView(this); detail.setPadding(0, pad, 0, pad); detail.setTextSize(16);

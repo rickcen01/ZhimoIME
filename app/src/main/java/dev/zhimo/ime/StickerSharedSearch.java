@@ -68,7 +68,7 @@ final class StickerSharedSearch {
         if (storage != null) for (StorageVolume volume : storage.getStorageVolumes()) {
             String state = volume.getState();
             if (!Environment.MEDIA_MOUNTED.equals(state) && !Environment.MEDIA_MOUNTED_READ_ONLY.equals(state)) continue;
-            File directory = volume.getDirectory();
+            File directory = Build.VERSION.SDK_INT >= 30 ? volume.getDirectory() : null;
             if (directory != null) try {
                 roots.put(directory.toPath().toRealPath(), volume.isPrimary() ? "primary" : volume.getUuid());
             } catch (IOException ignored) { /* A removable volume may have been ejected. */ }

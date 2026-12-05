@@ -27,8 +27,14 @@ public final class CaptureTile extends TileService {
                 PendingIntent pending = PendingIntent.getActivity(this, 612, intent,
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 startActivityAndCollapse(pending);
-            } else startActivityAndCollapse(intent);
+            } else openLegacy(intent);
         };
         if (isLocked()) unlockAndRun(open); else open.run();
+    }
+
+    // Android 8–13 do not have the PendingIntent overload.
+    @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
+    private void openLegacy(Intent intent) {
+        startActivityAndCollapse(intent);
     }
 }

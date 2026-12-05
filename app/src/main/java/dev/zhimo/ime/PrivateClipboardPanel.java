@@ -22,7 +22,7 @@ final class PrivateClipboardPanel extends LinearLayout {
     PrivateClipboardPanel(Context context, Consumer<String> action) {
         super(context); this.action = action; setOrientation(VERTICAL);
         setImportantForAutofill(IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-        if (android.os.Build.VERSION.SDK_INT >= 29) setImportantForContentCapture(IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
+        if (android.os.Build.VERSION.SDK_INT >= 30) setImportantForContentCapture(IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
         status = Ui.text(context, note, 12, Ui.MUTED, false);
         status.setPadding(Ui.dp(context, 6), 0, 0, 0); addView(status);
         controls = new LinearLayout(context); addView(controls, new LayoutParams(-1, Ui.dp(context, 39)));

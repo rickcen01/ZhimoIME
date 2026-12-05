@@ -3,13 +3,13 @@
         <!-- The IME plays its chosen feedback. Menus and controls should not add Android's click sound. -->
         <item name="android:soundEffectsEnabled">false</item>
     </style>
-    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+    <style name="AppThemeBase" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">#166B5A</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:navigationBarColor">#F4F6F2</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:navigationBarColor">#141D19</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowBackground">#F4F6F2</item>
     </style>
+    <style name="AppTheme" parent="@style/AppThemeBase" />
 </resources>

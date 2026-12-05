@@ -30,7 +30,7 @@ final class OcrReview {
         owner.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         LinearLayout page = Ui.page(owner);
         page.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-        if (Build.VERSION.SDK_INT >= 29) page.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
+        if (Build.VERSION.SDK_INT >= 30) page.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
         page.addView(Ui.text(owner, "识别文字", 24, Ui.INK, true));
         Ui.gap(page, 8);
         TextView status = Ui.text(owner, "正在本机识别简体中文和英文…", 15, Ui.MUTED, false);

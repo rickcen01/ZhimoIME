@@ -39,6 +39,7 @@ final class StickerCacheMedia {
     }
 
     private static Set<String> volumes(Context context) {
+        if (Build.VERSION.SDK_INT < 29) return java.util.Collections.emptySet();
         try { return MediaStore.getExternalVolumeNames(context); }
         catch (RuntimeException unavailable) { return java.util.Collections.emptySet(); }
     }
