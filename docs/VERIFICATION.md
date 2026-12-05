@@ -6,6 +6,8 @@
 
 在 Android 8 模拟器打开系统触摸音效，知墨选择「轻巧点按」后，字键、候选、符号和连续退格的数字输出峰值均为 0。打开知墨按键音再按 Q，峰值为 4816，选择纯振动后回到 0。Android 15 的落指、双指交错、滑动与取消触摸回归也通过，32 次抬指到编辑器收到字符的中位数为 3 毫秒。[键音录制](vibration-only-0.21.0-alpha33-api26.json) · [触控回归](touch-response-0.21.0-alpha33-api35.json)
 
+Android 15 通过 GitLab、Android 8 通过 GitHub，从旧版知墨的主页「一键更新」覆盖安装本版。两个来源都能在取消后重新安装，只需一次系统安装确认，再打开显示已是最新版本。两个已安装 APK 的 SHA-256 与发行包一致。[GitLab 更新](software-update-0.21.0-alpha33-emulator-5590-gitlab.json) · [GitHub 更新](software-update-0.21.0-alpha33-emulator-5592-github.json)
+
 # Android 0.20.0-alpha32 验证
 
 另在 Android 15 的旧版真实设置页选择「仅选词确认」并关闭「按键轻触反馈」，覆盖安装后重新打开设置页，选项和关闭状态均保留。
