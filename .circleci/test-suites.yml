@@ -1,0 +1,12 @@
+---
+name: zhimo-core
+discover: git ls-files -- tools/test_core.py
+run: python .circleci/run-suite.py --junit "<< outputs.junit >>"
+outputs:
+  junit: app/build/circleci-test-results/core.xml
+---
+name: lexicon-publisher
+discover: git ls-files -- tools/test_extended_publish.py
+run: python .circleci/run-suite.py --junit "<< outputs.junit >>"
+outputs:
+  junit: app/build/circleci-test-results/lexicon.xml

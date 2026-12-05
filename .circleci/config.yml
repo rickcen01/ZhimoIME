@@ -1,0 +1,77 @@
+version: 2.1
+
+functions:
+  setup-java: github.com/circleci-functions/setup-java@v0.5.0
+  setup-python: github.com/circleci-functions/setup-python@v0.5.0
+
+jobs:
+  android:
+    docker:
+      - image: cimg/base:stable
+    resource_class: large
+    steps:
+      - checkout
+      - setup-java:
+          with:
+            distribution: temurin
+            java-version: "17"
+            cache-dependencies: gradle
+      - setup-python:
+          with:
+            python-version: "3.12"
+      - run:
+          name: Install pinned Android SDK packages
+          command: |
+            set -euo pipefail
+            sdk="$HOME/android-sdk"
+            temp_dir="$(mktemp -d)"
+            trap 'rm -rf "$temp_dir"' EXIT
+            curl --fail --silent --show-error --location --retry 3 \
+              https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
+              --output "$temp_dir/tools.zip"
+            echo "d313adb7aedccf6cf0cfca51ec180f0059f5f8f8  $temp_dir/tools.zip" | sha1sum -c -
+            mkdir -p "$sdk/cmdline-tools"
+            unzip -q "$temp_dir/tools.zip" -d "$temp_dir"
+            mv "$temp_dir/cmdline-tools" "$sdk/cmdline-tools/12.0"
+            manager="$sdk/cmdline-tools/12.0/bin/sdkmanager"
+            # sdkmanager closes stdin after the last prompt; ignore only yes's SIGPIPE.
+            (set +o pipefail; yes | "$manager" --sdk_root="$sdk" --licenses > "$temp_dir/licenses.log") \
+              || { cat "$temp_dir/licenses.log"; exit 1; }
+            "$manager" --sdk_root="$sdk" \
+              'platforms;android-35' 'build-tools;35.0.0' \
+              'ndk;30.0.16248370' 'cmake;3.31.6'
+            printf 'export ANDROID_HOME=%q\n' "$sdk" >> "$BASH_ENV"
+            printf 'export ZHIMO_WORK=%q\n' "$PWD/app/build/ci-host" >> "$BASH_ENV"
+      - run:
+          name: Build the debug APK
+          command: bash ./gradlew --no-daemon --max-workers=2 --console=plain :app:assembleDebug
+          no_output_timeout: 20m
+      - run: circleci testsuite run "zhimo-core"
+      - store_test_results:
+          path: app/build/circleci-test-results
+      - run:
+          name: Android lint
+          command: bash ./gradlew --no-daemon --max-workers=2 --console=plain :app:lintDebug
+  lexicon:
+    docker:
+      - image: cimg/base:stable
+    steps:
+      - checkout
+      - setup-python:
+          with:
+            python-version: "3.12"
+      - run: circleci testsuite run "lexicon-publisher"
+      - store_test_results:
+          path: app/build/circleci-test-results
+
+workflows:
+  starter:
+    jobs:
+      - android:
+          filters:
+            branches:
+              only: circleci-project-setup
+      - lexicon:
+          filters:
+            branches:
+              only: circleci-project-setup
