@@ -31,11 +31,44 @@ jobs:
           printf 'commit=%s\nos=%s\ncpu=%s\n' "$GITHUB_SHA" "$(uname -sm)" "$(nproc)" > cloud-result/runner.txt
           head -n 1 /proc/meminfo >> cloud-result/runner.txt
           python3 tools/test_core.py 2>&1 | tee cloud-result/core-tests.log
+      - name: Detect Android SDK command-line tools
+        id: locate_sdk
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if command -v sdkmanager >/dev/null 2>&1 || { [[ -d "$sdk/cmdline-tools" ]] && [[ -n "$(find "$sdk/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -perm -u+x -print -quit)" ]]; }; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Bootstrap Android SDK command-line tools if absent
+        if: steps.locate_sdk.outputs.available != 'true'
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: ''
+          accept-android-sdk-licenses: 'false'
+          log-accepted-android-sdk-licenses: 'false'
+
       - name: Prepare pinned Android tools
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;30.0.16248370' 'cmake;3.31.6' 2>&1 | tee cloud-result/android-tools.log
+          {
+            sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+            sdkmanager_bin="$(command -v sdkmanager || true)"
+            if [[ -z "$sdkmanager_bin" && -d "$sdk/cmdline-tools" ]]; then
+              sdkmanager_bin="$(find "$sdk/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -perm -u+x | sort -V | tail -n 1)"
+            fi
+            if [[ -z "$sdkmanager_bin" ]]; then
+              printf 'Android SDK Command Line Tools not found under %s\n' "$sdk" >&2
+              exit 127
+            fi
+            printf 'Using Android SDK in %s\n' "$sdk"
+            echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+            echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+            "$sdkmanager_bin" --sdk_root="$sdk" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;30.0.16248370' 'cmake;3.31.6'
+          } 2>&1 | tee cloud-result/android-tools.log
       - name: Build Android debug APK
         shell: bash
         run: |
