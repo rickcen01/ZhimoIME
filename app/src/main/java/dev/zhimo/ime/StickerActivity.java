@@ -19,7 +19,8 @@ public final class StickerActivity extends Activity {
     private static final int COMPARE_ORIGINAL=9;
     private StickerGrid grid; private TextView status; private LinearLayout controls; private boolean busy;
     private StickerLibrary library;
-    private boolean received;
+    private boolean received, receivingShare;
+    private final ArrayDeque<Runnable> waitingShares=new ArrayDeque<>();
     private String selectedFileId;
     private Button autoButton;
     private Button manageButton, selectAll, deleteSelected, clearLibrary;
@@ -58,7 +59,11 @@ public final class StickerActivity extends Activity {
         action("添加文件",IMAGES); action("导入 ZIP",IMPORT); action("导出 ZIP",EXPORT);
         management=new LinearLayout(this); body.addView(management);
         selectAll=manageAction("全选"); deleteSelected=manageAction("删除所选"); clearLibrary=manageAction("清空表情库");
-        status=Ui.text(this,"",14,Ui.MUTED,false); body.addView(status); Ui.gap(body,8);
+        LinearLayout feedbackRow=new LinearLayout(this);
+        feedbackRow.setGravity(android.view.Gravity.CENTER_VERTICAL); body.addView(feedbackRow);
+        status=Ui.text(this,"",14,Ui.MUTED,false); feedbackRow.addView(status,new LinearLayout.LayoutParams(0,-2,1));
+        Button diagnosis=Ui.button(this,"转发诊断",false); feedbackRow.addView(diagnosis);
+        diagnosis.setOnClickListener(v->ShareReception.showRecent(this)); Ui.gap(body,8);
         grid=new StickerGrid(this,i->activate(i,false),i->activate(i,true)); body.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
         manageButton.setOnClickListener(v->setManaging(!grid.managing()));
         selectAll.setOnClickListener(v->{grid.selectAllOrNone(); feedback=""; updateManagement();});
@@ -70,26 +75,32 @@ public final class StickerActivity extends Activity {
         }
         updateManagement();
         grid.setOnDragListener((v,event)->receiveDrop(event));
-        String action=getIntent().getAction();
-        String message="";
         received=state!=null && state.getBoolean("received");
         if(state!=null) selectedFileId=state.getString("exportSticker");
-        if (!received && (Intent.ACTION_SEND.equals(action)||Intent.ACTION_SEND_MULTIPLE.equals(action)||Intent.ACTION_VIEW.equals(action))) {
-            try {
-                List<Uri> images=uris(getIntent(),true);
-                if (!images.isEmpty() && canAutoReceive(getIntent(),images)) {
-                    importImages(images,false,true,true,null);
-                } else if (!images.isEmpty()) new AlertDialog.Builder(this).setTitle("保存到我的表情包")
-                    .setMessage("将 "+images.size()+" 个原文件存入知墨，保留动图。").setNegativeButton("取消",(d,w)->finish())
-                    .setPositiveButton("保存", (d,w)->importImages(images,false,true,false,null)).setOnCancelListener(d->finish()).show();
-                else message="来源没有提供图片文件，请在来源选择分享文件或发送原图";
-            } catch(RuntimeException e) { message="未收到可读取的文件"; }
-        }
-        reload(message);
+        reload("");
+        if (!received) acceptShare(getIntent(),false);
         if(state!=null) {
             cacheGrantDenied=state.getBoolean("cacheGrantDenied");
             if(state.getBoolean("collectionSettings")) collectionSettings();
         }
+    }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        acceptShare(intent,true);
+    }
+    private void acceptShare(Intent intent,boolean redelivered) {
+        if (!IncomingShare.accepts(intent)) return;
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        java.util.function.Predicate<Uri> callerRead=Build.VERSION.SDK_INT>=35 ? ShareReception.callerRead(this,redelivered) : null;
+        waitingShares.addLast(()->{
+            setIntent(intent); received=false; receivingShare=true;
+            new ShareReception(this,new IncomingShare(intent),callerRead).open();
+        });
+        nextShare();
+    }
+    private void nextShare() {
+        if (busy || receivingShare || waitingShares.isEmpty() || isFinishing() || isDestroyed()) return;
+        waitingShares.removeFirst().run();
     }
     private Button manageAction(String label) {
         Button button=Ui.button(this,label,false);
@@ -285,24 +296,6 @@ public final class StickerActivity extends Activity {
     private void refreshFolders() { StickerFolder.refresh(this,()->{}); }
     @Override protected void onResume() { super.onResume(); updateAutoButton(); updateCacheControls(); updateCopyStatus(); StickerAlbumJob.reconcile(this); refreshFolders(); }
 
-    private boolean canAutoReceive(Intent data,List<Uri> files) {
-        if(!prefs.autoStickerCapture() || !allowAutomatic(data.getClipData()==null?null:data.getClipData().getDescription())
-                || !(Intent.ACTION_SEND.equals(data.getAction()) || Intent.ACTION_SEND_MULTIPLE.equals(data.getAction()))
-                || (data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION)==0) return false;
-        // Android checks the sender's ability to delegate URIs carried in ClipData/data.
-        // An EXTRA_STREAM alone must never reuse an older grant held by the receiver.
-        Set<Uri> delegated=new HashSet<>(uris(data,false));
-        for(Uri uri:files) if(!delegated.contains(uri) || !readableShare(uri)) return false;
-        return true;
-    }
-    private boolean readableShare(Uri uri) {
-        if(checkUriPermission(uri,android.os.Process.myPid(),android.os.Process.myUid(),
-                Intent.FLAG_GRANT_READ_URI_PERMISSION)==PackageManager.PERMISSION_GRANTED) return true;
-        // Android may omit a redundant URI grant for a provider that anyone can already read.
-        android.content.pm.ProviderInfo provider=getPackageManager().resolveContentProvider(uri.getAuthority(),0);
-        return provider!=null && provider.exported && provider.applicationInfo.uid!=android.os.Process.myUid()
-                && provider.readPermission==null && (provider.pathPermissions==null || provider.pathPermissions.length==0);
-    }
     private boolean allowAutomatic(ClipDescription description) {
         KeyguardManager lock=getSystemService(KeyguardManager.class);
         return !prefs.incognito() && (lock==null || !lock.isDeviceLocked()) && (description==null ||
@@ -321,9 +314,9 @@ public final class StickerActivity extends Activity {
                 if(permission==null) return false;
                 try {
                     Intent dropped=new Intent(); dropped.setClipData(event.getClipData());
-                    List<Uri> images=uris(dropped,false);
+                    List<Uri> images=uris(dropped);
                     if(images.isEmpty()) { permission.release(); return false; }
-                    importImages(images,false,false,false,permission);
+                    importImages(images,false,permission);
                     return true;
                 } catch(RuntimeException e) { permission.release(); return false; }
             default: return true;
@@ -345,16 +338,11 @@ public final class StickerActivity extends Activity {
             try { startActivityForResult(i,request); } catch(ActivityNotFoundException e) { status.setText("系统文件选择器不可用"); }
         });
     }
-    private static List<Uri> uris(Intent data,boolean sharing) {
+    private static List<Uri> uris(Intent data) {
         Set<Uri> set=new LinkedHashSet<>();
         if(data.getData()!=null) set.add(data.getData());
         if(data.getClipData()!=null) for(int i=0;i<data.getClipData().getItemCount();i++) {
             Uri u=data.getClipData().getItemAt(i).getUri(); if(u!=null) set.add(u);
-        }
-        if(sharing && Intent.ACTION_SEND.equals(data.getAction())) {
-            Uri u=data.getParcelableExtra(Intent.EXTRA_STREAM); if(u!=null) set.add(u);
-        } else if(sharing && Intent.ACTION_SEND_MULTIPLE.equals(data.getAction())) {
-            ArrayList<Uri> items=data.getParcelableArrayListExtra(Intent.EXTRA_STREAM); if(items!=null) for(Uri u:items) if(u!=null)set.add(u);
         }
         set.removeIf(uri -> !"content".equals(uri.getScheme()));
         return new ArrayList<>(set);
@@ -382,21 +370,15 @@ public final class StickerActivity extends Activity {
             else reload("未取得目录读取授权，请选择本机图片目录");
         } else if(request==EXPORT && data.getData()!=null) {
             Uri dest=data.getData(); work(()->{library.exportTo(dest); return "已导出表情包 ZIP";});
-        } else if(request==IMAGES || request==IMPORT) importImages(uris(data,false),request==IMPORT,false,false,null);
+        } else if(request==IMAGES || request==IMPORT) importImages(uris(data),request==IMPORT,null);
     }
-    private void importImages(List<Uri> uris,boolean archive,boolean incoming,boolean returnToSource,DragAndDropPermissions permission) {
+    private void importImages(List<Uri> uris,boolean archive,DragAndDropPermissions permission) {
         work(()->{
             int added=0, failed=0;
             try {
                 for(Uri uri:uris) try { added+=library.importFrom(uri,archive); } catch(Exception e) { failed++; }
             } finally { if(permission!=null) permission.release(); }
             String result=failed==0 && added==0?"已在我的表情包中":"已添加 "+added+" 张"+(failed==0?"":"，"+failed+" 个文件无法读取或格式不支持");
-            if(incoming && failed==0) runOnUiThread(()->{
-                received=true;
-                if(returnToSource && !isDestroyed() && !isFinishing()) {
-                    Toast.makeText(this,result,Toast.LENGTH_SHORT).show(); finish();
-                }
-            });
             return result;
         });
     }
@@ -418,7 +400,17 @@ public final class StickerActivity extends Activity {
             confirmDelete(Collections.singleton(i.id),false);
         }).show();
     }
-    private void work(java.util.concurrent.Callable<String> job) {
+    void notice(String text) { Toast.makeText(this,text,Toast.LENGTH_SHORT).show(); }
+    void incomingSaved(String result, boolean returnToSource) {
+        if(returnToSource) notice(result);
+        closeIncoming(returnToSource);
+    }
+    void closeIncoming(boolean returnToSource) {
+        received=true; receivingShare=false;
+        if(!waitingShares.isEmpty()) nextShare();
+        else if(returnToSource) finish();
+    }
+    void work(java.util.concurrent.Callable<String> job) {
         if(busy) return; busy=true; status.setText("正在处理…"); updateManagement();
         for(int i=0;i<controls.getChildCount();i++) controls.getChildAt(i).setEnabled(false);
         new Thread(()->{
@@ -427,7 +419,7 @@ public final class StickerActivity extends Activity {
             String result=message; runOnUiThread(()->{
                 if(isDestroyed()||isFinishing())return; busy=false;
                 for(int i=0;i<controls.getChildCount();i++) controls.getChildAt(i).setEnabled(true);
-                reload(result);
+                reload(result); nextShare();
             });
         },"sticker-files").start();
     }

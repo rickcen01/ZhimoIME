@@ -173,7 +173,10 @@ final class StickerLibrary {
         }
     }
     synchronized int importCaptured(InputStream input, String name, BooleanSupplier permitted) throws Exception {
-        return importStream(input, name, false, true, commit -> {
+        return importShared(input, name, true, permitted);
+    }
+    synchronized int importShared(InputStream input, String name, boolean background, BooleanSupplier permitted) throws Exception {
+        return importStream(input, name, false, background, commit -> {
             if (!permitted.getAsBoolean()) throw new InterruptedIOException("表情收录已取消");
             commit.run();
             return true;

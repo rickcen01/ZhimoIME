@@ -215,46 +215,61 @@ final class PrivateClipboard {
         void record(UUID id) { if (id != null && !attachments.contains(id)) attachments.add(id); }
     }
     Saved capture(SystemClipImport.Snapshot clip, BooleanSupplier current) throws Problem {
-        return access((db, keys) -> {
-            List<File> created = new ArrayList<>(); boolean committed = false;
-            Saved saved = new Saved();
-            ClipboardImages inline = new ClipboardImages();
+        Saved saved = new Saved();
+        ClipboardImages inline = new ClipboardImages();
+        writeItems(current, (db, keys, created) -> {
+            for (int i = clip.parts.size() - 1; i >= 0; i--) {
+                if (!current.getAsBoolean()) throw new Problem("已取消保存");
+                SystemClipImport.Part part = clip.parts.get(i);
+                try {
+                    saved.record(put(db, keys, part, clip.sensitive, UUID.randomUUID(), false, current, created));
+                } catch (UnreadableAttachment unavailable) {
+                    saved.complete = false;
+                    continue;
+                }
+                if (part.inspectInline) {
+                    ClipboardImages.Contents contents = inline.read(part.text, part.html);
+                    try {
+                        if (contents.keepHtml && part.text != null && !part.text.isEmpty() && !part.text.equals(part.html)) {
+                            put(db, keys, new SystemClipImport.Part(part.html, null), clip.sensitive,
+                                    UUID.randomUUID(), false, current, created);
+                        }
+                        for (ClipboardImages.Image image : contents.images) {
+                            String name = "复制图片." + StickerLibrary.extension(image.mime);
+                            saved.record(putBody(db, keys, clip.sensitive, UUID.randomUUID(), false, current, created,
+                                    true, image.mime, name, name, new ByteArrayInputStream(image.bytes)));
+                        }
+                    } finally {
+                        for (ClipboardImages.Image image : contents.images) Arrays.fill(image.bytes, (byte)0);
+                    }
+                }
+            }
+        });
+        return saved;
+    }
+
+    void saveSharedFile(InputStream source, String mime, String name, BooleanSupplier current) throws Problem {
+        writeItems(current, (db, keys, created) ->
+                putBody(db, keys, true, UUID.randomUUID(), false, current, created, true, mime, name, name, source));
+    }
+    private interface WriteItems {
+        void run(SQLiteDatabase db, ClipCipher keys, List<File> created) throws Exception;
+    }
+    private void writeItems(BooleanSupplier current, WriteItems writer) throws Problem {
+        access((db, keys) -> {
+            List<File> created = new ArrayList<>();
+            boolean committed = false;
             try {
                 db.beginTransaction();
                 try {
-                    for (int i = clip.parts.size() - 1; i >= 0; i--) {
-                        if (!current.getAsBoolean()) throw new Problem("已取消保存");
-                        SystemClipImport.Part part = clip.parts.get(i);
-                        try {
-                            saved.record(put(db, keys, part, clip.sensitive, UUID.randomUUID(), false, current, created));
-                        } catch (UnreadableAttachment unavailable) {
-                            saved.complete = false;
-                            continue;
-                        }
-                        if (part.inspectInline) {
-                            ClipboardImages.Contents contents = inline.read(part.text, part.html);
-                            try {
-                                if (contents.keepHtml && part.text != null && !part.text.isEmpty() && !part.text.equals(part.html)) {
-                                    put(db, keys, new SystemClipImport.Part(part.html, null), clip.sensitive,
-                                            UUID.randomUUID(), false, current, created);
-                                }
-                                for (ClipboardImages.Image image : contents.images) {
-                                    String name = "复制图片." + StickerLibrary.extension(image.mime);
-                                    saved.record(putBody(db, keys, clip.sensitive, UUID.randomUUID(), false, current, created,
-                                            true, image.mime, name, name, new ByteArrayInputStream(image.bytes)));
-                                }
-                            } finally {
-                                for (ClipboardImages.Image image : contents.images) Arrays.fill(image.bytes, (byte)0);
-                            }
-                        }
-                    }
+                    writer.run(db, keys, created);
                     if (!current.getAsBoolean()) throw new Problem("已取消保存");
                     if (!created.isEmpty()) syncDirectory(bodies);
                     db.setTransactionSuccessful();
                 } finally { db.endTransaction(); }
                 committed = true;
             } finally { finishFiles(created, committed); }
-            return saved;
+            return null;
         });
     }
     // Check the exact saved ID under the same lock as delete, clear and sensitivity upgrades.

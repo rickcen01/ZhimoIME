@@ -34,8 +34,10 @@ final class MediaUris {
         return s.isEmpty() ? fallback : s.substring(0, Math.min(160, s.length()));
     }
     static String type(Context c, Uri uri) {
-        String s = c.getContentResolver().getType(uri);
-        return s != null && s.matches("[A-Za-z0-9.+_-]+/[A-Za-z0-9.+_-]+") ? s.toLowerCase(Locale.ROOT) : "application/octet-stream";
+        String s;
+        try { s = c.getContentResolver().getType(uri); }
+        catch (RuntimeException unavailable) { s = null; }
+        return s != null && s.length() <= 127 && s.matches("[A-Za-z0-9!#$&^_.+%-]+/[A-Za-z0-9!#$&^_.+%-]+") ? s.toLowerCase(Locale.ROOT) : "application/octet-stream";
     }
     static Uri outbound(String collection, String id) {
         return new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(collection).appendPath(id).build();

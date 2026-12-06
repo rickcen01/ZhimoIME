@@ -22,6 +22,9 @@ public final class QaMedia extends ContentProvider {
             case "different.gif": byte[] other = GIF.clone(); other[13] ^= 1; return other;
             case "motion.jpg": return WEBP;
             case "animated": return APNG;
+            case "paper.pdf": return "%PDF-1.4\nsynthetic forward fixture\n%%EOF".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            case "payload.qz": return new byte[]{0,(byte)0xff,1,2,0,13,10};
+            case "empty.dat": return new byte[0];
             case "tap-still.png": return STILL_PNG;
             case "not-an-image.gif": return new byte[]{'G','I','F','?','?'};
             default: return null;
@@ -40,6 +43,7 @@ public final class QaMedia extends ContentProvider {
     @Override public boolean onCreate(){return true;}
     @Override public String getType(Uri u){
         String name=u.getLastPathSegment();
+        if ("payload.qz".equals(name)) return "application/vnd.zhimo.qa";
         if ("fixture.gif".equals(name)) return "image/gif";
         return "stickers.zip".equals(name)?"application/zip":"application/octet-stream";
     }

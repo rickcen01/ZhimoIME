@@ -23,6 +23,41 @@ public final class SmokeInstrumentation extends Instrumentation {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (mode.equals("forward-setup") || mode.equals("forward-verify")) {
+                StickerLibrary library = StickerLibrary.get(context);
+                PrivateClipboard vault = PrivateClipboard.get(context);
+                if (mode.equals("forward-setup")) {
+                    new Prefs(context).data.edit().putBoolean("autoStickerCapture",false).putBoolean("incognito",false).commit();
+                    for (StickerLibrary.Item item : library.list()) library.remove(item.id);
+                    vault.clear();
+                    context.getSharedPreferences("recent-forward",0).edit().clear().commit();
+                } else {
+                    Set<String> expectedImages = new HashSet<>(Arrays.asList("fixture.gif","转发表情.png"));
+                    for (StickerLibrary.Item item : library.list()) {
+                        check(expectedImages.remove(item.name),"unexpected sticker");
+                        check(Arrays.equals(Files.readAllBytes(library.file(item.id).toPath()),
+                                "fixture.gif".equals(item.name) ? QaMedia.GIF : QaMedia.APNG),"exact original sticker bytes");
+                    }
+                    check(expectedImages.isEmpty(),"all expected stickers present");
+                    Set<String> expectedFiles = new HashSet<>(Arrays.asList("paper.pdf","empty.dat","payload.qz","fixture.gif"));
+                    Set<String> expectedTexts = new HashSet<>(Arrays.asList("forward-caption-qa https://example.invalid/clip","forward-inline-qa","<b>forward-html-qa</b>",
+                            "https://example.invalid/zhimo-forward-qa","forward-sensitive-qa",
+                            "<img src='data:image/png;base64," + android.util.Base64.encodeToString(QaMedia.APNG,android.util.Base64.NO_WRAP) + "'>"));
+                    for (PrivateClipboard.Preview row : vault.page(0).rows) {
+                        check(row.line.contains("敏感内容"),"masked share in private store");
+                        PrivateClipboard.Entry entry = vault.entry(row.id);
+                        if (entry.attachment) {
+                            check(expectedFiles.remove(entry.name),"unexpected or duplicate file");
+                            ByteArrayOutputStream bytes = new ByteArrayOutputStream(); vault.copyBody(row.id,bytes);
+                            check(Arrays.equals(QaMedia.contents(entry.name),bytes.toByteArray()),"exact original private bytes");
+                            if ("paper.pdf".equals(entry.name)) check("application/pdf".equals(entry.mime),"generic PDF correctly identified");
+                        } else check(expectedTexts.remove(vault.text(row.id)),"unexpected or duplicate text");
+                    }
+                    check(expectedFiles.isEmpty() && expectedTexts.isEmpty(),"all files and captions preserved");
+                    check(context.getSharedPreferences("recent-forward",0).getAll().isEmpty(),"diagnostic cleared");
+                }
+                report.putString("stream","PASS " + mode + " · " + passed + " checks"); finish(-1,report); return;
+            }
             if (mode.equals("touch-response-setup") || mode.equals("touch-response-restore")) {
                 Prefs prefs = new Prefs(context);
                 android.content.SharedPreferences saved = context.getSharedPreferences("qa.touch.original", 0);

@@ -1,0 +1,10 @@
+{
+  "api": 35,
+  "release": "0.24.0-alpha36",
+  "sha256": "11a270b8f7402dcdf0fb28cf19bd36a0d30b88d34f3cb12b9785811dcef3fb67",
+  "result": [
+    "Zhimo_API35 setup PASS forward-setup · 0 checks",
+    "Zhimo_API35 write PASS 24 single/multiple MIME routes and local Open With, web browsing stays outside the receiver; system back to source; selected Zhimo in Android Sharesheet and imported a GIF labelled as generic binary; mixed attachment and HTML routing, duplicate carriers collapsed, diagnostic redaction; system back to source; two successive forwards preserved and this sender's file access checked for this delivery; system back to source; missing grant and app-only card give actionable redacted results; sensitive forwarding preserves the last non-sensitive receipt; system back to source; private-only files, URL-only send, inline APNG, sensitive text and receipt deletion",
+    "Zhimo_API35 verify PASS forward-verify · 32 checks"
+  ]
+}

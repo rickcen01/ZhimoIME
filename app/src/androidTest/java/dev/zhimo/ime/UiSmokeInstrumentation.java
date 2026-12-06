@@ -186,6 +186,10 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 waitNode("上一次普通复制有附件暂不可读，已保留系统副本。");
                 report.putString("stream", "PASS independent clipboard writer"); finish(-1,report); return;
             }
+            if (mode.equals("forward-write")) {
+                forwardReceive();
+                report.putString("stream","PASS " + String.join("; ",passed)); finish(-1, report); return;
+            }
             if (mode.equals("sticker-auto-ui")) {
                 autoStickerUi(); report.putString("stream","PASS "+String.join("; ",passed)); finish(-1,report); return;
             }
@@ -905,6 +909,89 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             focus(101);click("打开私人剪贴板");waitNode("粘贴第 1 条");click("粘贴第 1 条");
             verifyGif("encrypted file still pastes after the original system copy is gone");
         }
+    }
+    private void waitForwardText(String expected) {
+        for (int i = 0; i < 80; i++) {
+            if (dump().contains(expected)) return;
+            SystemClock.sleep(90);
+        }
+        throw new AssertionError("Forward UI missing " + expected + ": " + dump());
+    }
+    private void forwardLaunch(Intent intent) {
+        runOnMainSync(() -> editor.startActivity(intent.setPackage("dev.zhimo.ime")));
+    }
+    private void forwardReceive() {
+        String pkg = "dev.zhimo.ime";
+        android.content.pm.PackageManager pm = editor.getPackageManager();
+        for (String action : new String[]{Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE}) {
+            for (String type : new String[]{"text/plain","text/html","image/gif","image/avif","video/mp4","audio/ogg",
+                    "application/pdf","application/zip","application/vnd.zhimo.qa","model/gltf-binary","*/*",null}) {
+                Intent route = new Intent(action).setPackage(pkg).setType(type);
+                List<android.content.pm.ResolveInfo> matches = pm.queryIntentActivities(route, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
+                if (matches.size() != 1 || !matches.get(0).activityInfo.name.endsWith(".StickerActivity"))
+                    throw new AssertionError("Wrong share targets: " + action + " " + type + " count=" + matches.size());
+            }
+        }
+        android.net.Uri link = android.net.Uri.parse("https://example.invalid/zhimo-forward-qa");
+        Intent web = new Intent(Intent.ACTION_VIEW,link).setPackage(pkg);
+        check(pm.resolveActivity(web,0) == null && pm.resolveActivity(new Intent(Intent.ACTION_VIEW)
+                .setDataAndType(QaMedia.uri("paper.pdf"), "application/pdf").setPackage(pkg),0) != null,
+                "24 single/multiple MIME routes and local Open With, web browsing stays outside the receiver");
+
+        Intent image = new Intent(Intent.ACTION_SEND).setType("application/octet-stream")
+                .putExtra(Intent.EXTRA_STREAM, QaMedia.uri("fixture.bin")).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        runOnMainSync(() -> editor.startActivity(Intent.createChooser(image,"QA forward")));
+        for (int i = 0; i < 80 && find("存入知墨") == null && find("知墨输入法") == null; i++) SystemClock.sleep(100);
+        click(find("存入知墨") != null ? "存入知墨" : "知墨输入法"); click("保存"); waitNode("表情包 fixture.gif"); backToEditor();
+        check(true,"selected Zhimo in Android Sharesheet and imported a GIF labelled as generic binary");
+
+        ArrayList<android.net.Uri> files = new ArrayList<>();
+        ClipData clips = ClipData.newRawUri("qa",QaMedia.uri("fixture.bin"));
+        files.add(QaMedia.uri("fixture.bin"));
+        for (String leaf : new String[]{"paper.pdf","payload.qz","empty.dat"}) {
+            android.net.Uri uri = QaMedia.uri(leaf); files.add(uri); clips.addItem(new ClipData.Item(uri));
+        }
+        Intent batch = new Intent(Intent.ACTION_SEND_MULTIPLE).setType("*/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM,files)
+                .putExtra(Intent.EXTRA_TEXT,"forward-caption-qa https://example.invalid/clip").putExtra(Intent.EXTRA_HTML_TEXT,"<b>forward-html-qa</b>")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        batch.setClipData(clips); forwardLaunch(batch); waitForwardText("文件 4 · 文字 1"); waitForwardText("正文或 HTML 中含网页链接"); click("保存");
+        waitForwardText("文件私存 3 · 文字私存 2"); click("转发诊断"); waitForwardText("application/vnd.zhimo.qa");
+        check(!dump().contains("forward-caption-qa") && !dump().contains("paper.pdf") && !dump().contains("content://"),
+                "mixed attachment and HTML routing, duplicate carriers collapsed, diagnostic redaction");
+        click("完成"); backToEditor();
+
+        Intent privateGif = new Intent(Intent.ACTION_SEND).setType("image/gif")
+                .putExtra(Intent.EXTRA_STREAM,QaMedia.uri("fixture.gif")).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        forwardLaunch(privateGif); click("全部私存"); waitNode("知墨 · 输入兼容性验证");
+        forwardLaunch(new Intent(Intent.ACTION_SEND,link)); waitNode("保存到私人剪贴板");
+        Intent next = new Intent(Intent.ACTION_SEND).setType("application/pdf").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        next.setClipData(ClipData.newRawUri("qa",QaMedia.uri("paper.pdf")));
+        forwardLaunch(next); click("保存到私人剪贴板"); click("保存");
+        if (Build.VERSION.SDK_INT < 35) { waitForwardText("未获文件读取权限 1"); click("取消"); }
+        waitNode("知墨 · 输入兼容性验证");
+        check(true,"two successive forwards preserved and this sender's file access checked for this delivery");
+        String inline = "data:image/png;base64," + android.util.Base64.encodeToString(QaMedia.APNG,android.util.Base64.NO_WRAP);
+        forwardLaunch(new Intent(Intent.ACTION_SEND).setType("text/html").putExtra(Intent.EXTRA_TEXT,"forward-inline-qa").putExtra(Intent.EXTRA_HTML_TEXT,"<img src='" + inline + "'>"));
+        click("保存"); waitNode("表情包 转发表情.png"); backToEditor();
+
+        Intent denied = new Intent(Intent.ACTION_SEND).setType("image/gif").putExtra(Intent.EXTRA_STREAM,StickerDragSource.uri(UUID.randomUUID()));
+        denied.setClipData(ClipData.newPlainText("qa",""));
+        forwardLaunch(denied); click("保存"); waitForwardText("未获文件读取权限 1"); click("取消");
+        forwardLaunch(new Intent(Intent.ACTION_SEND).putExtra("dev.source.CARD","never-log-this-qa-value"));
+        waitForwardText("含来源自定义字段"); waitForwardText("来源没有交出可保存的文件或文字");
+        check(!dump().contains("never-log-this-qa-value"),"missing grant and app-only card give actionable redacted results");
+        click("完成");
+
+        ClipData sensitive = ClipData.newPlainText("qa","forward-sensitive-qa");
+        android.os.PersistableBundle flags = new android.os.PersistableBundle();
+        flags.putBoolean("android.content.extra.IS_SENSITIVE",true); sensitive.getDescription().setExtras(flags);
+        Intent last = new Intent(Intent.ACTION_SEND).setType("text/plain"); last.setClipData(sensitive);
+        forwardLaunch(last); waitForwardText("此分享只可手动加密私存"); click("保存选中文字"); waitNode("知墨 · 输入兼容性验证");
+        runOnMainSync(() -> editor.startActivity(new Intent().setClassName(pkg,pkg + ".StickerActivity")));
+        click("转发诊断"); waitForwardText("含来源自定义字段");
+        check(!dump().contains("forward-sensitive-qa"),"sensitive forwarding preserves the last non-sensitive receipt");
+        click("清除"); click("转发诊断"); waitForwardText("暂无转发记录"); click("完成"); backToEditor();
+        check(true,"private-only files, URL-only send, inline APNG, sensitive text and receipt deletion");
     }
     private void autoStickerUi() {
         Intent manage=new Intent().setClassName("dev.zhimo.ime","dev.zhimo.ime.StickerActivity");
