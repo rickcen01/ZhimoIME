@@ -4,6 +4,8 @@
 
 验证还覆盖了超过旧库 8 MiB 限制的记忆、连续撤销和删除，以及旧文件认证失败后保留原件、恢复有效文件后重试、已经迁移的库不会重复导入。所有测试均使用虚构数据。
 
+两台模拟器分别从已发布的 alpha34 主页选择 GitLab 和 GitHub，完成取消后重试及一次系统安装确认。重新打开均显示最新版本，已安装 APK 的摘要与公开下载一致。[GitLab 一键更新](software-update-0.23.0-alpha35-emulator-5590-gitlab.json) · [GitHub 一键更新](software-update-0.23.0-alpha35-emulator-5592-github.json)
+
 # Android 0.21.0-alpha33 验证
 
 小米 15（Android 17）在同一个试打框分别切换讯飞小米版 8.1.8526 和知墨 alpha32，交替轻点 Q 和退格各三次，再输入 hao 选「好」。讯飞的三类操作都由系统播放预设 7，知墨旧版「标准」的字键和退格播放 THUD，选词播放 CLICK。在同机以触摸用途请求安卓公开的 EFFECT_TICK，系统实际播放了 TICK。设备数字输出录音与试听参照均为 0，无法据此判断外放声音或机械声。测试结束后恢复原输入法和声音设置。[两款输入法的实机对照](haptic-comparison-xiaomi15-alpha32.json) · [效果选择及降级方式](KEYBOARD_DESIGN.md)
