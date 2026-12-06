@@ -1202,7 +1202,7 @@ final class KeyboardView extends LinearLayout {
                     this::showStickerActions);
             utilityPanel.addView(grid, new LayoutParams(-1, 0, 1));
             StickerFolder.refresh(getContext(),()->{});
-            grid.reload(n -> text.setText(n == 0 ? "从右侧添加表情" : n < 0 ? "暂时无法打开" : "点按插入 · 长按更多"));
+            grid.reload(n -> text.setText(n == 0 ? "从右侧添加表情" : n < 0 ? "暂时无法打开" : "点按发送 · 长按更多"));
         } else if (name.equals("emoji")) {
             heading.addView(small("表情包", "STICKERS"), new LayoutParams(Ui.dp(getContext(), 64), -1));
             String[] categories = {"笑脸", "手势", "生活"};
@@ -1273,15 +1273,28 @@ final class KeyboardView extends LinearLayout {
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         heading.addView(name, new LayoutParams(0, -2, 1));
         utilityPanel.addView(heading, new LayoutParams(-1, Ui.dp(getContext(), 38)));
+        java.util.EnumSet<WeChatShare.Destination> targets = WeChatShare.available(getContext(), item.mime);
+        if (!targets.isEmpty()) {
+            String[] labels = new String[targets.size()], commands = new String[targets.size()];
+            int i = 0;
+            for (WeChatShare.Destination destination : targets) {
+                labels[i] = destination.label;
+                commands[i++] = destination.command + item.id;
+            }
+            stickerActionRow(labels, commands);
+        }
         if (declined) {
-            panelRow(new String[]{"按图片分享", "发送原文件"},
+            stickerActionRow(new String[]{"按图片分享", "发送原文件"},
                     new String[]{"STICKER_SHARE:" + item.id, "STICKER_SEND:" + item.id});
         } else {
-            panelRow(new String[]{"插入输入框", "按图片分享", "发送原文件"},
+            stickerActionRow(new String[]{"插入输入框", "按图片分享", "发送原文件"},
                     new String[]{"STICKER_INSERT:" + item.id, "STICKER_SHARE:" + item.id, "STICKER_SEND:" + item.id});
         }
-        utilityPanel.getChildAt(1).setLayoutParams(new LayoutParams(-1, Ui.dp(getContext(), 48)));
         utilityPanel.addView(grid, new LayoutParams(-1, 0, 1));
+    }
+    private void stickerActionRow(String[] labels, String[] commands) {
+        panelRow(labels, commands);
+        utilityPanel.getChildAt(utilityPanel.getChildCount()-1).setLayoutParams(new LayoutParams(-1, Ui.dp(getContext(), 48)));
     }
     private void panelRow(String[] labels, String[] commands) {
         LinearLayout row = new LinearLayout(getContext());

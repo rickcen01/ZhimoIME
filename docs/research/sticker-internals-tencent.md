@@ -30,3 +30,15 @@
 早期手机 QQ 的作者实操图解展示了完整的操作。用户从聊天中选定图片添加，再打开聊天表情面板的收藏分组，就能找到刚才的图并再次选用。腾讯的 QQ 会员页面还说明，这个列表有账号容量规则，会员到期后超出普通额度的条目会冻结，续费后可以恢复。由此可以区分「当前账号能选哪些表情」和「文件里有哪些帧」。该页面未公开添加时先上传还是先写本地，也未承诺不同设备拿到的文件逐字节一致。[手机 QQ 原创操作记录（旧版界面）](https://jingyan.baidu.com/article/a681b0de5244d43b184346fa.html) · [腾讯 QQ 会员「表情漫游」](https://vip.qq.com/freedom/freedom_face_move.html)
 
 两款产品都可以用「为我的面板增加一项，从这一项能找到会动的素材」解释。资料核对至 2026-12-01。腾讯没有在上述资料中公布当前 Android 客户端的数据库结构、每次添加的具体传输顺序，或将该条目和动图原件同时交给第三方输入法的回调。本次依据公开资料研究，未在手机上测试该按钮。
+
+## 相册的「分享为贴图」与聊天动图
+
+核对腾讯官网分发的微信 Android 8.0.80（versionCode 3220）签名安装包，SHA-256 为 `9d9b6c516e8e07e437c81485fde21fe13ce4f61b37d19e793fff40c71be39c0e`。其公开 Android 清单为下列活动登记了单张图片分享 `ACTION_SEND`、默认类别和 `image/*`；简体中文名称来自同一安装包的资源表。[腾讯微信官网](https://weixin.qq.com/) · [本次核对的官方 APK](https://dldir1v6.qq.com/weixin/android/weixin8080android3220_0x28005032_arm64.apk)
+
+| 微信显示的名称 | 系统可解析的接收活动 | 用途 |
+| --- | --- | --- |
+| 发送给朋友 | `com.tencent.mm.ui.tools.ShareImgUI` | 将图片交给微信的好友发送流程。 |
+| 分享为贴图 | `com.tencent.mm.ui.tools.ShareToBizPhotoAccountUI` | 英文资源为 WeChat Photo Accounts，打开贴图号编辑器。 |
+| 发送到微信状态 / 发送到朋友圈 | `ShareToStatusUI` / `ShareToTimeLineUI` | 各自有独立的分享入口。 |
+
+相册传入普通图片就能打开贴图号编辑页，微信在这里处理后续编辑和发表。好友会话中是否出现可收藏的聊天表情，由接收方的客户端决定。微信 OpenSDK 另有 `WXEmojiObject`，它是可携带表情数据或交给微信读取的路径的消息对象。知墨当前采用免 AppID 的系统分享，不依赖 OpenSDK。[相册入口的操作实测](https://www.ithome.com/0/962/089.htm) · [微信 OpenSDK 的 WXEmojiObject](https://javadoc.io/static/com.tencent.mm.opensdk/wechat-sdk-android/6.8.30/com/tencent/mm/opensdk/modelmsg/WXEmojiObject.html)

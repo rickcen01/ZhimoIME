@@ -1,0 +1,15 @@
+{
+  "version": "0.25.0-alpha37",
+  "apkSha256": "bf02d7eb8b97f507a82baaf82371d9984cfb9372e6114408ef5a26fc91d7fce7",
+  "avd": "Zhimo_API35",
+  "results": {
+    "sticker-tap-gif": "PASS external editor reads byte-identical original image/gif; one commit advertises the original format and offers a URI read grant",
+    "sticker-tap-png": "PASS external editor reads byte-identical original image/png; one commit advertises the original format and offers a URI read grant",
+    "sticker-tap-mismatch": "PASS both fallback actions remain in the keyboard over the original editor; GIF is never flattened, renamed or committed to a PNG-only editor",
+    "sticker-tap-declined": "PASS both fallback actions remain in the keyboard over the original editor; editor declined the only attempt and no substitute was inserted",
+    "sticker-tap-long": "PASS long press offers all three actions before sending any content; external editor reads byte-identical original image/gif; one commit advertises the original format and offers a URI read grant",
+    "sticker-share-capable": "PASS external receiver verified original bytes, filename, format and read-only file grant",
+    "sticker-share-fallback": "PASS external receiver verified original bytes, filename, format and read-only file grant",
+    "sticker-share-image": "PASS external receiver verified original bytes, filename, format and read-only file grant"
+  }
+}

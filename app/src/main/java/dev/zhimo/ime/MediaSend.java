@@ -22,11 +22,15 @@ final class MediaSend {
     static void shareSticker(Context c, StickerLibrary.Item item, boolean asFile) {
         share(c, item.uri(), asFile ? "application/octet-stream" : item.mime, item.name);
     }
-    private static void share(Context c, Uri uri, String mime, String name) {
+    static Intent shareIntent(Uri uri, String mime, String name) {
         Intent send=new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM,uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         send.setClipData(new ClipData(name == null ? "知墨" : name, new String[]{mime}, new ClipData.Item(uri)));
         if (name != null) send.putExtra(Intent.EXTRA_TITLE, name);
+        return send;
+    }
+    private static void share(Context c, Uri uri, String mime, String name) {
+        Intent send=shareIntent(uri,mime,name);
         Intent chooser=Intent.createChooser(send,"选择要发送到的应用或会话");
         if (name != null) chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS,
                 new ComponentName[]{new ComponentName(c, StickerActivity.class)});

@@ -133,7 +133,7 @@ public final class StickerActivity extends Activity {
             }
         }
         if(busy) return;
-        String detail=managing?"已选 "+count+" / "+total+" 张":total==0?"添加 GIF、WebP、PNG、JPEG，也可从其他应用分享或拖入图片文件":"本机 "+total+" 张 · 点选发送原文件";
+        String detail=managing?"已选 "+count+" / "+total+" 张":total==0?"添加 GIF、WebP、PNG、JPEG，也可从其他应用分享或拖入图片文件":"本机 "+total+" 张 · 点选发送方式";
         status.setText(feedback.isEmpty()?detail:feedback+" · "+detail);
     }
     private void confirmDelete(Set<String> ids,boolean clear) {
@@ -384,7 +384,16 @@ public final class StickerActivity extends Activity {
     }
     private void menu(StickerLibrary.Item i) {
         if(busy) return;
-        new AlertDialog.Builder(this).setTitle(i.name).setItems(new String[]{"发送原文件","按图片分享","导出原文件","与原文件核对","从表情包删除"},(d,w)->{
+        List<WeChatShare.Destination> targets=new ArrayList<>(WeChatShare.available(this,i.mime));
+        List<String> choices=new ArrayList<>();
+        for(WeChatShare.Destination target:targets) choices.add(target.label);
+        Collections.addAll(choices,"发送原文件","按图片分享","导出原文件","与原文件核对","从表情包删除");
+        new AlertDialog.Builder(this).setTitle(i.name).setItems(choices.toArray(new String[0]),(d,selected)->{
+            if(selected<targets.size()) {
+                if(!WeChatShare.open(this,i,targets.get(selected))) notice("此微信入口暂不可用，可按图片分享");
+                return;
+            }
+            int w=selected-targets.size();
             if(w<2) { MediaSend.shareSticker(this,i,w==0); return; }
             if(w==2 || w==3) {
                 boolean compare = w == 3;

@@ -21,15 +21,17 @@ def adb(serial, *args):
     return subprocess.check_output([ADB, '-s', serial, *map(str, args)], timeout=180)
 
 
-def instrument(serial, mode, name):
+def instrument(serial, mode, name, *, save=True):
     result = adb(serial, 'shell', 'am', 'instrument', '-w', '-r', '-e', 'mode', mode,
                  'dev.zhimo.ime.test/dev.zhimo.ime.' + name)
     output = result.decode('utf8', 'replace').replace('\r', '').strip() + '\n'
     print(mode, output[-600:], flush=True)
     assert 'INSTRUMENTATION_CODE: -1' in output and 'FAIL ' not in output, output
-    folder = ROOT / 'docs' / ('verification-' + VERSION + '-' + serial)
-    folder.mkdir(exist_ok=True)
-    (folder / (mode + '.txt')).write_text(output, encoding='utf8')
+    if save:
+        folder = ROOT / 'docs' / ('verification-' + VERSION + '-' + serial)
+        folder.mkdir(exist_ok=True)
+        (folder / (mode + '.txt')).write_text(output, encoding='utf8')
+    return output.rsplit('INSTRUMENTATION_RESULT: stream=', 1)[-1].split('INSTRUMENTATION_CODE:')[0].strip()
 
 
 def prepare(serial, digest, apk=APK):

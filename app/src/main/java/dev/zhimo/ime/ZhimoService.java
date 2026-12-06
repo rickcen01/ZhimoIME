@@ -386,7 +386,8 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             if (!choices.isEmpty() && t9.choose(choices.get(0), buffer)) requestCandidates();
             return;
         }
-        if (key.startsWith("STICKER_SEND:") || key.startsWith("STICKER_SHARE:") || key.startsWith("STICKER_INSERT:")) {
+        if (key.startsWith("STICKER_SEND:") || key.startsWith("STICKER_SHARE:") || key.startsWith("STICKER_INSERT:")
+                || key.startsWith("STICKER_WX_FRIENDS:") || key.startsWith("STICKER_WX_PHOTO:")) {
             if (!buffer.isEmpty()) { deferredKeys.addLast(key); commitTop(""); return; }
             final long focus = focusSerial; final InputConnection target = getCurrentInputConnection();
             clipboardWorker.execute(() -> {
@@ -396,9 +397,19 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                         if (!active || focus != focusSerial || getCurrentInputConnection() != target || !isInputViewShown()) return;
                         if (key.startsWith("STICKER_INSERT:")) {
                             boolean inserted = insertMedia(item.uri(), item.mime, item.name);
-                            if (keyboard != null) {
-                                if (inserted) keyboard.stickerInserted();
-                                else keyboard.showStickerActions(item, true);
+                            if (inserted) {
+                                if (keyboard != null) keyboard.stickerInserted();
+                                return;
+                            }
+                            if (WeChatShare.PACKAGE.equals(scope) && !protectedComposition() && !deviceLocked()
+                                    && WeChatShare.open(this, item, WeChatShare.Destination.FRIENDS)) return;
+                            if (keyboard != null) keyboard.showStickerActions(item, true);
+                        } else if (key.startsWith("STICKER_WX_")) {
+                            WeChatShare.Destination destination = key.startsWith("STICKER_WX_FRIENDS:")
+                                    ? WeChatShare.Destination.FRIENDS : WeChatShare.Destination.PHOTO_ACCOUNT;
+                            if (!WeChatShare.open(this, item, destination)) {
+                                clipNotice("此微信入口暂不可用，可按图片分享");
+                                if (keyboard != null) keyboard.showStickerActions(item, true);
                             }
                         }
                         else MediaSend.shareSticker(this, item, key.startsWith("STICKER_SEND:"));

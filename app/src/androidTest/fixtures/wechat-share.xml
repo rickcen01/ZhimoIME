@@ -1,0 +1,31 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.tencent.mm">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
+    <application android:label="Zhimo synthetic share target" android:allowBackup="false"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity android:name="dev.zhimo.ime.QaWeChatEditor" android:exported="true" />
+        <activity android:name="dev.zhimo.ime.QaShareReceiver" android:exported="false" />
+        <activity android:name="dev.zhimo.ime.QaShareReceiver$Friends" android:launchMode="singleTask" android:exported="false" />
+        <activity android:name="dev.zhimo.ime.QaShareReceiver$PhotoAccount" android:exported="false" />
+        <activity-alias android:name=".ui.tools.ShareImgUI" android:targetActivity="dev.zhimo.ime.QaShareReceiver$Friends" android:exported="true">
+            <intent-filter android:label="发送给朋友">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".ui.tools.ShareToBizPhotoAccountUI" android:targetActivity="dev.zhimo.ime.QaShareReceiver$PhotoAccount" android:exported="true">
+            <intent-filter android:label="分享为贴图">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".ui.tools.ShareToTimeLineUI" android:targetActivity="dev.zhimo.ime.QaShareReceiver" android:exported="true">
+            <intent-filter android:label="发送到朋友圈">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity-alias>
+    </application>
+</manifest>

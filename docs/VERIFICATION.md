@@ -1,3 +1,11 @@
+# Android 0.25.0-alpha37 验证
+
+核对腾讯分发的微信 Android 8.0.80 安装包，确认「发送给朋友」与「分享为贴图」各自登记的图片分享入口。后者的英文名称是 WeChat Photo Accounts。聊天对方收到的消息样式、能否加入微信表情收藏，仍由微信客户端处理，本次未使用登录账号互发消息。[微信清单、资源与来源](research/sticker-internals-tencent.md#相册的分享为贴图与聊天动图)
+
+Android 8 和 Android 15 分别使用独立测试应用接收同一张双帧 GIF，验证直接插入、微信普通输入框与主动拒收后的好友分享、长按选贴图号、从表情库指定两个入口，以及其他应用、密码框、好友入口停用后的行为。接收端逐字节核对原件、文件名、图片类型及单文件临时只读授权。[Android 8 微信入口](wechat-sticker-0.25.0-alpha37-emulator-5592.json) · [Android 15 微信入口](wechat-sticker-0.25.0-alpha37-emulator-5590.json)
+
+两套系统另行回归普通输入框的 GIF、PNG、格式不匹配、拒收、长按，以及系统面板的图片和原文件分享。[Android 8 表情回归](sticker-tap-0.25.0-alpha37-emulator-5592.json) · [Android 15 表情回归](sticker-tap-0.25.0-alpha37-emulator-5590.json) · [179 项核心断言](core-tests-0.25.0-alpha37.txt)
+
 # Android 0.24.0-alpha36 验证
 
 Android 8 与 Android 15 的独立测试应用分别通过系统分享面板点选「存入知墨」，发送扩展名为 .bin 的 GIF。两套系统各检查了 24 组单项／多项格式匹配、内容文件的打开方式与网页链接的处理边界。随后转发混合附件、HTML、带网址的说明文字和单独链接，再对照表情库及加密私人剪贴板中的 GIF、内嵌 APNG、PDF、自定义二进制文件、空文件和全部文字，核对原始字节与去重结果。各通过 32 项存储与诊断断言。[Android 8 结果](forward-receive-0.24.0-alpha36-api26.json) · [Android 15 结果](forward-receive-0.24.0-alpha36-api35.json)

@@ -1,0 +1,17 @@
+{
+  "version": "0.25.0-alpha37",
+  "apkSha256": "bf02d7eb8b97f507a82baaf82371d9984cfb9372e6114408ef5a26fc91d7fce7",
+  "avd": "Zhimo_API26",
+  "target": "isolated synthetic share target",
+  "results": {
+    "plain": "PASS plain chat falls back to the friends destination with byte-exact GIF and read-only grant",
+    "decline": "PASS decline chat falls back to the friends destination with byte-exact GIF and read-only grant",
+    "inline": "PASS current chat editor accepted the original bytes directly",
+    "outside": "PASS outside stays in keyboard with only the currently available destinations",
+    "password": "PASS password stays in keyboard with only the currently available destinations",
+    "long-photo": "PASS photo-account share requires explicit selection",
+    "gallery-friends": "PASS gallery opens the explicitly selected gallery-friends with one read-only original GIF",
+    "gallery-photo": "PASS gallery opens the explicitly selected gallery-photo with one read-only original GIF",
+    "missing": "PASS missing stays in keyboard with only the currently available destinations"
+  }
+}

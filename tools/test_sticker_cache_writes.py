@@ -16,10 +16,6 @@ KEYBOARD = 'dev.zhimo.ime'
 
 
 def fixture_apk(folder, package, sdk):
-    # Reuse QA bytecode. Only our synthetic writer is declared by the test-only package.
-    platform = Path(os.environ.get('ANDROID_HOME', r'C:\Users\11\AppData\Local\SGMBuild\sdk'))
-    jdk = Path(os.environ.get('JAVA_HOME', r'C:\Users\11\AppData\Local\SGMBuild\jdk\jdk-17.0.21.1+2'))
-    bt = platform / 'build-tools/35.0.0'
     manifest = folder / 'AndroidManifest.xml'
     manifest.write_text(f'''<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="{package}">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="{sdk}"/>
@@ -32,6 +28,14 @@ def fixture_apk(folder, package, sdk):
   </application>
 </manifest>
 ''', encoding='utf8')
+    return pack_qa_fixture(folder, package, manifest)
+
+
+def pack_qa_fixture(folder, package, manifest):
+    # Reuse QA bytecode. The caller supplies the manifest for this test-only package.
+    platform = Path(os.environ.get('ANDROID_HOME', r'C:\Users\11\AppData\Local\SGMBuild\sdk'))
+    jdk = Path(os.environ.get('JAVA_HOME', r'C:\Users\11\AppData\Local\SGMBuild\jdk\jdk-17.0.21.1+2'))
+    bt = platform / 'build-tools/35.0.0'
     zip_apk, aligned, output = [folder / (package + suffix) for suffix in ('.zip', '-aligned.apk', '.apk')]
     build.run(bt / ('aapt2' + build.EXE), 'link', '--manifest', manifest, '-I',
               platform / 'platforms/android-35/android.jar', '-o', zip_apk)

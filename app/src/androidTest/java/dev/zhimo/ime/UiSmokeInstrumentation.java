@@ -197,6 +197,10 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 dailyMedia(mode.equals("daily-media")); report.putString("stream","PASS "+passed.size()+" media scenarios");
                 finish(-1,report); return;
             }
+            if (mode.startsWith("wechat-share-")) {
+                verifyWeChatShare(mode.substring("wechat-share-".length()));
+                report.putString("stream","PASS " + String.join("; ",passed)); finish(-1,report); return;
+            }
             if (mode.startsWith("sticker-tap-")) {
                 verifyStickerTap();
                 report.putString("stream", "PASS " + String.join("; ", passed));
@@ -825,6 +829,47 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             target.getSystemService(InputMethodManager.class).restartInput(input);
         });
         SystemClock.sleep(350);
+    }
+    private void verifyWeChatShare(String scenario) {
+        String tile = "表情包 fixture.gif";
+        if (scenario.startsWith("gallery-")) {
+            Intent gallery = new Intent().setClassName("dev.zhimo.ime","dev.zhimo.ime.StickerActivity");
+            runOnMainSync(() -> editor.startActivity(gallery));
+            click(tile);
+            boolean photo = scenario.endsWith("photo");
+            click(photo ? "微信贴图号" : "微信发给朋友");
+            waitNode(photo ? "QA photo account received original GIF" : "QA friends received original GIF");
+            check(true, "gallery opens the explicitly selected " + scenario + " with one read-only original GIF");
+            return;
+        }
+        if (scenario.equals("outside") || scenario.equals("long-photo")) focus(101);
+        else {
+            Intent target = new Intent().setClassName("com.tencent.mm","dev.zhimo.ime.QaWeChatEditor").putExtra("mode",scenario);
+            runOnMainSync(() -> editor.startActivity(target));
+            waitNode("QA WeChat editor");
+            for (int attempt = 0; attempt < 6 && find("表情") == null; attempt++) {
+                android.graphics.Rect field = bounds("QA chat input");
+                tap(field.centerX(), field.centerY());
+                SystemClock.sleep(300);
+            }
+        }
+        click("表情"); click("表情包");
+        if (scenario.equals("long-photo")) {
+            longClick(tile); click("微信贴图号"); waitNode("QA photo account received original GIF");
+            check(true,"photo-account share requires explicit selection");
+        } else {
+            click(tile);
+            if (scenario.equals("outside") || scenario.equals("missing") || scenario.equals("password")) {
+                waitNode("按图片分享"); waitNode("微信贴图号");
+                check((find("微信发给朋友") == null) == scenario.equals("missing"),
+                        scenario + " stays in keyboard with only the currently available destinations");
+            } else if (scenario.equals("inline")) {
+                waitNode("QA inline received original GIF"); check(true,"current chat editor accepted the original bytes directly");
+            } else {
+                waitNode("QA friends received original GIF");
+                check(true,scenario + " chat falls back to the friends destination with byte-exact GIF and read-only grant");
+            }
+        }
     }
     private void verifyStickerTap() {
         boolean still = mode.equals("sticker-tap-png");
