@@ -175,8 +175,9 @@ def tap(node):
                 y1 = int(bottom)
     adb('shell', 'input', 'tap', str((x1+x2)//2), str((y1+y2)//2))
 
-def open_home_update(text):
-    tap(find_node(lambda n: n.get('class') == 'android.widget.Button' and n.get('text', '').startswith(text), scroll='down'))
+def open_home_update(text, timeout=75):
+    tap(find_node(lambda n: n.get('package') == pkgs[0] and n.get('class') == 'android.widget.Button'
+                  and n.get('text', '').startswith(text), timeout=timeout, scroll='down'))
 
 def select_source():
     if github_only_client or args.source == 'auto':
@@ -272,8 +273,15 @@ try:
               'cancelAndRetry':True,'keyboardUpdated':True,'singlePackage':not legacy,'installConfirmations':len(pkgs),
               'sha256':{name:hashlib.sha256((ROOT/'dist'/name).read_bytes()).hexdigest() for name in ([APK_NAME,UPDATER_NAME] if legacy else [APK_NAME])}}
     if args.live:
-        adb('shell', 'am', 'start', '-W', '-f', '0x10008000', '-n', component)
-        open_home_update('软件更新')
+        # PackageManager can report the new version just before Android finishes removing the old activity task.
+        for attempt in range(3):
+            adb('shell', 'am', 'start', '-W', '-f', '0x10008000', '-n', component)
+            try:
+                open_home_update('软件更新', timeout=25)
+                break
+            except AssertionError:
+                if attempt == 2:
+                    raise
         label('已是最新版本')
         find_node(lambda node: node.get('text', '').startswith('当前版本') and VERSION in node.get('text', ''))
         report['latestVersionDisplayed'] = True
