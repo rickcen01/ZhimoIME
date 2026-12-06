@@ -6,6 +6,8 @@ Android 8 与 Android 15 的独立测试应用分别通过系统分享面板点�
 
 两套系统还回归了原有的选中文字私存、分享文字、自动收录 WebP 后返回来源，以及重复收录去重。系统剪贴板复制的五份图片逐字节一致，帧数为 2、2、2、1、1。
 
+在已发布的 alpha35 上分别选择 GitLab 和 GitHub，通过主页「软件更新」安装 alpha36。两条路径均验证了取消后重试、单 APK 覆盖安装及安装后的最新版本提示，下载摘要与发布包一致。[GitLab 升级](software-update-0.24.0-alpha36-emulator-5590-gitlab.json) · [GitHub 升级](software-update-0.24.0-alpha36-emulator-5592-github.json)
+
 # Android 0.23.0-alpha35 验证
 
 在 Android 8 和 Android 15 的独立模拟器上，用已发布的 alpha34 打开含 2000 条合成记忆的加密库，再覆盖安装 alpha35。通过常用语、自动学习和隐藏纠错的正常写入接口增至 10,003 条。重启后逐页核对全部 ID，验证最早普通词的全拼、简拼、九宫格召回，以及置顶、使用次数、编码别名和应用隔离。管理页实际显示 10,003 条，可以前后翻页并搜索最早的词。[Android 8 容量与迁移](memory-capacity-0.23.0-alpha35-api26.json) · [Android 15 容量与迁移](memory-capacity-0.23.0-alpha35-api35.json)
