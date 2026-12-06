@@ -19,9 +19,17 @@ public final class MediaProvider extends ContentProvider {
     private Item resolve(Uri uri) throws IOException {
         List<String> parts=uri.getPathSegments();
         if(!MediaUris.AUTHORITY.equals(uri.getAuthority()) || parts.size()!=2) throw new FileNotFoundException();
-        if("sticker".equals(parts.get(0))) {
-            StickerLibrary s=StickerLibrary.get(getContext()); StickerLibrary.Item i=s.item(parts.get(1));
-            return new Item(i.name,i.mime,s.file(i.id),null);
+        boolean gifFile = MediaUris.GIF_FILES.equals(parts.get(0));
+        if ("sticker".equals(parts.get(0)) || gifFile) {
+            String id = parts.get(1);
+            if (gifFile) {
+                if (!id.endsWith(".gif")) throw new FileNotFoundException();
+                id = id.substring(0, id.length() - 4);
+            }
+            StickerLibrary library = StickerLibrary.get(getContext());
+            StickerLibrary.Item sticker = library.item(id);
+            if (gifFile && !"image/gif".equals(sticker.mime)) throw new FileNotFoundException();
+            return new Item(sticker.name, gifFile ? MediaUris.FILE_MIME : sticker.mime, library.file(id), null);
         }
         if("clip".equals(parts.get(0))) try {
             UUID id=UUID.fromString(parts.get(1)); PrivateClipboard.Entry e=PrivateClipboard.get(getContext()).entry(id);

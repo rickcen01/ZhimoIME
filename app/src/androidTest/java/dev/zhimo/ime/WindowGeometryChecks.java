@@ -17,6 +17,7 @@ final class WindowGeometryChecks {
         public boolean pick(Candidate word, long revision) { return false; }
         public void reject(Candidate word, long revision) {}
         public void clipboardClosed() {}
+        public boolean inWeChat() { return false; }
     };
 
     static void run(Context target) {

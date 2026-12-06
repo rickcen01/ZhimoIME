@@ -698,10 +698,14 @@ public final class UiSmokeInstrumentation extends Instrumentation {
     private void focus(int id) {
         waitForIdleSync();
         for (int attempt = 0; attempt < 40; attempt++) {
+            boolean touchField = attempt == 3 || attempt == 12;
+            android.graphics.Rect bounds = new android.graphics.Rect();
             runOnMainSync(() -> {
                 EditText field = editor.findViewById(id); field.requestFocus();
                 ((InputMethodManager) editor.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(field, InputMethodManager.SHOW_IMPLICIT);
+                if (touchField && field.hasWindowFocus()) field.getGlobalVisibleRect(bounds);
             });
+            if (!bounds.isEmpty()) tap(bounds.centerX(), bounds.centerY());
             SystemClock.sleep(160);
             if (find("工具") != null || find("展开候选") != null || find("收起候选") != null) return;
         }
@@ -864,17 +868,29 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             longClick(tile); click("微信贴图号"); waitNode("QA photo account received original GIF");
             check(true,"photo-account share requires explicit selection");
         } else {
-            click(tile);
-            if (scenario.equals("outside") || scenario.equals("missing") || scenario.equals("password")) {
+            click(scenario.equals("png-in-chat") ? "表情包 tap-still.png" : tile);
+            if (scenario.equals("current-file")) {
+                waitNode("QA current editor received original GIF file");
+                check(true, "active editor receives exact GIF bytes, name and size with a single read-only file grant");
+            } else if (scenario.equals("png-in-chat")) {
+                waitNode("QA inline received original PNG"); check(true,"static image stays on the current editor's image route");
+            } else if (scenario.equals("image-only")) {
+                waitNode("当前聊天未接收 GIF 原件"); click("按图片插入");
+                waitNode("QA inline received original GIF");
+                check(true, "a wildcard image editor receives GIF bytes only after explicit image insertion");
+            } else if (scenario.equals("file-declined") || scenario.equals("decline")) {
+                waitNode("当前聊天未接收 GIF 原件");
+                waitNode("QA declined " + (scenario.equals("file-declined") ? "application/octet-stream" : "image/gif") + " attempt 1");
+                click("微信发给朋友"); waitNode("QA friends received original GIF");
+                check(true, "decline offers manual forwarding without a second submission or automatic recipient picker");
+            } else if (scenario.equals("outside") || scenario.equals("missing") || scenario.equals("password") || scenario.equals("plain")) {
                 waitNode("按图片分享"); waitNode("微信贴图号");
+                if (!scenario.equals("outside")) waitNode("当前聊天未接收 GIF 原件");
                 check((find("微信发给朋友") == null) == scenario.equals("missing"),
                         scenario + " stays in keyboard with only the currently available destinations");
             } else if (scenario.equals("inline")) {
                 waitNode("QA inline received original GIF"); check(true,"current chat editor accepted the original bytes directly");
-            } else {
-                waitNode("QA friends received original GIF");
-                check(true,scenario + " chat falls back to the friends destination with byte-exact GIF and read-only grant");
-            }
+            } else throw new AssertionError(scenario);
         }
     }
     private void verifyWeChatBatch(String scenario) {

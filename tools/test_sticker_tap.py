@@ -13,23 +13,33 @@ from build_config import ROOT, VERSION
 from test_sticker_transfer import APK, adb, instrument, prepare
 
 
-def open_test_editor(serial):
-    # Clear the previous task, which may still have a gallery or share destination on top.
-    adb(serial, 'shell', 'am', 'start', '-W', '-f', '0x10008000', '-n',
-        'dev.zhimo.ime.test/dev.zhimo.ime.TestEditorActivity')
+def reset_test_editor(serial):
+    # The instrumentation will launch its own editor and request focus on that instance.
+    adb(serial, 'shell', 'am', 'force-stop', 'dev.zhimo.ime.test')
 
 
-def wechat_checks(serial, avd, digest):
+def seed_stickers(serial, mode, *, save=False):
+    instrument(serial, mode, 'SmokeInstrumentation', save=save)
+    # Instrumenting the IME package stops its process. Rebind it before the next editor gets focus.
+    ime = 'dev.zhimo.ime/.ZhimoService'
+    enabled = adb(serial, 'shell', 'ime', 'list', '-s').decode().splitlines()
+    alternate = next((item for item in enabled if item != ime), None)
+    if alternate:
+        adb(serial, 'shell', 'ime', 'set', alternate)
+    adb(serial, 'shell', 'ime', 'set', ime)
+
+
+def wechat_checks(serial, avd, digest, *, current_chat_only=False):
     package = 'com.tencent.mm'
     if adb(serial, 'shell', 'pm', 'list', 'packages', package).decode().splitlines().count('package:' + package):
         raise SystemExit('This test requires a dedicated AVD without an installed WeChat package.')
     results = {}
     def check_scenario(scenario):
         adb(serial, 'shell', 'am', 'force-stop', package)
-        open_test_editor(serial)
+        reset_test_editor(serial)
         results[scenario] = instrument(serial, 'wechat-share-' + scenario, 'UiSmokeInstrumentation', save=False)
 
-    for single_only in (True, False):
+    for single_only in ((False,) if current_chat_only else (False, True)):
         with TemporaryDirectory(dir=build.WORK.parent) as temp:
             source = ROOT / 'app/src/androidTest/fixtures/wechat-share.xml'
             manifest = Path(temp) / 'AndroidManifest.xml'
@@ -45,31 +55,37 @@ def wechat_checks(serial, avd, digest):
             if b'Success' not in adb(serial, 'install', fixture):
                 raise RuntimeError('Could not install synthetic target')
             try:
-                instrument(serial, 'sticker-tap-seed', 'SmokeInstrumentation', save=False)
+                seed_stickers(serial, 'sticker-tap-seed')
                 if single_only:
                     check_scenario('batch-single-only')
                     continue
-                for scenario in ('batch-mixed', 'batch-single'):
+                for scenario in ('current-file', 'file-declined', 'image-only', 'png-in-chat', 'inline', 'plain'):
                     check_scenario(scenario)
-                instrument(serial, 'sticker-batch-seed', 'SmokeInstrumentation', save=False)
+                if current_chat_only:
+                    continue
+                for scenario in ('decline', 'outside', 'password', 'long-photo', 'gallery-friends',
+                                 'gallery-photo', 'batch-mixed', 'batch-single'):
+                    check_scenario(scenario)
+                seed_stickers(serial, 'sticker-batch-seed')
                 for scenario in ('batch-limit', 'batch-groups'):
                     check_scenario(scenario)
-                instrument(serial, 'sticker-tap-seed', 'SmokeInstrumentation', save=False)
-                for scenario in ('plain', 'decline', 'inline', 'outside', 'password', 'long-photo',
-                                 'gallery-friends', 'gallery-photo', 'missing'):
-                    check_scenario(scenario)
+                seed_stickers(serial, 'sticker-tap-seed')
+                check_scenario('missing')
             finally:
                 if b'Success' not in adb(serial, 'uninstall', package):
                     raise RuntimeError('Could not remove synthetic target')
     record = dict(version=VERSION, apkSha256=digest, avd=avd, target='isolated synthetic share target', results=results)
-    path = ROOT / 'docs' / f'wechat-sticker-{VERSION}-{serial}.json'
+    suite = 'wechat-current-gif' if current_chat_only else 'wechat-sticker'
+    path = ROOT / 'docs' / f'{suite}-{VERSION}-{serial}.json'
     path.write_text(json.dumps(record, indent=2) + '\n', encoding='utf8')
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--serial', required=True, choices=('emulator-5590', 'emulator-5592'))
-    parser.add_argument('--wechat', action='store_true', help='test public WeChat routes using an isolated synthetic target')
+    suites = parser.add_mutually_exclusive_group()
+    suites.add_argument('--wechat', action='store_true', help='test public WeChat routes using an isolated synthetic target')
+    suites.add_argument('--current-chat', action='store_true', help='test GIF delivery to the currently focused editor')
     args = parser.parse_args()
     serial = args.serial
     avd = adb(serial, 'emu', 'avd', 'name').decode().splitlines()[0]
@@ -77,16 +93,16 @@ def main():
         raise SystemExit('The selected emulator is not the isolated Zhimo test AVD.')
     digest = hashlib.sha256(APK.read_bytes()).hexdigest()
     prepare(serial, digest)
-    if args.wechat:
-        wechat_checks(serial, avd, digest)
+    if args.wechat or args.current_chat:
+        wechat_checks(serial, avd, digest, current_chat_only=args.current_chat)
         return
     instrument(serial, 'sticker-manage', 'SmokeInstrumentation')
-    instrument(serial, 'sticker-tap-seed', 'SmokeInstrumentation')
+    seed_stickers(serial, 'sticker-tap-seed', save=True)
     modes = ('sticker-tap-gif', 'sticker-tap-png', 'sticker-tap-mismatch',
              'sticker-tap-declined', 'sticker-tap-long', 'sticker-share-capable',
              'sticker-share-fallback', 'sticker-share-image')
     for mode in modes:
-        open_test_editor(serial)
+        reset_test_editor(serial)
         instrument(serial, mode, 'UiSmokeInstrumentation')
     record = dict(version=VERSION, apkSha256=digest, avd=avd, passed=('sticker-manage', *modes))
     path = ROOT / 'docs' / f'sticker-tap-{VERSION}-{serial}.json'

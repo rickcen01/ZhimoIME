@@ -22,6 +22,7 @@ final class StickerLibrary {
         final String id, name, mime;
         Item(String id, String name, String mime) { this.id = id; this.name = fileName(name, mime); this.mime = mime; }
         Uri uri() { return MediaUris.outbound("sticker",id); }
+        Uri gifFileUri() { return MediaUris.outbound(MediaUris.GIF_FILES, id + ".gif"); }
     }
     private static StickerLibrary instance;
     static synchronized StickerLibrary get(Context context) {

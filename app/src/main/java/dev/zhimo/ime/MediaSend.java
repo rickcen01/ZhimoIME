@@ -9,15 +9,19 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 final class MediaSend {
-    static boolean commit(EditorInfo editor, InputConnection ic, Uri uri, String mime, String name) {
-        if(editor==null || ic==null || editor.contentMimeTypes==null) return false;
-        for(String type:editor.contentMimeTypes) {
-            if(type==null || !ClipDescription.compareMimeTypes(mime,type)) continue;
-            InputContentInfo data=new InputContentInfo(uri,new ClipDescription(name,new String[]{mime}),null);
-            try { return ic.commitContent(data,InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION,null); }
-            catch(RuntimeException rejected) { return false; }
+    static boolean accepts(EditorInfo editor, String mime) {
+        if (editor == null || editor.contentMimeTypes == null) return false;
+        for (String type : editor.contentMimeTypes) {
+            if (type != null && ClipDescription.compareMimeTypes(mime, type)) return true;
         }
         return false;
+    }
+    static boolean commit(EditorInfo editor, InputConnection ic, Uri uri, String mime, String name) {
+        if (ic == null || !accepts(editor, mime)) return false;
+        try {
+            InputContentInfo data = new InputContentInfo(uri, new ClipDescription(name, new String[]{mime}), null);
+            return ic.commitContent(data, InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null);
+        } catch (RuntimeException rejected) { return false; }
     }
     static void share(Context c, Uri uri,String mime) {
         share(c, uri, mime, null);

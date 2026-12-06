@@ -391,7 +391,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             if (keyboard != null && isInputViewShown()) keyboard.shareSelectedStickers(key.substring(WeChatShare.BATCH_COMMAND.length()));
             return;
         }
-        if (key.startsWith("STICKER_SEND:") || key.startsWith("STICKER_SHARE:") || key.startsWith("STICKER_INSERT:")
+        if (key.startsWith("STICKER_TAP:") || key.startsWith("STICKER_SEND:") || key.startsWith("STICKER_SHARE:") || key.startsWith("STICKER_INSERT:")
                 || key.startsWith("STICKER_WX_FRIENDS:") || key.startsWith("STICKER_WX_PHOTO:")) {
             if (!buffer.isEmpty()) { deferredKeys.addLast(key); commitTop(""); return; }
             final long focus = focusSerial; final InputConnection target = getCurrentInputConnection();
@@ -400,21 +400,14 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                     StickerLibrary.Item item = StickerLibrary.get(this).item(key.substring(key.indexOf(':') + 1));
                     main.post(() -> {
                         if (!active || focus != focusSerial || getCurrentInputConnection() != target || !isInputViewShown()) return;
-                        if (key.startsWith("STICKER_INSERT:")) {
-                            boolean inserted = insertMedia(item.uri(), item.mime, item.name);
-                            if (inserted) {
-                                if (keyboard != null) keyboard.stickerInserted();
-                                return;
-                            }
-                            if (WeChatShare.PACKAGE.equals(scope) && !protectedComposition() && !deviceLocked()
-                                    && WeChatShare.open(this, item, WeChatShare.Destination.FRIENDS)) return;
-                            if (keyboard != null) keyboard.showStickerActions(item, true);
+                        if (key.startsWith("STICKER_TAP:") || key.startsWith("STICKER_INSERT:")) {
+                            insertSticker(item, key.startsWith("STICKER_TAP:"));
                         } else if (key.startsWith("STICKER_WX_")) {
                             WeChatShare.Destination destination = key.startsWith("STICKER_WX_FRIENDS:")
                                     ? WeChatShare.Destination.FRIENDS : WeChatShare.Destination.PHOTO_ACCOUNT;
                             if (!WeChatShare.open(this, item, destination)) {
                                 clipNotice("此微信入口暂不可用，可按图片分享");
-                                if (keyboard != null) keyboard.showStickerActions(item, true);
+                                if (keyboard != null) keyboard.showStickerActions(item, KeyboardView.StickerActions.MORE);
                             }
                         }
                         else MediaSend.shareSticker(this, item, key.startsWith("STICKER_SEND:"));
@@ -500,6 +493,29 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             String text = letter && shift && mode.equals("en") ? key.toUpperCase(Locale.ROOT) : key;
             if (!buffer.isEmpty()) commitTop(text); else { commitDirect(text); resetContext(); invalidate(); render(); }
         }
+    }
+    @Override public boolean inWeChat() { return WeChatShare.PACKAGE.equals(scope); }
+    private void insertSticker(StickerLibrary.Item item, boolean tileTap) {
+        boolean weChat = inWeChat();
+        boolean currentChatGif = tileTap && weChat && "image/gif".equals(item.mime);
+        boolean inserted = currentChatGif ? insertWeChatGif(item) : insertMedia(item.uri(), item.mime, item.name);
+        if (inserted) {
+            if (keyboard != null) keyboard.stickerInserted();
+            return;
+        }
+        if (tileTap && weChat && !currentChatGif && !protectedComposition() && !deviceLocked()
+                && WeChatShare.open(this, item, WeChatShare.Destination.FRIENDS)) return;
+        if (keyboard != null) keyboard.showStickerActions(item, currentChatGif
+                ? KeyboardView.StickerActions.GIF_DECLINED : KeyboardView.StickerActions.INSERT_DECLINED);
+    }
+    private boolean insertWeChatGif(StickerLibrary.Item item) {
+        EditorInfo editor = getCurrentInputEditorInfo();
+        if (MediaSend.accepts(editor, MediaUris.FILE_MIME))
+            return insertMedia(item.gifFileUri(), MediaUris.FILE_MIME, item.name);
+        // A generic image editor may flatten GIFs. Use image delivery automatically only for an explicit GIF type.
+        return editor != null && editor.contentMimeTypes != null
+                && Arrays.asList(editor.contentMimeTypes).contains("image/gif")
+                && insertMedia(item.uri(), item.mime, item.name);
     }
     private boolean insertMedia(android.net.Uri uri, String mime, String name) {
         if (!MediaSend.commit(getCurrentInputEditorInfo(), getCurrentInputConnection(), uri, mime, name)) return false;

@@ -10,6 +10,8 @@ import java.util.Locale;
 
 final class MediaUris {
     static final String AUTHORITY = "dev.zhimo.ime.media";
+    static final String GIF_FILES = "gif-file";
+    static final String FILE_MIME = "application/octet-stream";
     static boolean privateExternalDirectory(Uri tree,String id) {
         if (!"com.android.externalstorage.documents".equals(tree.getAuthority())) return false;
         String path=id.substring(id.indexOf(':')+1).toLowerCase(Locale.ROOT)+"/";

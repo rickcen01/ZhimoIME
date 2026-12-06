@@ -64,3 +64,9 @@
 **微信转发对照。** 将同一张红蓝 GIF 通过 Android `ACTION_SEND` 以 `image/gif` 和系统相册内容地址交给微信「发送给朋友」。实际收到该消息的另一微信会话中，参与者观察到测试图会动。这次转发与输入框直发使用了不同会话。尚未验证转发所得的消息长按时是否提供「添加到表情」。知墨键盘里长按一张表情，点「微信发给朋友」，就会打开此微信入口。知墨使用自己提供的原文件内容地址。[知墨的微信分享实现](../../app/src/main/java/dev/zhimo/ime/WeChatShare.java)
 
 实机的编辑器声明接收 `image/*`、`video/*` 和 `application/*`。知墨把真实 MIME、显示文件名和内容地址交给 `commitContent`，给接收方临时读取原文件的权限。Android 把渲染和发送留给接收应用。微信界面和导出文件可以验证本机文件传输助手中的结果。微信服务器存储或传输时使用的编码仍未知。[知墨的发送实现](../../app/src/main/java/dev/zhimo/ime/MediaSend.java) · [Android 图片键盘协议](https://developer.android.google.cn/develop/ui/views/touch-and-input/image-keyboard?hl=zh-cn) · [InputContentInfo 的公开字段](https://developer.android.com/reference/android/view/inputmethod/InputContentInfo)
+
+### 能否让微信转发自动选中当前聊天
+
+腾讯 OpenSDK 6.8.40 有两种相关调用。`SendMessageToWX.Req` 的指定联系人场景需要调用方提供接收者的 `userOpenId`。`GetMessageFromWX.Req` 可带当前聊天对象的 `username`，它由微信主动发给第三方应用，再由第三方回复。用户在输入法中点一张 GIF 时，键盘拿到的是 Android 的输入连接。核对的公开接口没有提供从这个连接取得微信好友或群聊标识的方式。Android 的直接分享也依赖接收应用发布的会话快捷方式并由用户点选。[腾讯 6.8.40 的完整 API 文档](https://repo.maven.apache.org/maven2/com/tencent/mm/opensdk/wechat-sdk-android/6.8.40/wechat-sdk-android-6.8.40-javadoc.jar) · [微信分享请求的字段](https://javadoc.io/static/com.tencent.mm.opensdk/wechat-sdk-android/6.8.30/com/tencent/mm/opensdk/modelmsg/SendMessageToWX.Req.html) · [Android 编辑器信息](https://developer.android.com/reference/android/view/inputmethod/EditorInfo) · [Android 直接分享](https://developer.android.com/develop/ui/compose/sharing/direct-share-targets)
+
+从 alpha40 开始，轻点微信里的 GIF 会利用点按时正在使用的输入连接。对于实机上报的三类 MIME，知墨选择文件通道，提供扩展名为 `.gif` 的只读地址、原文件名、字节数和原始内容。若输入焦点在准备文件期间已经切换，本次操作作废。微信的最终消息样式和是否需要确认仍取决于客户端。[操作说明](../STICKERS.md#在微信里发动图)

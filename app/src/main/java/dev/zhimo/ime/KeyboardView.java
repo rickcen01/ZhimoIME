@@ -23,6 +23,7 @@ final class KeyboardView extends LinearLayout {
     interface Actions {
         void key(String key); boolean pick(Candidate candidate, long revision); void reject(Candidate candidate, long revision);
         void clipboardClosed();
+        boolean inWeChat();
     }
     private final Actions actions;
     private final TypingGrid keys;
@@ -1257,6 +1258,7 @@ final class KeyboardView extends LinearLayout {
         Context context = getContext();
         StickerGrid grid = new StickerGrid(context);
         stickerGrid = grid;
+        String tapHint = actions.inWeChat() ? "GIF 插入当前聊天" : "点按发送 · 长按更多";
         boolean multiple = WeChatShare.supportsBatch(context);
         Button select = small("多选", ""), manage = small("添加 / 管理", "STICKER_MANAGE");
         Button send = small(WeChatShare.Destination.FRIENDS.label, "");
@@ -1267,7 +1269,7 @@ final class KeyboardView extends LinearLayout {
         Runnable update = () -> {
             boolean picking = grid.managing();
             int count = grid.selectionCount();
-            title.setText(picking ? "已选 "+count+"/"+WeChatShare.FRIENDS_LIMIT : grid.getCount()==0 ? "从右侧添加表情" : "点按发送 · 长按更多");
+            title.setText(picking ? "已选 "+count+"/"+WeChatShare.FRIENDS_LIMIT : grid.getCount()==0 ? "从右侧添加表情" : tapHint);
             select.setText(picking ? "取消" : "多选");
             select.setContentDescription(select.getText());
             select.setEnabled(picking || grid.getCount()>0);
@@ -1284,9 +1286,9 @@ final class KeyboardView extends LinearLayout {
             update.run();
         };
         grid.setItemActions(item -> {
-            if (grid.managing()) toggle.accept(item); else actions.key("STICKER_INSERT:"+item.id);
+            if (grid.managing()) toggle.accept(item); else actions.key("STICKER_TAP:"+item.id);
         }, item -> {
-            if (grid.managing()) toggle.accept(item); else showStickerActions(item,false);
+            if (grid.managing()) toggle.accept(item); else showStickerActions(item, StickerActions.MORE);
         });
         select.setOnClickListener(v -> { grid.setManaging(!grid.managing()); update.run(); });
         send.setOnClickListener(v -> actions.key(WeChatShare.BATCH_COMMAND+String.join(",",grid.snapshot(false))));
@@ -1304,7 +1306,8 @@ final class KeyboardView extends LinearLayout {
     void stickerInserted() {
         if (panel.equals("sticker_actions")) showPanel("stickers");
     }
-    void showStickerActions(StickerLibrary.Item item, boolean declined) {
+    enum StickerActions { MORE, INSERT_DECLINED, GIF_DECLINED }
+    void showStickerActions(StickerLibrary.Item item, StickerActions reason) {
         if (!panel.equals("stickers") && !panel.equals("sticker_actions")) return;
         View grid = utilityPanel.getChildAt(utilityPanel.getChildCount() - 1);
         panel = "sticker_actions";
@@ -1312,7 +1315,9 @@ final class KeyboardView extends LinearLayout {
         LinearLayout heading = new LinearLayout(getContext());
         heading.setGravity(Gravity.CENTER_VERTICAL);
         heading.addView(small("返回", "STICKERS"), new LayoutParams(Ui.dp(getContext(), 56), -1));
-        String title = declined ? "此输入框未接收，可选择分享" : item.name;
+        String title = item.name;
+        if (reason == StickerActions.GIF_DECLINED) title = "当前聊天未接收 GIF 原件";
+        if (reason == StickerActions.INSERT_DECLINED) title = "此输入框未接收，可选择分享";
         TextView name = Ui.text(getContext(), title, 14, ink, true);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -1333,11 +1338,12 @@ final class KeyboardView extends LinearLayout {
             }
             stickerActionRow(labels, commands);
         }
-        if (declined) {
+        if (reason == StickerActions.INSERT_DECLINED) {
             stickerActionRow(new String[]{"按图片分享", "发送原文件"},
                     new String[]{"STICKER_SHARE:" + item.id, "STICKER_SEND:" + item.id});
         } else {
-            stickerActionRow(new String[]{"插入输入框", "按图片分享", "发送原文件"},
+            String insert = reason == StickerActions.GIF_DECLINED ? "按图片插入" : "插入输入框";
+            stickerActionRow(new String[]{insert, "按图片分享", "发送原文件"},
                     new String[]{"STICKER_INSERT:" + item.id, "STICKER_SHARE:" + item.id, "STICKER_SEND:" + item.id});
         }
         utilityPanel.addView(grid, new LayoutParams(-1, 0, 1));

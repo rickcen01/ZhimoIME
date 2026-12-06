@@ -2,8 +2,13 @@ package dev.zhimo.ime;
 
 import android.app.Activity;
 import android.content.ComponentName;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Process;
+import android.provider.OpenableColumns;
 import android.text.InputType;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
@@ -19,6 +24,7 @@ import java.io.InputStream;
 /** Text field for the isolated, synthetic share target used by test_sticker_tap.py. */
 public final class QaWeChatEditor extends Activity {
     private EditText field;
+    private int attempts;
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         String mode = getIntent().getStringExtra("mode");
@@ -35,20 +41,42 @@ public final class QaWeChatEditor extends Activity {
         field = new EditText(this) {
             @Override public InputConnection onCreateInputConnection(EditorInfo info) {
                 InputConnection base = super.onCreateInputConnection(info);
-                boolean rich = "inline".equals(mode) || "decline".equals(mode);
-                if (base == null || !rich) return base;
-                info.contentMimeTypes = new String[]{"image/gif"};
+                if (base == null) return null;
+                switch (mode) {
+                    case "current-file": case "file-declined": case "png-in-chat":
+                        info.contentMimeTypes = new String[]{"image/*", "video/*", "application/*"};
+                        break;
+                    case "inline": case "decline": info.contentMimeTypes = new String[]{"image/gif"}; break;
+                    case "image-only": info.contentMimeTypes = new String[]{"image/*"}; break;
+                    default: return base;
+                }
                 return new InputConnectionWrapper(base, false) {
                     @Override public boolean commitContent(InputContentInfo content, int flags, Bundle opts) {
-                        if ("decline".equals(mode)) return false;
-                        if (!"image/gif".equals(content.getDescription().getMimeType(0))
+                        attempts++;
+                        if ("decline".equals(mode) || "file-declined".equals(mode)) {
+                            status.setText("QA declined " + content.getDescription().getMimeType(0) + " attempt " + attempts);
+                            return false;
+                        }
+                        boolean asFile = "current-file".equals(mode);
+                        boolean png = "png-in-chat".equals(mode);
+                        String mime = asFile ? "application/octet-stream" : png ? "image/png" : "image/gif";
+                        String name = png ? "tap-still.png" : "fixture.gif";
+                        if (content.getDescription().getMimeTypeCount() != 1 || !mime.equals(content.getDescription().getMimeType(0))
+                                || !name.contentEquals(content.getDescription().getLabel()) || content.getLinkUri() != null
                                 || flags != InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION) return false;
+                        Uri uri = content.getContentUri();
                         try {
                             content.requestPermission();
-                            try (InputStream source = getContentResolver().openInputStream(content.getContentUri())) {
-                                for (byte b : QaMedia.GIF) if (source.read() != (b & 255)) return false;
-                                if (source.read() != -1) return false;
-                                status.setText("QA inline received original GIF");
+                            try (Cursor meta = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, null, null, null);
+                                 InputStream source = getContentResolver().openInputStream(uri)) {
+                                byte[] bytes = QaMedia.contents(name);
+                                if (meta == null || !meta.moveToFirst() || !name.equals(meta.getString(0))
+                                        || meta.getLong(1) != bytes.length || !mime.equals(getContentResolver().getType(uri))) return false;
+                                if (asFile && !onlySelectedGif(uri)) return false;
+                                for (byte b : bytes) if (source.read() != (b & 255)) return false;
+                                if (source.read() != -1 || attempts != 1) return false;
+                                status.setText(asFile ? "QA current editor received original GIF file"
+                                        : png ? "QA inline received original PNG" : "QA inline received original GIF");
                                 return true;
                             } finally { content.releasePermission(); }
                         } catch (Exception unavailable) { return false; }
@@ -62,6 +90,14 @@ public final class QaWeChatEditor extends Activity {
         setContentView(body);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
         field.requestFocus();
+    }
+    private boolean onlySelectedGif(Uri uri) {
+        String digest = "0553312dfa6647c755e3580d0e1c137e07428e58c1c75af79fcce8b74948d26c";
+        String base = "content://dev.zhimo.ime.media/";
+        return uri.toString().equals(base + "gif-file/" + digest + ".gif")
+                && checkUriPermission(uri, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_WRITE_URI_PERMISSION) == PackageManager.PERMISSION_DENIED
+                && checkUriPermission(Uri.parse(base + "sticker/" + digest), Process.myPid(), Process.myUid(),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION) == PackageManager.PERMISSION_DENIED;
     }
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
