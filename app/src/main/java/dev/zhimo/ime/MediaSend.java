@@ -4,6 +4,9 @@ import android.content.*;
 import android.net.Uri;
 import android.view.inputmethod.*;
 import android.widget.Toast;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 
 final class MediaSend {
     static boolean commit(EditorInfo editor, InputConnection ic, Uri uri, String mime, String name) {
@@ -27,6 +30,21 @@ final class MediaSend {
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         send.setClipData(new ClipData(name == null ? "知墨" : name, new String[]{mime}, new ClipData.Item(uri)));
         if (name != null) send.putExtra(Intent.EXTRA_TITLE, name);
+        return send;
+    }
+    static Intent shareImages(List<StickerLibrary.Item> items) {
+        ArrayList<Uri> uris = new ArrayList<>(items.size());
+        LinkedHashSet<String> types = new LinkedHashSet<>();
+        for (StickerLibrary.Item item : items) {
+            uris.add(item.uri());
+            types.add(item.mime);
+        }
+        String type = types.size() == 1 ? items.get(0).mime : "image/*";
+        ClipData clip = new ClipData("知墨表情包", types.toArray(new String[0]), new ClipData.Item(uris.get(0)));
+        for (int i = 1; i < uris.size(); i++) clip.addItem(new ClipData.Item(uris.get(i)));
+        Intent send = new Intent(Intent.ACTION_SEND_MULTIPLE).setType(type)
+                .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        send.setClipData(clip);
         return send;
     }
     private static void share(Context c, Uri uri, String mime, String name) {

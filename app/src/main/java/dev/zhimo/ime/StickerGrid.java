@@ -29,13 +29,14 @@ final class StickerGrid extends GridView {
     };
     private final BaseAdapter cells;
     private final Set<String> selected=new LinkedHashSet<>();
+    private Consumer<StickerLibrary.Item> pick, hold;
     private boolean managing;
     private final class Tile extends LinearLayout {
         final ImageView image;
         final TextView name;
         final CheckBox mark;
         StickerLibrary.Item item;
-        Tile(Context c, Consumer<StickerLibrary.Item> pick, Consumer<StickerLibrary.Item> hold) {
+        Tile(Context c) {
             super(c); setOrientation(VERTICAL); setGravity(Gravity.CENTER);
             setLayoutParams(new AbsListView.LayoutParams(-1,Ui.dp(c,82))); int pad=Ui.dp(c,3); setPadding(pad,pad,pad,pad);
             setFocusable(true); setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -69,7 +70,7 @@ final class StickerGrid extends GridView {
             if(managing && item!=null) { info.setCheckable(true); info.setChecked(selected.contains(item.id)); }
         }
     }
-    StickerGrid(Context c, Consumer<StickerLibrary.Item> pick, Consumer<StickerLibrary.Item> hold) {
+    StickerGrid(Context c) {
         super(c); library=StickerLibrary.get(c); setNumColumns(AUTO_FIT);
         setColumnWidth(Ui.dp(c,76)); setStretchMode(STRETCH_COLUMN_WIDTH);
         cells=new BaseAdapter() {
@@ -77,16 +78,31 @@ final class StickerGrid extends GridView {
             public Object getItem(int pos) { return items.get(pos); }
             public long getItemId(int pos) { return pos; }
             public View getView(int pos,View recycled,ViewGroup parent) {
-                Tile tile=recycled==null?new Tile(c,pick,hold):(Tile)recycled; tile.bind(items.get(pos)); return tile;
+                Tile tile=recycled==null?new Tile(c):(Tile)recycled; tile.bind(items.get(pos)); return tile;
             }
         };
         setAdapter(cells);
+    }
+    void setItemActions(Consumer<StickerLibrary.Item> pick, Consumer<StickerLibrary.Item> hold) {
+        this.pick=pick; this.hold=hold;
     }
     boolean managing() { return managing; }
     void setManaging(boolean value) {
         managing=value; selected.clear(); cells.notifyDataSetChanged();
     }
     int selectionCount() { return selected.size(); }
+    boolean isSelected(String id) { return selected.contains(id); }
+    List<StickerLibrary.Item> selectedItems() {
+        Map<String,StickerLibrary.Item> byId=new HashMap<>();
+        for(StickerLibrary.Item item:items) if(selected.contains(item.id)) byId.put(item.id,item);
+        List<StickerLibrary.Item> ordered=new ArrayList<>(selected.size());
+        for(String id:selected) {
+            StickerLibrary.Item item=byId.get(id);
+            if(item==null) return Collections.emptyList();
+            ordered.add(item);
+        }
+        return ordered;
+    }
     void toggle(String id) {
         if(!selected.remove(id)) selected.add(id);
         cells.notifyDataSetChanged();

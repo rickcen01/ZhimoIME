@@ -386,6 +386,11 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             if (!choices.isEmpty() && t9.choose(choices.get(0), buffer)) requestCandidates();
             return;
         }
+        if (key.startsWith(WeChatShare.BATCH_COMMAND)) {
+            if (!buffer.isEmpty()) { deferredKeys.addLast(key); commitTop(""); return; }
+            if (keyboard != null && isInputViewShown()) keyboard.shareSelectedStickers(key.substring(WeChatShare.BATCH_COMMAND.length()));
+            return;
+        }
         if (key.startsWith("STICKER_SEND:") || key.startsWith("STICKER_SHARE:") || key.startsWith("STICKER_INSERT:")
                 || key.startsWith("STICKER_WX_FRIENDS:") || key.startsWith("STICKER_WX_PHOTO:")) {
             if (!buffer.isEmpty()) { deferredKeys.addLast(key); commitTop(""); return; }

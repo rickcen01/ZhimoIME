@@ -1,0 +1,16 @@
+{
+  "version": "0.26.0-alpha38",
+  "apkSha256": "644aab7af480db11bebc73327bb84e0eb751a25e5f25fe9dc8f7311d88091ca6",
+  "avd": "Zhimo_API35",
+  "results": {
+    "sticker-manage": "PASS management screen select all, deselect, cancel both dialogs, selected deletion, rotation request, back, long press, clear with concurrent auto import, empty controls; 1100 IDs, rollback, crash cleanup, suppression and explicit re-import",
+    "sticker-tap-gif": "PASS external editor reads byte-identical original image/gif; one commit advertises the original format and offers a URI read grant",
+    "sticker-tap-png": "PASS external editor reads byte-identical original image/png; one commit advertises the original format and offers a URI read grant",
+    "sticker-tap-mismatch": "PASS both fallback actions remain in the keyboard over the original editor; GIF is never flattened, renamed or committed to a PNG-only editor",
+    "sticker-tap-declined": "PASS both fallback actions remain in the keyboard over the original editor; editor declined the only attempt and no substitute was inserted",
+    "sticker-tap-long": "PASS long press offers all three actions before sending any content; external editor reads byte-identical original image/gif; one commit advertises the original format and offers a URI read grant",
+    "sticker-share-capable": "PASS external receiver verified original bytes, filename, format and read-only file grant",
+    "sticker-share-fallback": "PASS external receiver verified original bytes, filename, format and read-only file grant",
+    "sticker-share-image": "PASS external receiver verified original bytes, filename, format and read-only file grant"
+  }
+}

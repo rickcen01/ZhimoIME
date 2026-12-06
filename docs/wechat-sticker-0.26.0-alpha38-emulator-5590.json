@@ -1,0 +1,22 @@
+{
+  "version": "0.26.0-alpha38",
+  "apkSha256": "644aab7af480db11bebc73327bb84e0eb751a25e5f25fe9dc8f7311d88091ca6",
+  "avd": "Zhimo_API35",
+  "target": "isolated synthetic share target",
+  "results": {
+    "batch-single-only": "PASS a single-image-only friends target offers no batch action; a competing multiple-image receiver is ignored",
+    "batch-mixed": "PASS empty selection cannot send; keyboard sends one ordered multi-share with original mixed MIME files and exact read-only grants",
+    "batch-single": "PASS long-pressed image is preselected; one selected image preserves the single-share contract",
+    "batch-limit": "PASS tenth keyboard selection stays unchecked; cancel clears the pending selection",
+    "batch-groups": "PASS ten original GIFs split into nine and one, selection survived returning from the recipient",
+    "plain": "PASS plain chat falls back to the friends destination with byte-exact GIF and read-only grant",
+    "decline": "PASS decline chat falls back to the friends destination with byte-exact GIF and read-only grant",
+    "inline": "PASS current chat editor accepted the original bytes directly",
+    "outside": "PASS outside stays in keyboard with only the currently available destinations",
+    "password": "PASS password stays in keyboard with only the currently available destinations",
+    "long-photo": "PASS photo-account share requires explicit selection",
+    "gallery-friends": "PASS gallery opens the explicitly selected gallery-friends with one read-only original GIF",
+    "gallery-photo": "PASS gallery opens the explicitly selected gallery-photo with one read-only original GIF",
+    "missing": "PASS missing stays in keyboard with only the currently available destinations"
+  }
+}

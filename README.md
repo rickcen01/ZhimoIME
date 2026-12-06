@@ -1,6 +1,6 @@
 # 知墨输入法 · Android
 
-一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.25.0-alpha37**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
+一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.26.0-alpha38**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
 
 知墨的出发点是让键盘记住你常选的词，同时把每次敲下的拼音留在手机上。全拼、九宫格、纠错和个人记忆都在本机工作。想用新梗或获取新版时，可以用知墨内置的下载功能获取社区拼音词库、公开热榜与签名安装包。
 
@@ -18,9 +18,9 @@
 
 ## 安装试用
 
-GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.25.0-alpha37.apk/raw?ref=android-v0.25.0-alpha37) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.25.0-alpha37/ZhimoIME-0.25.0-alpha37.apk)
+GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.26.0-alpha38.apk/raw?ref=android-v0.26.0-alpha38) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.26.0-alpha38/ZhimoIME-0.26.0-alpha38.apk)
 
-在微信聊天里点知墨的表情，支持图片的输入框可以直接接收原图。输入框未接收时，可在微信「发送给朋友」中确认。长按表情还可打开微信贴图号编辑器。[微信动图发送说明](docs/STICKERS.md#在微信里发动图)
+在微信聊天里点知墨的表情，支持图片的输入框可以直接接收原图。键盘点「多选」可一次把最多 9 张动图或静态图交给微信「发送给朋友」。在「我的表情包 → 管理」还能全选后按组发送。长按表情可单独打开微信贴图号编辑器。[微信动图发送说明](docs/STICKERS.md#在微信里发动图)
 
 在安卓系统分享面板选择「存入知墨」，可以转发任意类型的文件、文字或链接。可收录的图片按原字节进入表情库，其他文件可加密私存。「我的表情包 → 转发诊断」会显示最近一次收到的格式和结果。[转发使用说明](docs/STICKERS.md#转发到知墨)
 

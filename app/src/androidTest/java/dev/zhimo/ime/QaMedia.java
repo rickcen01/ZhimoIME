@@ -15,6 +15,11 @@ public final class QaMedia extends ContentProvider {
     static final byte[] APNG = android.util.Base64.decode("iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAAEAAAABAAAAAAAAAAAAAEACgAAV3ID4QAAABVJREFUeJxj/M/A8J8BCTAhc4gTAACD0QIGBLwkRwAAABpmY1RMAAAAAQAAAAQAAAAEAAAAAAAAAAAAAQAKAADMAek1AAAAGWZkQVQAAAACeJxjZGD4/58BCTAhc4gTAACB0wIGSo/wYAAAAABJRU5ErkJggg==",android.util.Base64.DEFAULT);
     static final byte[] STILL_PNG = android.util.Base64.decode("iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAAE0lEQVR4nGOUj65nAAMmCIXCAgAbVAD/aSlhfwAAAABJRU5ErkJggg==", android.util.Base64.DEFAULT);
     static byte[] contents(String name) {
+        if (name.matches("batch-(0[1-9]|10)\\.gif")) {
+            byte[] variant=GIF.clone();
+            variant[13]=Byte.parseByte(name.substring(6,8));
+            return variant;
+        }
         switch (name) {
             case "fixture.bin": case "fixture.gif": return GIF;
             case "longer.gif": return java.util.Arrays.copyOf(GIF, GIF.length + 1);

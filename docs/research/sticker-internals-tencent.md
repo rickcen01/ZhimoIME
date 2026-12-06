@@ -42,3 +42,7 @@
 | 发送到微信状态 / 发送到朋友圈 | `ShareToStatusUI` / `ShareToTimeLineUI` | 各自有独立的分享入口。 |
 
 相册传入普通图片就能打开贴图号编辑页，微信在这里处理后续编辑和发表。好友会话中是否出现可收藏的聊天表情，由接收方的客户端决定。微信 OpenSDK 另有 `WXEmojiObject`，它是可携带表情数据或交给微信读取的路径的消息对象。知墨当前采用免 AppID 的系统分享，不依赖 OpenSDK。[相册入口的操作实测](https://www.ithome.com/0/962/089.htm) · [微信 OpenSDK 的 WXEmojiObject](https://javadoc.io/static/com.tencent.mm.opensdk/wechat-sdk-android/6.8.30/com/tencent/mm/opensdk/modelmsg/WXEmojiObject.html)
+
+## 好友分享多张原图
+
+同一份 8.0.80 安装包为 `ShareImgUI` 单独登记了 `ACTION_SEND_MULTIPLE`、默认类别和 `image/*`。资源 `0x7f104e91` 的中文提示为「暂不支持分享超过九张图片给朋友」。知墨按勾选顺序将每一张原图的地址放入 Android 的 `EXTRA_STREAM` 列表和 `ClipData`，同格式使用具体图片类型，混合格式使用 `image/*`。每组最多九张，在微信内选择会话。[腾讯分发的安卓版](https://weixin.qq.com/) · [Android 多项分享](https://developer.android.com/training/sharing/send#send-multiple-content)

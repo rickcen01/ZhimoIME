@@ -32,6 +32,7 @@ final class KeyboardView extends LinearLayout {
     private final LinearLayout candidateRow, toolbar, candidateBar, statusBar, utilityPanel;
     private String panel = "";
     private PrivateClipboardPanel clipboard;
+    private StickerGrid stickerGrid;
     private boolean lastNumbers, lastCaps, numericField, sensitiveField;
     private int emojiPage;
     private final TextView expandedTitle;
@@ -1125,7 +1126,7 @@ final class KeyboardView extends LinearLayout {
         }
     }
     void closePanel() {
-        keys.cancelPress(); stopRepeat(); panel = "";
+        keys.cancelPress(); stopRepeat(); panel = ""; stickerGrid = null;
         if (utilityPanel != null) { utilityPanel.removeAllViews(); updateExpanded(); }
         releaseClipboardPanel();
         updatePanelShortcuts();
@@ -1164,7 +1165,11 @@ final class KeyboardView extends LinearLayout {
         if (clipboard != null) { clipboard = null; actions.clipboardClosed(); }
     }
     private void showPanel(String name) {
+        showPanel(name, null);
+    }
+    private void showPanel(String name, StickerLibrary.Item firstSticker) {
         keys.cancelPress(); stopRepeat(); expanded = false; panel = name; utilityPanel.removeAllViews();
+        stickerGrid = null;
         releaseClipboardPanel();
         LinearLayout heading = new LinearLayout(getContext()); heading.setGravity(Gravity.CENTER_VERTICAL);
         heading.addView(small("返回", "PANEL_BACK"), new LayoutParams(Ui.dp(getContext(), 56), -1));
@@ -1197,12 +1202,7 @@ final class KeyboardView extends LinearLayout {
             panelRow(new String[]{"←", "↓", "→", "⌫"},
                     new String[]{"CURSOR_LEFT", "CURSOR_DOWN", "CURSOR_RIGHT", "BACKSPACE"});
         } else if (name.equals("stickers")) {
-            heading.addView(small("添加 / 管理", "STICKER_MANAGE"), new LayoutParams(Ui.dp(getContext(), 88), -1));
-            StickerGrid grid = new StickerGrid(getContext(), item -> actions.key("STICKER_INSERT:" + item.id),
-                    this::showStickerActions);
-            utilityPanel.addView(grid, new LayoutParams(-1, 0, 1));
-            StickerFolder.refresh(getContext(),()->{});
-            grid.reload(n -> text.setText(n == 0 ? "从右侧添加表情" : n < 0 ? "暂时无法打开" : "点按发送 · 长按更多"));
+            stickerShelf(heading, text, firstSticker);
         } else if (name.equals("emoji")) {
             heading.addView(small("表情包", "STICKERS"), new LayoutParams(Ui.dp(getContext(), 64), -1));
             String[] categories = {"笑脸", "手势", "生活"};
@@ -1253,8 +1253,53 @@ final class KeyboardView extends LinearLayout {
             }
         });
     }
-    private void showStickerActions(StickerLibrary.Item item) {
-        showStickerActions(item, false);
+    private void stickerShelf(LinearLayout heading, TextView title, StickerLibrary.Item first) {
+        Context context = getContext();
+        StickerGrid grid = new StickerGrid(context);
+        stickerGrid = grid;
+        boolean multiple = WeChatShare.supportsBatch(context);
+        Button select = small("多选", ""), manage = small("添加 / 管理", "STICKER_MANAGE");
+        Button send = small(WeChatShare.Destination.FRIENDS.label, "");
+        if (multiple) heading.addView(select, new LayoutParams(Ui.dp(context, 48), -1));
+        heading.addView(manage, new LayoutParams(Ui.dp(context, 88), -1));
+        heading.addView(send, new LayoutParams(Ui.dp(context, 92), -1));
+        utilityPanel.addView(grid, new LayoutParams(-1, 0, 1));
+        Runnable update = () -> {
+            boolean picking = grid.managing();
+            int count = grid.selectionCount();
+            title.setText(picking ? "已选 "+count+"/"+WeChatShare.FRIENDS_LIMIT : grid.getCount()==0 ? "从右侧添加表情" : "点按发送 · 长按更多");
+            select.setText(picking ? "取消" : "多选");
+            select.setContentDescription(select.getText());
+            select.setEnabled(picking || grid.getCount()>0);
+            send.setVisibility(picking ? VISIBLE : GONE);
+            send.setEnabled(count>0 && grid.getCount()>0);
+            manage.setVisibility(picking ? GONE : VISIBLE);
+        };
+        java.util.function.Consumer<StickerLibrary.Item> toggle = item -> {
+            if (grid.selectionCount()>=WeChatShare.FRIENDS_LIMIT && !grid.isSelected(item.id)) {
+                Toast.makeText(context,"微信每次最多发 "+WeChatShare.FRIENDS_LIMIT+" 张",Toast.LENGTH_SHORT).show();
+                return;
+            }
+            grid.toggle(item.id);
+            update.run();
+        };
+        grid.setItemActions(item -> {
+            if (grid.managing()) toggle.accept(item); else actions.key("STICKER_INSERT:"+item.id);
+        }, item -> {
+            if (grid.managing()) toggle.accept(item); else showStickerActions(item,false);
+        });
+        select.setOnClickListener(v -> { grid.setManaging(!grid.managing()); update.run(); });
+        send.setOnClickListener(v -> actions.key(WeChatShare.BATCH_COMMAND+String.join(",",grid.snapshot(false))));
+        if (multiple && first!=null) { grid.setManaging(true); grid.toggle(first.id); }
+        update.run();
+        StickerFolder.refresh(context,()->{});
+        grid.reload(n -> { update.run(); if (n<0) title.setText("暂时无法打开"); });
+    }
+    void shareSelectedStickers(String ids) {
+        if (!panel.equals("stickers") || stickerGrid==null || !stickerGrid.managing()
+                || ids.isEmpty() || !ids.equals(String.join(",",stickerGrid.snapshot(false)))) return;
+        if (WeChatShare.openFriends(getContext(),stickerGrid.selectedItems())) closePanel();
+        else Toast.makeText(getContext(),"当前微信无法接收这组图片，已保留选择",Toast.LENGTH_SHORT).show();
     }
     void stickerInserted() {
         if (panel.equals("sticker_actions")) showPanel("stickers");
@@ -1272,6 +1317,11 @@ final class KeyboardView extends LinearLayout {
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         heading.addView(name, new LayoutParams(0, -2, 1));
+        if (WeChatShare.supportsBatch(getContext())) {
+            Button select = small("多选", "");
+            heading.addView(select, new LayoutParams(Ui.dp(getContext(), 48), -1));
+            select.setOnClickListener(v -> showPanel("stickers", item));
+        }
         utilityPanel.addView(heading, new LayoutParams(-1, Ui.dp(getContext(), 38)));
         java.util.EnumSet<WeChatShare.Destination> targets = WeChatShare.available(getContext(), item.mime);
         if (!targets.isEmpty()) {

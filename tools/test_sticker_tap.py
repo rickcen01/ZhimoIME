@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import xml.etree.ElementTree as ET
 
 import build
 from test_sticker_cache_writes import pack_qa_fixture
@@ -23,21 +24,43 @@ def wechat_checks(serial, avd, digest):
     if adb(serial, 'shell', 'pm', 'list', 'packages', package).decode().splitlines().count('package:' + package):
         raise SystemExit('This test requires a dedicated AVD without an installed WeChat package.')
     results = {}
-    with TemporaryDirectory(dir=build.WORK.parent) as temp:
-        manifest = Path(temp) / 'AndroidManifest.xml'
-        manifest.write_bytes((ROOT / 'app/src/androidTest/fixtures/wechat-share.xml').read_bytes())
-        fixture = pack_qa_fixture(Path(temp), package, manifest)
-        if b'Success' not in adb(serial, 'install', fixture):
-            raise RuntimeError('Could not install synthetic target')
-        try:
-            instrument(serial, 'sticker-tap-seed', 'SmokeInstrumentation', save=False)
-            for scenario in ('plain', 'decline', 'inline', 'outside', 'password', 'long-photo', 'gallery-friends', 'gallery-photo', 'missing'):
-                adb(serial, 'shell', 'am', 'force-stop', package)
-                open_test_editor(serial)
-                results[scenario] = instrument(serial, 'wechat-share-' + scenario, 'UiSmokeInstrumentation', save=False)
-        finally:
-            if b'Success' not in adb(serial, 'uninstall', package):
-                raise RuntimeError('Could not remove synthetic target')
+    def check_scenario(scenario):
+        adb(serial, 'shell', 'am', 'force-stop', package)
+        open_test_editor(serial)
+        results[scenario] = instrument(serial, 'wechat-share-' + scenario, 'UiSmokeInstrumentation', save=False)
+
+    for single_only in (True, False):
+        with TemporaryDirectory(dir=build.WORK.parent) as temp:
+            source = ROOT / 'app/src/androidTest/fixtures/wechat-share.xml'
+            manifest = Path(temp) / 'AndroidManifest.xml'
+            tree = ET.parse(source)
+            if single_only:
+                name = '{http://schemas.android.com/apk/res/android}name'
+                friends = next(a for a in tree.iter('activity-alias') if a.get(name) == '.ui.tools.ShareImgUI')
+                multiple = next(f for f in friends.findall('intent-filter')
+                                if f.find('action').get(name) == 'android.intent.action.SEND_MULTIPLE')
+                friends.remove(multiple)
+            tree.write(manifest, encoding='utf-8')
+            fixture = pack_qa_fixture(Path(temp), package, manifest)
+            if b'Success' not in adb(serial, 'install', fixture):
+                raise RuntimeError('Could not install synthetic target')
+            try:
+                instrument(serial, 'sticker-tap-seed', 'SmokeInstrumentation', save=False)
+                if single_only:
+                    check_scenario('batch-single-only')
+                    continue
+                for scenario in ('batch-mixed', 'batch-single'):
+                    check_scenario(scenario)
+                instrument(serial, 'sticker-batch-seed', 'SmokeInstrumentation', save=False)
+                for scenario in ('batch-limit', 'batch-groups'):
+                    check_scenario(scenario)
+                instrument(serial, 'sticker-tap-seed', 'SmokeInstrumentation', save=False)
+                for scenario in ('plain', 'decline', 'inline', 'outside', 'password', 'long-photo',
+                                 'gallery-friends', 'gallery-photo', 'missing'):
+                    check_scenario(scenario)
+            finally:
+                if b'Success' not in adb(serial, 'uninstall', package):
+                    raise RuntimeError('Could not remove synthetic target')
     record = dict(version=VERSION, apkSha256=digest, avd=avd, target='isolated synthetic share target', results=results)
     path = ROOT / 'docs' / f'wechat-sticker-{VERSION}-{serial}.json'
     path.write_text(json.dumps(record, indent=2) + '\n', encoding='utf8')

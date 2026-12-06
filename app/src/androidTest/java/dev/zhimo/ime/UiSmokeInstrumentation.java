@@ -832,6 +832,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
     }
     private void verifyWeChatShare(String scenario) {
         String tile = "表情包 fixture.gif";
+        if (scenario.startsWith("batch-")) { verifyWeChatBatch(scenario); return; }
         if (scenario.startsWith("gallery-")) {
             Intent gallery = new Intent().setClassName("dev.zhimo.ime","dev.zhimo.ime.StickerActivity");
             runOnMainSync(() -> editor.startActivity(gallery));
@@ -870,6 +871,53 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 check(true,scenario + " chat falls back to the friends destination with byte-exact GIF and read-only grant");
             }
         }
+    }
+    private void verifyWeChatBatch(String scenario) {
+        String friends="微信发给朋友", gif="表情包 fixture.gif", still="表情包 tap-still.png";
+        if(scenario.equals("batch-groups")) {
+            Intent gallery=new Intent().setClassName("dev.zhimo.ime","dev.zhimo.ime.StickerActivity");
+            runOnMainSync(()->editor.startActivity(gallery));
+            waitNode("表情包 batch-10.gif"); click("管理"); click("全选"); waitNode("已选 10 / 10 张");
+            click(friends); waitNode("第 1–9 张"); click("取消"); waitNode("已选 10 / 10 张");
+            click(friends); click("第 1–9 张");
+            List<String> expected=new ArrayList<>();
+            for(int i=10;i>=2;i--) expected.add(String.format(Locale.ROOT,"batch-%02d.gif",i));
+            waitNode("QA friends batch "+String.join(", ",expected));
+            check(getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK),
+                    "return from the separate receiving app");
+            waitNode("已选 10 / 10 张"); click(friends); click("第 10 张");
+            waitNode("QA friends single batch-01.gif");
+            check(true,"ten original GIFs split into nine and one, selection survived returning from the recipient");
+            return;
+        }
+        focus(101); click("表情"); click("表情包");
+        if(scenario.equals("batch-single-only")) {
+            waitNode(gif); check(find("多选")==null,"a single-image-only friends target offers no batch action");
+            longClick(gif); waitNode(friends); check(find("多选")==null,"a competing multiple-image receiver is ignored");
+        } else if(scenario.equals("batch-single")) {
+            longClick(gif); click("多选"); waitNode("已选 1/9");
+            check(waitNode(gif).isChecked(),"long-pressed image is preselected");
+            click(friends); waitNode("QA friends received original GIF");
+            check(true,"one selected image preserves the single-share contract");
+        } else if(scenario.equals("batch-mixed")) {
+            click("多选"); waitNode("已选 0/9"); check(!waitNode(friends).isEnabled(),"empty selection cannot send");
+            click(still); click(gif); click(still); click(still); waitNode("已选 2/9"); click(friends);
+            waitNode("QA friends batch fixture.gif, tap-still.png");
+            check(true,"keyboard sends one ordered multi-share with original mixed MIME files and exact read-only grants");
+        } else if(scenario.equals("batch-limit")) {
+            click("多选");
+            AccessibilityNodeInfo list=waitNode("表情包 batch-10.gif");
+            while(list!=null && !"android.widget.GridView".contentEquals(String.valueOf(list.getClassName()))) list=list.getParent();
+            for(int i=10;i>=1;i--) {
+                String label=String.format(Locale.ROOT,"表情包 batch-%02d.gif",i);
+                if(find(label)==null && list!=null) { list.refresh(); list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD); SystemClock.sleep(350); }
+                click(label);
+            }
+            waitNode("已选 9/9");
+            check(!waitNode("表情包 batch-01.gif").isChecked(),"tenth keyboard selection stays unchecked");
+            click("取消"); click("多选"); waitNode("已选 0/9");
+            check(!waitNode(friends).isEnabled(),"cancel clears the pending selection");
+        } else throw new AssertionError(scenario);
     }
     private void verifyStickerTap() {
         boolean still = mode.equals("sticker-tap-png");

@@ -331,6 +331,15 @@ public final class SmokeInstrumentation extends Instrumentation {
             if (mode.equals("sticker-folder-job")) {
                 report.putString("stream", StickerFolderChecks.mediaJob(context)); finish(-1, report); return;
             }
+            if (mode.equals("sticker-batch-seed")) {
+                StickerLibrary library=StickerLibrary.get(context);
+                for(StickerLibrary.Item item:library.list()) library.remove(item.id);
+                for(int i=1;i<=10;i++) {
+                    String name=String.format(Locale.ROOT,"batch-%02d.gif",i);
+                    check(library.importCaptured(new ByteArrayInputStream(QaMedia.contents(name)),name)==1,"seeded "+name);
+                }
+                report.putString("stream","PASS seeded ten distinct two-frame GIFs"); finish(-1,report); return;
+            }
             if (mode.equals("sticker-tap-seed")) {
                 StickerLibrary library = StickerLibrary.get(context);
                 for (String name : Arrays.asList("fixture.gif", "tap-still.png")) {

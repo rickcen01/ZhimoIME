@@ -9,10 +9,14 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import java.util.EnumSet;
+import java.util.List;
 
 /** Public image-share destinations advertised by the installed WeChat client. */
 final class WeChatShare {
     static final String PACKAGE = "com.tencent.mm";
+    static final String BATCH_COMMAND = "STICKER_WX_BATCH:";
+    // WeChat 8.0.80 explicitly limits its external friends share to nine images per request.
+    static final int FRIENDS_LIMIT = 9;
 
     enum Destination {
         FRIENDS("微信发给朋友", "STICKER_WX_FRIENDS:", "com.tencent.mm.ui.tools.ShareImgUI"),
@@ -29,8 +33,16 @@ final class WeChatShare {
     }
 
     static EnumSet<Destination> available(Context context, String mime) {
+        return available(context, Intent.ACTION_SEND, mime);
+    }
+
+    static boolean supportsBatch(Context context) {
+        return available(context, Intent.ACTION_SEND_MULTIPLE, "image/*").contains(Destination.FRIENDS);
+    }
+
+    private static EnumSet<Destination> available(Context context, String action, String mime) {
         EnumSet<Destination> result = EnumSet.noneOf(Destination.class);
-        Intent probe = new Intent(Intent.ACTION_SEND).setPackage(PACKAGE).setType(mime);
+        Intent probe = new Intent(action).setPackage(PACKAGE).setType(mime);
         for (ResolveInfo match : context.getPackageManager().queryIntentActivities(probe, PackageManager.MATCH_DEFAULT_ONLY)) {
             ActivityInfo activity = match.activityInfo;
             if (activity == null || !activity.exported || !PACKAGE.equals(activity.packageName)) continue;
@@ -43,8 +55,18 @@ final class WeChatShare {
     }
 
     static boolean open(Context context, StickerLibrary.Item item, Destination destination) {
-        if (!available(context, item.mime).contains(destination)) return false;
-        Intent send = MediaSend.shareIntent(item.uri(), item.mime, item.name).setComponent(destination.component);
+        return open(context, MediaSend.shareIntent(item.uri(), item.mime, item.name), destination);
+    }
+
+    static boolean openFriends(Context context, List<StickerLibrary.Item> items) {
+        if (items.isEmpty() || items.size() > FRIENDS_LIMIT) return false;
+        if (items.size() == 1) return open(context, items.get(0), Destination.FRIENDS);
+        return open(context, MediaSend.shareImages(items), Destination.FRIENDS);
+    }
+
+    private static boolean open(Context context, Intent send, Destination destination) {
+        if (!available(context, send.getAction(), send.getType()).contains(destination)) return false;
+        send.setComponent(destination.component);
         if (!(context instanceof Activity)) send.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             context.startActivity(send);

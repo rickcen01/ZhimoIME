@@ -1,3 +1,11 @@
+# Android 0.26.0-alpha38 验证
+
+核对腾讯签名的微信 8.0.80 安卓安装包，确认「发送给朋友」接受多图分享，客户端对这个入口提示每次最多九张。两套安卓系统使用独立接收应用验证键盘勾选 GIF 和 PNG、取消后重选的顺序、长按预选、空选择和第十张的处理。逐项核对原文件字节、名称、图片类型、文件地址和临时只读授权。只声明单图分享的好友入口不会出现「多选」。[微信的多图分享入口](research/sticker-internals-tencent.md#好友分享多张原图)
+
+在表情库全选十张内容各异的双帧 GIF，取消分组对话框后再次选择。第一组一次收到九张，返回表情库仍保留十张勾选，末组通过单图接口收到最后一张。另回归键盘直接插入、好友单图与贴图号等原有路径。这里验证到跨应用交付，使用测试接收端，真实好友会话的消息展示由微信处理。[Android 8 分享验证](wechat-sticker-0.26.0-alpha38-emulator-5592.json) · [Android 15 分享验证](wechat-sticker-0.26.0-alpha38-emulator-5590.json)
+
+两台模拟器还验证了表情管理的选择与删除、普通输入框的 GIF 和 PNG 插入、拒收后选择分享，以及原文件和图片分享。[Android 8 表情回归](sticker-tap-0.26.0-alpha38-emulator-5592.json) · [Android 15 表情回归](sticker-tap-0.26.0-alpha38-emulator-5590.json) · [179 项核心断言](core-tests-0.26.0-alpha38.txt)
+
 # Android 0.25.0-alpha37 验证
 
 核对腾讯分发的微信 Android 8.0.80 安装包，确认「发送给朋友」与「分享为贴图」各自登记的图片分享入口。后者的英文名称是 WeChat Photo Accounts。聊天对方收到的消息样式、能否加入微信表情收藏，仍由微信客户端处理，本次未使用登录账号互发消息。[微信清单、资源与来源](research/sticker-internals-tencent.md#相册的分享为贴图与聊天动图)

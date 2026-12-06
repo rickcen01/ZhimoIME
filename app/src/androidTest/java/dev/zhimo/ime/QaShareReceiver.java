@@ -6,8 +6,9 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.widget.TextView;
 import java.io.InputStream;
+import java.util.*;
 
-/** Synthetic share target. Only the known test GIF is opened. */
+/** Synthetic share target. Checks original bytes against known test images. */
 public class QaShareReceiver extends Activity {
     public static final class Friends extends QaShareReceiver {}
     public static final class PhotoAccount extends QaShareReceiver {}
@@ -24,6 +25,13 @@ public class QaShareReceiver extends Activity {
         show(intent);
     }
     private void show(Intent intent) {
+        if ("com.tencent.mm".equals(getPackageName())) {
+            TextView result=new TextView(this);
+            try { result.setText(weChatReceipt(intent)); }
+            catch (Exception unreadable) { result.setText("QA share rejected"); }
+            setContentView(result);
+            return;
+        }
         Uri stream = intent.getParcelableExtra(Intent.EXTRA_STREAM);
         boolean accepted = false;
         boolean asFile = "application/octet-stream".equals(intent.getType());
@@ -44,17 +52,47 @@ public class QaShareReceiver extends Activity {
         }
         TextView result = new TextView(this);
         String message = asFile ? "QA received original file" : "QA received original GIF";
-        if ("com.tencent.mm".equals(getPackageName())) {
-            android.content.ClipData clip = intent.getClipData();
-            accepted &= !asFile && clip != null && clip.getItemCount() == 1 && stream != null
-                    && stream.equals(clip.getItemAt(0).getUri()) && clip.getDescription().hasMimeType("image/gif")
-                    && (intent.getFlags() & (Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)) == 0;
-            String component = intent.getComponent().getClassName();
-            if (component.endsWith(".ShareImgUI")) message = "QA friends received original GIF";
-            else if (component.endsWith(".ShareToBizPhotoAccountUI")) message = "QA photo account received original GIF";
-            else message = "QA unexpected destination";
-        }
         result.setText(accepted ? message : "QA share rejected");
         setContentView(result);
+    }
+    private String weChatReceipt(Intent intent) throws Exception {
+        boolean multi=Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction());
+        List<Uri> streams=multi ? intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM)
+                : Collections.singletonList(intent.getParcelableExtra(Intent.EXTRA_STREAM));
+        String component=intent.getComponent().getClassName();
+        boolean friends=component.endsWith(".ShareImgUI");
+        android.content.ClipData clip=intent.getClipData();
+        int flags=Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION;
+        if ((multi ? !friends : !Intent.ACTION_SEND.equals(intent.getAction()))
+                || (!friends && !component.endsWith(".ShareToBizPhotoAccountUI"))
+                || streams==null || streams.size()<(multi ? 2 : 1) || streams.size()>9
+                || clip==null || clip.getItemCount()!=streams.size() || new HashSet<>(streams).size()!=streams.size()
+                || (intent.getFlags() & flags)!=Intent.FLAG_GRANT_READ_URI_PERMISSION) return "QA share rejected";
+        List<String> names=new ArrayList<>();
+        Set<String> types=new HashSet<>();
+        for(int index=0;index<streams.size();index++) {
+            Uri uri=streams.get(index);
+            if(uri==null || !"dev.zhimo.ime.media".equals(uri.getAuthority()) || !uri.equals(clip.getItemAt(index).getUri()))
+                return "QA share rejected";
+            try(android.database.Cursor meta=getContentResolver().query(uri,
+                    new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null);
+                InputStream input=getContentResolver().openInputStream(uri)) {
+                if(meta==null || !meta.moveToFirst() || input==null) return "QA share rejected";
+                String name=meta.getString(0);
+                String mime=name.endsWith(".gif") ? "image/gif" : "image/png";
+                if(!mime.equals(getContentResolver().getType(uri)) || !clip.getDescription().hasMimeType(mime)) return "QA share rejected";
+                byte[] expected=QaMedia.contents(name);
+                if(expected==null) return "QA share rejected";
+                for(byte b:expected) if(input.read()!=(b & 255)) return "QA share rejected";
+                if(input.read()!=-1) return "QA share rejected";
+                names.add(name); types.add(mime);
+            }
+        }
+        if(!(types.size()==1 ? types.iterator().next() : "image/*").equals(intent.getType())) return "QA share rejected";
+        if(multi) return "QA friends batch "+String.join(", ",names);
+        if("fixture.gif".equals(names.get(0)) && FIXTURE.equals(streams.get(0).toString()))
+            return friends ? "QA friends received original GIF" : "QA photo account received original GIF";
+        return "QA friends single "+names.get(0);
     }
 }

@@ -12,6 +12,11 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
             </intent-filter>
+            <intent-filter android:label="发送给朋友">
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity-alias>
         <activity-alias android:name=".ui.tools.ShareToBizPhotoAccountUI" android:targetActivity="dev.zhimo.ime.QaShareReceiver$PhotoAccount" android:exported="true">
             <intent-filter android:label="分享为贴图">
@@ -23,6 +28,7 @@
         <activity-alias android:name=".ui.tools.ShareToTimeLineUI" android:targetActivity="dev.zhimo.ime.QaShareReceiver" android:exported="true">
             <intent-filter android:label="发送到朋友圈">
                 <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
             </intent-filter>
