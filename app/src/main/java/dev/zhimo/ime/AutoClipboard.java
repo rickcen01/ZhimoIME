@@ -7,6 +7,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.os.Handler;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.os.UserManager;
 import android.provider.Settings;
 import java.util.Arrays;
@@ -16,9 +17,10 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** A notification and a foreground recheck share the same serial save and clear-after-commit path. */
+/** Capture Android's current copy on notification and reconcile missed events while collection is permitted. */
 final class AutoClipboard implements ClipboardManager.OnPrimaryClipChangedListener {
-    private static final int[] RETRY_MS = {120, 400, 1000};
+    private static final int[] RETRY_MS = {45, 140, 400, 1000};
+    private static final int WATCH_MS = 1250, UNREADABLE_BACKOFF_MS = 30_000;
     // Settings and the IME share a process. Only a fixed status label survives between screens.
     private static volatile String lastCopyStatus = "";
     static String lastCopyStatus() { return lastCopyStatus; }
@@ -38,12 +40,17 @@ final class AutoClipboard implements ClipboardManager.OnPrimaryClipChangedListen
     private long captureAfterMillis = collectAfterMillis;
     private long protectedSince = Long.MAX_VALUE, protectedUntil, earlierProtectedUntil;
     private int retryIndex;
-    private final Runnable retry = () -> readCurrent(false);
+    private boolean retryNotification, watchArmed;
+    private final Runnable retry = () -> readCurrent(retryNotification, false);
+    private final Runnable watch = this::checkForMissedCopy;
+    // Main thread. A settled timestamp avoids repeatedly fetching unchanged clipboard contents.
+    private long inspectedStamp = -1, revisitAt;
     private SystemClipImport.Snapshot pending;
     // Only the serial writer accesses the receipt. Never retain plaintext after a save.
-    private long savedAt = -1;
+    private long savedAt = -1, savedGeneration = -1;
     private byte[] savedFingerprint;
-    private boolean savedSensitive;
+    private boolean savedSensitive, clearRequested;
+    private int clearBackoffMillis;
 
     AutoClipboard(Context context, Prefs prefs, PrivateClipboard store, Handler main, Executor writer, Runnable refresh) {
         this.context = context; this.prefs = prefs; this.store = store; this.main = main;
@@ -62,24 +69,33 @@ final class AutoClipboard implements ClipboardManager.OnPrimaryClipChangedListen
         boolean enable = prefs.autoClip() && !prefs.incognito() && (!protectedField || prefs.sensitiveClips());
         if (enable != enabled) { enabled = enable; invalidate(); }
         if (enabled && !listening) {
-            try { system.listen(this); listening = true; } catch (RuntimeException unavailable) { scheduleRetry(); }
+            attachListener();
         } else if (!enabled && listening) {
             try { system.stop(this); } catch (RuntimeException unavailable) { }
             listening = false;
         }
+        armWatch();
+    }
+    private void attachListener() {
+        try { system.listen(this); listening = true; } catch (RuntimeException unavailable) { /* The next probe retries. */ }
     }
     void invalidate() {
         lastCopyStatus = "";
         generation++;
         captureAfterMillis = collectAfterMillis = System.currentTimeMillis();
         pending = null;
+        inspectedStamp = -1;
         main.removeCallbacks(retry);
+        main.removeCallbacks(watch);
+        watchArmed = false;
     }
+    void inputMethodChanged() { invalidate(); reconcile(); }
     void screenOff() { waitingForUnlock = true; invalidate(); }
     void resumeIfUnlocked() {
         if (waitingForUnlock && unlocked()) {
             invalidate();
             waitingForUnlock = false;
+            reconcile();
         }
     }
     void invalidateStickerCapture() {
@@ -110,16 +126,30 @@ final class AutoClipboard implements ClipboardManager.OnPrimaryClipChangedListen
     }
     private boolean allowed(long ticket) {
         if (ticket != generation || waitingForUnlock || !prefs.autoClip() || prefs.incognito()) return false;
-        String selected = Settings.Secure.getString(context.getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
-        return new ComponentName(context, ZhimoService.class).equals(selected == null ? null : ComponentName.unflattenFromString(selected))
-                && unlocked();
+        return selected() && unlocked();
     }
-    void reconcile() { startRead(false); }
+    private boolean selected() {
+        String selected = Settings.Secure.getString(context.getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
+        return new ComponentName(context, ZhimoService.class).equals(selected == null ? null : ComponentName.unflattenFromString(selected));
+    }
+    private void armWatch() {
+        if (!watchArmed && enabled && !waitingForUnlock && selected()) {
+            watchArmed = true;
+            main.postDelayed(watch, WATCH_MS);
+        }
+    }
+    private void checkForMissedCopy() {
+        watchArmed = false;
+        readCurrent(false, true);
+        armWatch();
+    }
+    void reconcile() { startRead(false); armWatch(); }
     @Override public void onPrimaryClipChanged() { startRead(true); }
     private void startRead(boolean notification) {
         main.removeCallbacks(retry);
         retryIndex = 0;
-        readCurrent(notification);
+        retryNotification = notification;
+        readCurrent(notification, false);
     }
     private void scheduleRetry() {
         if (enabled && retryIndex < RETRY_MS.length) {
@@ -130,20 +160,30 @@ final class AutoClipboard implements ClipboardManager.OnPrimaryClipChangedListen
     private boolean eligible(long timestamp, boolean notification) {
         return timestamp == 0 ? notification : timestamp > captureAfterMillis && timestamp <= System.currentTimeMillis();
     }
-    private void readCurrent(boolean notification) {
+    private void readCurrent(boolean notification, boolean probe) {
         long ticket = generation;
-        if (!enabled || waitingForUnlock) return;
-        if (!allowed(ticket)) { scheduleRetry(); return; }
-        if (!listening) configure(protectedField);
+        if (!enabled || waitingForUnlock || !prefs.autoClip() || prefs.incognito() || !selected()) return;
+        if (!unlocked()) { screenOff(); return; }
+        if (!listening) attachListener();
         final SystemClipImport.Snapshot clip;
+        long stamp = -1;
         try {
             ClipDescription description = system.description();
-            if (description == null) { scheduleRetry(); return; }
-            long stamp = description.getTimestamp();
-            if (!eligible(stamp, notification)) return;
+            if (description == null) { if (!probe) scheduleRetry(); return; }
+            stamp = description.getTimestamp();
+            if (!eligible(stamp, notification)) { if (notification) scheduleRetry(); return; }
+            if (probe && stamp == inspectedStamp && SystemClock.uptimeMillis() < revisitAt) return;
             clip = system.snapshot(description);
             if (!eligible(clip.timestamp, notification)) return;
-        } catch (PrivateClipboard.Problem | RuntimeException unavailable) { scheduleRetry(); return; }
+            if (clip.parts.isEmpty()) { rememberTimestamp(clip.timestamp); return; }
+        } catch (PrivateClipboard.Problem | RuntimeException unavailable) {
+            if (stamp >= 0) {
+                inspectedStamp = stamp;
+                revisitAt = SystemClock.uptimeMillis() + UNREADABLE_BACKOFF_MS;
+            }
+            if (!probe) scheduleRetry();
+            return;
+        }
         boolean clear = prefs.clearSystemClip();
         // Classify a missed notification by its copy time, including after the password field lost focus.
         // If it predates several protected editors, keep its preview masked conservatively.
@@ -152,6 +192,7 @@ final class AutoClipboard implements ClipboardManager.OnPrimaryClipChangedListen
         boolean secret = fromProtected || clip.sensitive;
         SystemClipImport.Snapshot saved = new SystemClipImport.Snapshot(clip.parts, clip.timestamp, secret);
         if (pending != null && pending.timestamp == saved.timestamp && pending.sensitive == secret && pending.parts.equals(saved.parts)) return;
+        rememberTimestamp(saved.timestamp);
         pending = saved;
         boolean collect = !secret && stickerCandidate(clip);
         long collection = stickerGeneration;
@@ -159,34 +200,51 @@ final class AutoClipboard implements ClipboardManager.OnPrimaryClipChangedListen
             try {
                 if (!allowed(ticket)) return;
                 byte[] signature = saved.fingerprint();
-                if (saved.timestamp > 0 && saved.timestamp == savedAt && (savedSensitive || !clip.sensitive)
-                        && Arrays.equals(signature, savedFingerprint)) return;
-                PrivateClipboard.Saved result = store.capture(saved, () -> allowed(ticket) && (!saved.sensitive || prefs.sensitiveClips()));
-                if (result.complete) {
-                    savedFingerprint = signature;
-                    savedSensitive = secret;
-                    savedAt = saved.timestamp;
+                boolean duplicate = saved.timestamp > 0 && savedGeneration == ticket && saved.timestamp == savedAt
+                        && (savedSensitive || !secret) && Arrays.equals(signature, savedFingerprint);
+                if (!duplicate) {
+                    PrivateClipboard.Saved result = store.capture(saved, () -> allowed(ticket) && (!secret || prefs.sensitiveClips()));
+                    main.post(() -> {
+                        if (ticket != generation) return;
+                        if (!result.complete) retryIncomplete(saved, ticket);
+                        if (collect && stickerAllowed(ticket, collection)) {
+                            if (!result.complete) lastCopyStatus = "上一次普通复制有附件暂不可读，已保留系统副本。";
+                            else if (result.attachments.isEmpty()) lastCopyStatus = "上一次普通复制没有可收录的图片附件。";
+                            else lastCopyStatus = "上一次普通复制已收到可读取的文件。";
+                            if (!result.attachments.isEmpty()) stickerWriter.execute(() -> collectStickers(result.attachments, ticket, collection));
+                        }
+                        refresh.run();
+                    });
+                    if (!result.complete) return;
+                    savedFingerprint = signature; savedSensitive = secret;
+                    savedAt = saved.timestamp; savedGeneration = ticket;
+                    clearRequested = clear && saved.timestamp > 0;
+                    clearBackoffMillis = 0;
                 }
-                main.post(() -> {
-                    if (!result.complete && pending == saved && allowed(ticket)) scheduleRetry();
-                    if (result.complete && clear && prefs.clearSystemClip() && allowed(ticket)) {
-                        try { system.clearIfCurrent(clip); }
-                        catch (PrivateClipboard.Problem | RuntimeException changed) { /* The foreground copy wins. */ }
-                    }
-                    if (collect && stickerAllowed(ticket, collection)) {
-                        if (!result.complete) lastCopyStatus = "上一次普通复制有附件暂不可读，已保留系统副本。";
-                        else if (result.attachments.isEmpty()) lastCopyStatus = "上一次普通复制没有可收录的图片附件。";
-                        else lastCopyStatus = "上一次普通复制已收到可读取的文件。";
-                        if (!result.attachments.isEmpty()) stickerWriter.execute(() -> collectStickers(result.attachments, ticket, collection));
-                    }
-                    refresh.run();
-                });
+                clearRequested &= prefs.clearSystemClip();
+                if (clearRequested && allowed(ticket)) {
+                    // Some systems silently ignore a clear. Only retry if its original timestamp is still visible.
+                    system.clearIfCurrent(clip, () -> allowed(ticket) && prefs.clearSystemClip());
+                    long nextCheck = SystemClock.uptimeMillis() + clearBackoffMillis;
+                    clearBackoffMillis = Math.min(UNREADABLE_BACKOFF_MS, Math.max(WATCH_MS, clearBackoffMillis * 2));
+                    main.post(() -> { if (pending == saved) revisitAt = nextCheck; });
+                }
             } catch (PrivateClipboard.Problem | RuntimeException unavailable) {
-                main.post(() -> { if (pending == saved && allowed(ticket)) scheduleRetry(); });
+                main.post(() -> retryIncomplete(saved, ticket));
             } finally {
                 main.post(() -> { if (pending == saved) pending = null; });
             }
         });
+    }
+    private void rememberTimestamp(long stamp) {
+        inspectedStamp = stamp;
+        revisitAt = Long.MAX_VALUE;
+    }
+    private void retryIncomplete(SystemClipImport.Snapshot saved, long ticket) {
+        if (pending == saved && allowed(ticket)) {
+            revisitAt = SystemClock.uptimeMillis() + UNREADABLE_BACKOFF_MS;
+            scheduleRetry();
+        }
     }
     private boolean stickerAllowed(long ticket, long collection) {
         return stickerGeneration == collection && prefs.autoStickerCapture() && !protectedField && allowed(ticket);

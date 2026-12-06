@@ -39,7 +39,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             if (Intent.ACTION_USER_PRESENT.equals(action) || Intent.ACTION_SCREEN_ON.equals(action)) {
                 autoClipboard.resumeIfUnlocked(); return;
             }
-            if (Intent.ACTION_INPUT_METHOD_CHANGED.equals(action)) { autoClipboard.invalidate(); return; }
+            if (Intent.ACTION_INPUT_METHOD_CHANGED.equals(action)) { autoClipboard.inputMethodChanged(); return; }
             autoClipboard.screenOff(); cancelClipboardJob(); if (keyboard != null) { keyboard.cancelTouches(); keyboard.clearSymbolSession(); if (keyboard.clipboardPanel() != null) keyboard.closePanel(); }
         }
     };

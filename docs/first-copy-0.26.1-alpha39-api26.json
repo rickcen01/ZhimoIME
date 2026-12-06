@@ -1,0 +1,61 @@
+{
+  "version": "0.26.1-alpha39",
+  "avd": "Zhimo_API26",
+  "installedSha256": {
+    "dev.zhimo.ime": "85177454127d05ac183e9d8036712bfc4792c85ecda215645996b8d566447600",
+    "dev.zhimo.ime.test": "c6bfaa061e4b5894dd1e4e5c5820905a253742371b2d6d22c8bae4f6e3203158"
+  },
+  "suites": {
+    "copy-once": {
+      "checks": [
+        "switched to Android Settings immediately after one editor copy",
+        "focus and panel opening recover the first copy without another copy or manual import",
+        "keep-system policy retains the original shared clip",
+        "opening again does not resurrect a deleted item from the system clipboard",
+        "open list updates and copying identical text again makes it newest without a duplicate row",
+        "visible clipboard recovers from a temporarily denied read without tapping again",
+        "re-enabling auto capture does not save or clear the disabled-period copy"
+      ]
+    },
+    "copy-once-clear": {
+      "checks": [
+        "switched to Android Settings immediately after one editor copy",
+        "focus and panel opening recover the first copy without another copy or manual import",
+        "recovered copy clears the system clipboard after saving",
+        "open list updates and copying identical text again makes it newest without a duplicate row",
+        "visible clipboard recovers from a temporarily denied read without tapping again",
+        "re-enabling auto capture does not save or clear the disabled-period copy"
+      ]
+    },
+    "copy-once-password": {
+      "checks": [
+        "a missed unmarked copy from the password editor is recovered after leaving the field",
+        "Vault contains one original password fixture and masks its preview."
+      ]
+    },
+    "auto-clip": {
+      "checks": [
+        "automatic capture enabled by default",
+        "standard capture preserves Android paste",
+        "new copy reaches the vault with the keyboard hidden",
+        "labeled password is privately saved with the chosen clearing policy",
+        "an explicitly copied password-field item is captured",
+        "incognito suspends listener without importing old text on resume",
+        "disabling stops capture and clearing immediately",
+        "Android selection action saves without writing a system copy"
+      ]
+    },
+    "auto-clear": {
+      "checks": [
+        "automatic capture enabled by default",
+        "successful encrypted save clears the shared clip for the foreground app",
+        "new copy reaches the vault with the keyboard hidden",
+        "labeled password is privately saved with the chosen clearing policy",
+        "an explicitly copied password-field item is captured",
+        "incognito suspends listener without importing old text on resume",
+        "disabling stops capture and clearing immediately",
+        "Android selection action saves without writing a system copy"
+      ]
+    }
+  }
+}

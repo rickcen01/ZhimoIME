@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 
 /** Capture only what Android has actually put on the shared clipboard. Never launch clipboard intents. */
 final class SystemClipImport {
@@ -70,7 +71,9 @@ final class SystemClipImport {
         return sensitive;
     }
     Snapshot snapshot() throws PrivateClipboard.Problem {
-        return snapshot(description());
+        Snapshot clip = snapshot(description());
+        if (clip.parts.isEmpty()) throw new PrivateClipboard.Problem("系统剪贴板为空");
+        return clip;
     }
     Snapshot snapshot(ClipDescription description) throws PrivateClipboard.Problem {
         marked(description);
@@ -78,9 +81,12 @@ final class SystemClipImport {
         if (clip == null) throw new PrivateClipboard.Problem("系统剪贴板为空");
         boolean secret = marked(clip.getDescription()); List<Part> parts = new ArrayList<>();
         for (int i = 0; i < clip.getItemCount(); i++) {
-            append(clip.getItemAt(i), parts);
+            ClipData.Item item = clip.getItemAt(i);
+            // Android 8 represents a cleared clipboard as one empty text item.
+            if (clip.getItemCount() == 1 && item.getText() != null && item.getText().length() == 0
+                    && item.getHtmlText() == null && item.getUri() == null && item.getIntent() == null) break;
+            append(item, parts);
         }
-        if (parts.isEmpty()) throw new PrivateClipboard.Problem("系统剪贴板为空");
         return new Snapshot(parts, clip.getDescription().getTimestamp(), secret);
     }
     static void append(ClipData.Item item, List<Part> parts) throws PrivateClipboard.Problem {
@@ -111,10 +117,17 @@ final class SystemClipImport {
         if (parts.size() == start) throw new PrivateClipboard.Problem("此项没有可保存的内容");
     }
     void clearIfCurrent(Snapshot saved) throws PrivateClipboard.Problem {
+        clearIfCurrent(saved, () -> true);
+    }
+    void clearIfCurrent(Snapshot saved, BooleanSupplier permitted) throws PrivateClipboard.Problem {
         ClipDescription current = manager.getPrimaryClipDescription();
         if (saved.timestamp <= 0 || current == null || current.getTimestamp() != saved.timestamp) return;
-        Snapshot latest = snapshot();
-        if (latest.timestamp != saved.timestamp || latest.sensitive != saved.sensitive || !latest.parts.equals(saved.parts)) return;
+        Snapshot latest = snapshot(current);
+        if (latest.timestamp != saved.timestamp || latest.sensitive != saved.sensitive
+                || !latest.parts.equals(saved.parts) || !permitted.getAsBoolean()) return;
+        // Permission and lock checks can involve other services. Recheck the version immediately before clearing.
+        ClipDescription beforeClear = description();
+        if (beforeClear == null || beforeClear.getTimestamp() != saved.timestamp) return;
         if (Build.VERSION.SDK_INT >= 28) manager.clearPrimaryClip();
         else manager.setPrimaryClip(ClipData.newPlainText("", ""));
     }

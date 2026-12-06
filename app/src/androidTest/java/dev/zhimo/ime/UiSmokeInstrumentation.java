@@ -161,6 +161,11 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             if (mode.equals("icons")) { focus(101); keyboardIcons(); capture("keyboard-idle"); report.putString("stream", "PASS visible keyboard icons\n"); finish(-1, report); return; }
             if (mode.equals("touch")) { touchKeyboard(); report.putString("stream", "PASS " + passed.size() + " touch keyboard scenarios\n"); finish(-1, report); return; }
             if (mode.equals("clipboard")) { privateClipboard(); report.putString("stream", "PASS " + passed.size() + " private clipboard scenarios\n"); finish(-1, report); return; }
+            if (mode.equals("clipboard-delivery") || mode.equals("clipboard-delivery-baseline")) {
+                report.putString("metrics", clipboardDelivery(mode.endsWith("-baseline")).toString());
+                report.putString("stream", "PASS hidden-keyboard clipboard delivery");
+                finish(-1, report); return;
+            }
             if (mode.equals("auto-clip") || mode.equals("auto-clear")) {
                 autoClipboard(mode.equals("auto-clear"));
                 report.putString("stream", "PASS " + passed.size() + " automatic clipboard scenarios\n"); finish(-1, report); return;
@@ -1279,10 +1284,10 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         click("返回"); focus(103); publicClip("password-field copy", false);
         SystemClock.sleep(450); focus(101); click("打开私人剪贴板"); clipCount(3);
         check(readPublicClip().equals(clear ? "" : "password-field copy"), "an explicitly copied password-field item is captured");
-        click("返回"); click("隐身"); publicClip("incognito copy", false); SystemClock.sleep(250);
+        click("返回"); click("隐身"); publicClip("incognito copy", false); SystemClock.sleep(2600);
         click("隐身 ✓"); click("打开私人剪贴板"); clipCount(3);
         check(readPublicClip().equals("incognito copy"), "incognito suspends listener without importing old text on resume");
-        click("自动收存 ✓"); publicClip("manual only", false); SystemClock.sleep(250); clipCount(3);
+        click("自动收存 ✓"); publicClip("manual only", false); SystemClock.sleep(2600); clipCount(3);
         check(readPublicClip().equals("manual only"), "disabling stops capture and clearing immediately");
         click("返回");
         Intent action = new Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain")
@@ -1304,10 +1309,58 @@ public final class UiSmokeInstrumentation extends Instrumentation {
     private String clipAppOp(String command) { return shellOutput("cmd appops " + command); }
     private final String op = "dev.zhimo.ime READ_CLIPBOARD";
     private String readOpMode() {
-        String previous = clipAppOp("get " + op);
-        java.util.regex.Matcher mode = java.util.regex.Pattern.compile("(?:READ_CLIPBOARD: |Default mode: )(allow|foreground)").matcher(previous);
+        return clipboardOpMode("READ_CLIPBOARD");
+    }
+    private String clipboardOpMode(String operation) {
+        String previous = clipAppOp("get dev.zhimo.ime " + operation);
+        java.util.regex.Matcher mode = java.util.regex.Pattern.compile("(?:" + operation + ": |Default mode: )(allow|foreground)").matcher(previous);
         if (!mode.find()) throw new AssertionError("Clipboard access must initially be allowed on the QA AVD: " + previous);
         return mode.group(1);
+    }
+    private long waitForPublicClear(long start, long timeout) {
+        while (!readPublicClip().isEmpty()) {
+            if (SystemClock.elapsedRealtime() - start >= timeout) return -1;
+            SystemClock.sleep(10);
+        }
+        return SystemClock.elapsedRealtime() - start;
+    }
+    private org.json.JSONObject clipboardDelivery(boolean baseline) throws Exception {
+        reset(101);
+        runOnMainSync(() -> editor.getSystemService(InputMethodManager.class)
+                .hideSoftInputFromWindow(editor.findViewById(101).getWindowToken(), 0));
+        SystemClock.sleep(2200);
+        check(find("工具") == null && editor.hasWindowFocus(), "source stays focused with the keyboard hidden");
+        org.json.JSONArray samples = new org.json.JSONArray();
+        for (int i = 0; i < 8; i++) {
+            long start = SystemClock.elapsedRealtime();
+            publicClip("知墨 QA " + i + "\n保留原文 😀", false);
+            long elapsed = waitForPublicClear(start, 5000);
+            check(elapsed >= 0, "one ordinary copy archived and cleared " + (i + 1));
+            samples.put(elapsed);
+        }
+        SystemClock.sleep(2200);
+        String original = readOpMode();
+        try {
+            clipAppOp("set " + op + " ignore");
+            publicClip("qa-hidden-first-copy", false);
+            SystemClock.sleep(250);
+        } finally { clipAppOp("set " + op + " " + original); }
+        long recovered = waitForPublicClear(SystemClock.elapsedRealtime(), 4500);
+        check(baseline ? recovered == -1 : recovered >= 0, "hidden keyboard after Android suppresses one notification");
+
+        String write = "dev.zhimo.ime WRITE_CLIPBOARD", originalWrite = clipboardOpMode("WRITE_CLIPBOARD");
+        try {
+            clipAppOp("set " + write + " ignore");
+            publicClip("qa-first-while-clear-denied", false);
+            SystemClock.sleep(700);
+            publicClip("qa-next-while-clear-denied", false);
+            SystemClock.sleep(700);
+            check(readPublicClip().equals("qa-next-while-clear-denied"), "newer copy remains while system denies clearing");
+        } finally { clipAppOp("set " + write + " " + originalWrite); }
+        long cleared = waitForPublicClear(SystemClock.elapsedRealtime(), 4500);
+        check(baseline ? cleared == -1 : cleared >= 0, "previously denied clear after access returns");
+        return new org.json.JSONObject().put("copyToClearedMs", samples).put("missedNotificationRecoveryMs", recovered)
+                .put("deniedClearRecoveryMs", cleared).put("recoveryTimeoutMs", 4500);
     }
     private void missedPasswordCopy() {
         reset(101); focus(103);

@@ -17,6 +17,36 @@ final class ClipboardChecks {
         ByteBuffer record=ByteBuffer.wrap(old.read()); check(record.getInt()==1);
         s.pin(new UUID(record.getLong(),record.getLong()));
     }
+    void verifyClearRace(Context context) throws Exception {
+        android.content.ClipboardManager manager = context.getSystemService(android.content.ClipboardManager.class);
+        SystemClipImport importer = new SystemClipImport(context);
+        PrivateClipboard vault = PrivateClipboard.get(context);
+        manager.setPrimaryClip(android.content.ClipData.newPlainText("QA", "first"));
+        SystemClipImport.Snapshot first = importer.snapshot();
+        vault.save(first, () -> true);
+        manager.setPrimaryClip(android.content.ClipData.newPlainText("QA", "next"));
+        SystemClipImport.Snapshot next = importer.snapshot();
+        importer.clearIfCurrent(first);
+        check(importer.snapshot().parts.equals(next.parts));
+        // Even identical clock stamps cannot authorize clearing different text.
+        importer.clearIfCurrent(new SystemClipImport.Snapshot(first.parts, next.timestamp, first.sensitive));
+        check(importer.snapshot().parts.equals(next.parts));
+        vault.save(next, () -> true);
+        importer.clearIfCurrent(next, () -> false);
+        check(importer.snapshot().parts.equals(next.parts));
+        android.os.SystemClock.sleep(5);
+        importer.clearIfCurrent(next, () -> {
+            manager.setPrimaryClip(android.content.ClipData.newPlainText("QA", "arrived during clear"));
+            return true;
+        });
+        SystemClipImport.Snapshot during = importer.snapshot();
+        check("arrived during clear".equals(during.parts.get(0).text));
+        vault.save(during, () -> true);
+        importer.clearIfCurrent(during);
+        android.content.ClipData last = manager.getPrimaryClip();
+        check(last == null || "".contentEquals(last.getItemAt(0).getText()));
+        check("arrived during clear".equals(vault.text(null)));
+    }
     int run(Context context, boolean reopen) throws Exception {
         PrivateClipboard s = new PrivateClipboard(context); Path root=context.getNoBackupFilesDir().toPath();
         if(reopen) {

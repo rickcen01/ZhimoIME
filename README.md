@@ -1,6 +1,6 @@
 # 知墨输入法 · Android
 
-一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.26.0-alpha38**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
+一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.26.1-alpha39**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
 
 知墨的出发点是让键盘记住你常选的词，同时把每次敲下的拼音留在手机上。全拼、九宫格、纠错和个人记忆都在本机工作。想用新梗或获取新版时，可以用知墨内置的下载功能获取社区拼音词库、公开热榜与签名安装包。
 
@@ -18,7 +18,7 @@
 
 ## 安装试用
 
-GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.26.0-alpha38.apk/raw?ref=android-v0.26.0-alpha38) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.26.0-alpha38/ZhimoIME-0.26.0-alpha38.apk)
+GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.26.1-alpha39.apk/raw?ref=android-v0.26.1-alpha39) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.26.1-alpha39/ZhimoIME-0.26.1-alpha39.apk)
 
 在微信聊天里点知墨的表情，支持图片的输入框可以直接接收原图。键盘点「多选」可一次把最多 9 张动图或静态图交给微信「发送给朋友」。在「我的表情包 → 管理」还能全选后按组发送。长按表情可单独打开微信贴图号编辑器。[微信动图发送说明](docs/STICKERS.md#在微信里发动图)
 
@@ -52,7 +52,7 @@ APK 使用本地开发证书签名，属于预览版本。词库、统计语言�
 
 ### 私人剪贴板
 
-知墨设为默认输入法且服务运行时，会自动把普通复制、已复制的密码及可读取的文件加密保存在本机。敏感条目遮住预览。确认写入成功、系统剪贴仍是同一份后，知墨会尝试清除系统副本。历史无条数和总量配额，也不按天过期。打开「工具 → 私人剪贴板」可粘贴、置顶或删除。三项默认开关可在「键盘设置 → 私人剪贴板」分别调整，旧版手动设置会保留。[操作与系统访问边界](docs/PRIVATE_CLIPBOARD.md)
+知墨设为默认输入法且服务运行时，会自动把普通复制、已复制的密码及可读取的文件加密保存在本机。敏感条目遮住预览。键盘收起时也会补收安卓漏报的最新一份。加密写入成功并核对系统剪贴仍是同一份后，知墨会清除系统副本，遇到系统暂时拒绝时自动重试。历史无条数和总量配额，也不按天过期。打开「工具 → 私人剪贴板」可粘贴、置顶或删除。三项默认开关可在「键盘设置 → 私人剪贴板」分别调整，旧版手动设置会保留。[操作与系统访问边界](docs/PRIVATE_CLIPBOARD.md)
 
 私密保存文字时，长按选中原文，点「存入知墨 → 保存选中文字」。选区菜单只有「分享」时，在系统分享面板选「存入知墨」。这两个入口都按需启动，确认后直接加密保存并隐藏列表正文，系统剪贴板保持原样。知墨键盘打开时也可以用「编辑 → 私密复制」。如果点了普通「复制」，有权读取系统剪贴板的应用可能在知墨清理之前取得副本。[Android 剪贴板规则](https://developer.android.com/about/versions/10/privacy/changes#clipboard-data)
 

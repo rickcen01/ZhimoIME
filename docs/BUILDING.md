@@ -1,6 +1,6 @@
 # 从源码构建知墨安卓版
 
-以下是生成 `0.26.0-alpha38` 发布包所用的 Windows 构建路径。仓库包含词典、GRU 权重、热词读音表、可选大词库的版本清单、Tesseract4Android 本地 AAR 和简体中文、英文 OCR 模型。准备好开发工具后，编译时可以断网。[构建脚本](../tools/build.py) · [固定依赖](../third_party/README.md) · [OCR 依赖和摘要](../third_party/ocr/README.md)
+以下是生成 `0.26.1-alpha39` 发布包所用的 Windows 构建路径。仓库包含词典、GRU 权重、热词读音表、可选大词库的版本清单、Tesseract4Android 本地 AAR 和简体中文、英文 OCR 模型。准备好开发工具后，编译时可以断网。[构建脚本](../tools/build.py) · [固定依赖](../third_party/README.md) · [OCR 依赖和摘要](../third_party/ocr/README.md)
 
 ## 取得对应版本
 
@@ -9,7 +9,7 @@
 ```powershell
 git clone https://gitlab.com/rickcen01/ZhimoIME.git
 cd ZhimoIME
-git switch --detach v0.26.0-alpha38
+git switch --detach v0.26.1-alpha39
 ```
 
 ## 准备工具
@@ -46,7 +46,7 @@ python tools/audit_apk.py
 
 | 产物 | 如何确认 |
 |---|---|
-| `dist/ZhimoIME-0.26.0-alpha38.apk` | 输入法主包，包含 ARM64、x86_64 的输入引擎及 OCR 原生库，内置词典、输入模型与两个 OCR 语言模型。审计核对主包声明的十二项权限及旧版存储权限的最高适用版本。 |
+| `dist/ZhimoIME-0.26.1-alpha39.apk` | 输入法主包，包含 ARM64、x86_64 的输入引擎及 OCR 原生库，内置词典、输入模型与两个 OCR 语言模型。审计核对主包声明的十二项权限及旧版存储权限的最高适用版本。 |
 | `dist/*.apk.sha256`、`docs/apk-audit.json` | 记录这次构建的摘要与权限。`tools/test_core.py` 另会写入该版本的核心测试记录。 |
 
 本版复用先前从源码编译的 ARM64 和 x86_64 输入引擎，从仓库内的固定 AAR 加入 OCR 库，并核对两份 OCR 语言模型的 SHA-256。[本版验证记录](VERIFICATION.md)
@@ -70,6 +70,8 @@ python tools/ui_smoke.py --serial emulator-5582
 python tools/test_sticker_transfer.py
 python tools/test_upgrade.py
 ```
+
+验证普通复制时，在已启动的专用模拟器上运行 `python tools/test_clipboard_delivery.py --serial emulator-5590`（Android 15）或换成 `emulator-5592`（Android 8）。测试会收起键盘，分别模拟漏发通知、暂时拒绝清除和连续复制，最后重开私人库核对每份测试文字。加 `--baseline` 可以在装新版前与 `dist` 中的 alpha38 对照。
 
 以往版本还提供以下两项界面检测。候选录屏比较使用 Python 的 OpenCV 和 NumPy，测试两份发行包时选同一台已启动的专用 API 35 模拟器。符号视口测试会记录并恢复该模拟器的显示尺寸、旋转与深色模式。
 

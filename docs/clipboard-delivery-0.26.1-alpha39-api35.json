@@ -1,0 +1,20 @@
+{
+  "version": "0.26.1-alpha39",
+  "avd": "Zhimo_API35",
+  "apkSha256": "85177454127d05ac183e9d8036712bfc4792c85ecda215645996b8d566447600",
+  "exactOriginalsVerified": true,
+  "copyToClearedMs": [
+    425,
+    179,
+    140,
+    149,
+    122,
+    225,
+    150,
+    208
+  ],
+  "missedNotificationRecoveryMs": 616,
+  "deniedClearRecoveryMs": 870,
+  "recoveryTimeoutMs": 4500,
+  "replacementAndRevokedConsentVerified": true
+}

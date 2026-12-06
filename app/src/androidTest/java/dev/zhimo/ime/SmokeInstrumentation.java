@@ -307,6 +307,28 @@ public final class SmokeInstrumentation extends Instrumentation {
                 check(page.count == 1 && page.rows.get(0).line.contains("敏感内容"), "one masked entry");
                 report.putString("stream", "PASS selected screen text saved to private vault"); finish(-1, report); return;
             }
+            if (mode.equals("verify-clipboard-clear-race")) {
+                java.util.concurrent.FutureTask<Void> test = new java.util.concurrent.FutureTask<>(() -> {
+                    new ClipboardChecks().verifyClearRace(context);
+                    return null;
+                });
+                runOnMainSync(test);
+                test.get();
+                report.putString("stream", "PASS newer copy and revoked clear consent protected"); finish(-1, report); return;
+            }
+            if (mode.equals("verify-clipboard-delivery") || mode.equals("verify-clipboard-delivery-baseline")) {
+                PrivateClipboard vault = PrivateClipboard.get(context);
+                Set<String> expected = new HashSet<>();
+                for (int i = 0; i < 8; i++) expected.add("知墨 QA " + i + "\n保留原文 😀");
+                if (!mode.endsWith("-baseline")) expected.add("qa-hidden-first-copy");
+                expected.add("qa-first-while-clear-denied");
+                expected.add("qa-next-while-clear-denied");
+                PrivateClipboard.Page page = vault.page(0);
+                check(page.count == expected.size(), "one row per captured copy");
+                for (PrivateClipboard.Preview row : page.rows) check(expected.remove(vault.text(row.id)), "original text matches");
+                check(expected.isEmpty(), "all expected originals reopen after process restart");
+                report.putString("stream", "PASS verified exact private clipboard originals"); finish(-1, report); return;
+            }
             if (mode.equals("verify-missed-password")) {
                 PrivateClipboard vault = PrivateClipboard.get(context);
                 PrivateClipboard.Page page = vault.page(0);
