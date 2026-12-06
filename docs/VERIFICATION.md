@@ -6,6 +6,8 @@ Android 8 和 Android 15 分别使用独立测试应用接收同一张双帧 GIF
 
 两套系统另行回归普通输入框的 GIF、PNG、格式不匹配、拒收、长按，以及系统面板的图片和原文件分享。[Android 8 表情回归](sticker-tap-0.25.0-alpha37-emulator-5592.json) · [Android 15 表情回归](sticker-tap-0.25.0-alpha37-emulator-5590.json) · [179 项核心断言](core-tests-0.25.0-alpha37.txt)
 
+用已发布的 alpha36 在知墨主页分别选择 GitLab 和 GitHub，取消一次安装后重试。两台模拟器均用一次系统确认完成单 APK 升级，再打开时显示 alpha37 已是最新版本。两份已安装文件的 SHA-256 均与发布包一致。[Android 15 从 GitLab 升级](software-update-0.25.0-alpha37-emulator-5590-gitlab.json) · [Android 8 从 GitHub 升级](software-update-0.25.0-alpha37-emulator-5592-github.json)
+
 # Android 0.24.0-alpha36 验证
 
 Android 8 与 Android 15 的独立测试应用分别通过系统分享面板点选「存入知墨」，发送扩展名为 .bin 的 GIF。两套系统各检查了 24 组单项／多项格式匹配、内容文件的打开方式与网页链接的处理边界。随后转发混合附件、HTML、带网址的说明文字和单独链接，再对照表情库及加密私人剪贴板中的 GIF、内嵌 APNG、PDF、自定义二进制文件、空文件和全部文字，核对原始字节与去重结果。各通过 32 项存储与诊断断言。[Android 8 结果](forward-receive-0.24.0-alpha36-api26.json) · [Android 15 结果](forward-receive-0.24.0-alpha36-api35.json)
