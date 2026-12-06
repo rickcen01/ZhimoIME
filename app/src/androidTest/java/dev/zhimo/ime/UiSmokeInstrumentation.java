@@ -853,16 +853,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             return;
         }
         if (scenario.equals("outside") || scenario.equals("long-photo")) focus(101);
-        else {
-            Intent target = new Intent().setClassName("com.tencent.mm","dev.zhimo.ime.QaWeChatEditor").putExtra("mode",scenario);
-            runOnMainSync(() -> editor.startActivity(target));
-            waitNode("QA WeChat editor");
-            for (int attempt = 0; attempt < 6 && find("表情") == null; attempt++) {
-                android.graphics.Rect field = bounds("QA chat input");
-                tap(field.centerX(), field.centerY());
-                SystemClock.sleep(300);
-            }
-        }
+        else openQaChat(scenario);
         click("表情"); click("表情包");
         if (scenario.equals("long-photo")) {
             longClick(tile); click("微信贴图号"); waitNode("QA photo account received original GIF");
@@ -893,6 +884,16 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             } else throw new AssertionError(scenario);
         }
     }
+    private void openQaChat(String mode) {
+        Intent target = new Intent().setClassName("com.tencent.mm", "dev.zhimo.ime.QaWeChatEditor").putExtra("mode", mode);
+        runOnMainSync(() -> editor.startActivity(target));
+        waitNode("QA WeChat editor");
+        for (int attempt = 0; attempt < 6 && find("表情") == null; attempt++) {
+            android.graphics.Rect field = bounds("QA chat input");
+            tap(field.centerX(), field.centerY());
+            SystemClock.sleep(300);
+        }
+    }
     private void verifyWeChatBatch(String scenario) {
         String friends="微信发给朋友", gif="表情包 fixture.gif", still="表情包 tap-still.png";
         if(scenario.equals("batch-groups")) {
@@ -911,7 +912,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             check(true,"ten original GIFs split into nine and one, selection survived returning from the recipient");
             return;
         }
-        focus(101); click("表情"); click("表情包");
+        openQaChat("plain"); click("表情"); click("表情包");
         if(scenario.equals("batch-single-only")) {
             waitNode(gif); check(find("多选")==null,"a single-image-only friends target offers no batch action");
             longClick(gif); waitNode(friends); check(find("多选")==null,"a competing multiple-image receiver is ignored");

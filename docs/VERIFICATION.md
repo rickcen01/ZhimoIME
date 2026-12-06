@@ -1,8 +1,12 @@
 # Android 0.27.0-alpha40 验证
 
-在 Android 8 和 Android 15 的独立模拟器上，模拟微信 8.0.80 在实机上声明的三类输入内容（`image/*`、`video/*`、`application/*`），在独立应用的编辑框中打开知墨并轻点一张双帧 GIF。接收端逐字节核对原件、显示名、长度和格式，并检查 Android 只授权读取这次选中的文件。接收端拒绝交付时只收到一次请求，知墨停留在表情面板。在只接收通配图片的编辑框内，手动选择「按图片插入」才提交图片。静态 PNG 与明确接收 `image/gif` 的编辑框也分别核对了原始字节。[可复现的键盘操作](../tools/test_sticker_tap.py) · [接收端的字节和授权检查](../app/src/androidTest/java/dev/zhimo/ime/QaWeChatEditor.java)
+在 Android 8 和 Android 15 上分别安装知墨和测试编辑器。编辑器声明接收 `image/*`、`video/*` 和 `application/*`，与微信 8.0.80 在实机上的声明一致。轻点知墨里的一张双帧 GIF 后，接收端逐字节比对原件，核对显示名、长度和格式，并确认 Android 只授权读取选中的文件。接收端拒绝交付时只收到一次请求，知墨停留在表情面板。在只接收通配图片的编辑框内，手动选择「按图片插入」才提交图片。静态 PNG 与明确接收 `image/gif` 的编辑框也分别核对了原始字节。[Android 8 的六种输入行为](wechat-current-gif-0.27.0-alpha40-emulator-5592.json) · [Android 15 的六种输入行为](wechat-current-gif-0.27.0-alpha40-emulator-5590.json) · [可复现的键盘操作](../tools/test_sticker_tap.py) · [接收端的字节和授权检查](../app/src/androidTest/java/dev/zhimo/ime/QaWeChatEditor.java)
 
 真实微信的旧版图片路径、转发表现和当前会话的系统确认已有单独记录。alpha40 的自动验证使用合成接收端，未在真实会话中确认新文件路径最终显示的消息样式。[微信 8.0.80 的逐项实测](research/sticker-internals-tencent.md#微信聊天输入框实测) · [179 项核心断言](core-tests-0.27.0-alpha40.txt)
+
+另用独立接收器验证了从表情库主动选择微信转发和贴图号的操作。批量分享核对了 GIF 与 PNG 的顺序、单张发送、九张上限，以及十张分两组时返回表情库后的选择状态。[Android 8 的表情分享回归](wechat-sticker-regression-0.27.0-alpha40-emulator-5592.json) · [Android 15 的 18 项微信入口与回归检查](wechat-sticker-0.27.0-alpha40-emulator-5590.json)
+
+两台模拟器分别从 GitHub、GitLab 下载并覆盖更新已签名的 alpha39。两种来源均实测了取消后重试、一次系统安装确认、已安装 APK 摘要校验，以及重新打开时显示 alpha40 已是最新版本。[Android 8 从 GitHub 更新](software-update-0.27.0-alpha40-emulator-5592-github.json) · [Android 15 从 GitLab 更新](software-update-0.27.0-alpha40-emulator-5590-gitlab.json)
 
 # Android 0.26.1-alpha39 验证
 

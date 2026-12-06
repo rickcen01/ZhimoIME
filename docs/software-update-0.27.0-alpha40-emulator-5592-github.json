@@ -1,0 +1,18 @@
+{
+  "version": "0.27.0-alpha40",
+  "serial": "emulator-5592",
+  "transport": "github",
+  "sourceConsent": true,
+  "scheduledCheckAndBadge": true,
+  "cancelAndRetry": true,
+  "keyboardUpdated": true,
+  "singlePackage": true,
+  "installConfirmations": 1,
+  "sha256": {
+    "ZhimoIME-0.27.0-alpha40.apk": "2d126a799f40ecb5ea752c22bc2bf7a784dfb6797018e740f6b41ad85a0c6217"
+  },
+  "latestVersionDisplayed": true,
+  "installedApkDigestVerified": true,
+  "selectedSource": "github",
+  "previousPublicRelease": "0.26.1-alpha39"
+}

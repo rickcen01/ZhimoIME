@@ -1,0 +1,14 @@
+{
+  "version": "0.27.0-alpha40",
+  "apkSha256": "2d126a799f40ecb5ea752c22bc2bf7a784dfb6797018e740f6b41ad85a0c6217",
+  "avd": "Zhimo_API35",
+  "target": "isolated synthetic share target",
+  "results": {
+    "current-file": "PASS active editor receives exact GIF bytes, name and size with a single read-only file grant",
+    "file-declined": "PASS decline offers manual forwarding without a second submission or automatic recipient picker",
+    "image-only": "PASS a wildcard image editor receives GIF bytes only after explicit image insertion",
+    "png-in-chat": "PASS static image stays on the current editor's image route",
+    "inline": "PASS current chat editor accepted the original bytes directly",
+    "plain": "PASS plain stays in keyboard with only the currently available destinations"
+  }
+}

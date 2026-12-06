@@ -14,8 +14,9 @@ from test_sticker_transfer import APK, adb, instrument, prepare
 
 
 def reset_test_editor(serial):
-    # The instrumentation will launch its own editor and request focus on that instance.
-    adb(serial, 'shell', 'am', 'force-stop', 'dev.zhimo.ime.test')
+    # CLEAR_TASK removes other packages' gallery and share activities from the editor's task as well.
+    adb(serial, 'shell', 'am', 'start', '-W', '-f', '0x10008000', '-n',
+        'dev.zhimo.ime.test/dev.zhimo.ime.TestEditorActivity')
 
 
 def seed_stickers(serial, mode, *, save=False):
