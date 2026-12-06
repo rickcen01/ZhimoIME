@@ -12,6 +12,18 @@ public final class UpgradeInstrumentation extends Instrumentation {
     @Override public void onStart() {
         Bundle report = new Bundle();
         try {
+            if (mode.startsWith("capacity-")) {
+                String message;
+                switch (mode) {
+                    case "capacity-seed": message=MemoryCapacityChecks.seed(getTargetContext()); break;
+                    case "capacity-grow": message=MemoryCapacityChecks.grow(getTargetContext()); break;
+                    case "capacity-ui": message=MemoryCapacityChecks.ui(this); break;
+                    case "capacity-verify": message=MemoryCapacityChecks.verify(getTargetContext()); break;
+                    case "capacity-recovery": message=MemoryCapacityChecks.recovery(getTargetContext()); break;
+                    default: throw new IllegalArgumentException(mode);
+                }
+                report.putString("stream",message); finish(-1,report); return;
+            }
             Class<?> cls = Class.forName("dev.zhimo.ime.MemoryVault");
             Object vault = call(cls, null, "get", new Class<?>[]{android.content.Context.class}, getTargetContext());
             if (mode.equals("seed")) {
@@ -21,7 +33,8 @@ public final class UpgradeInstrumentation extends Instrumentation {
                 call(cls, vault, "learn", new Class<?>[]{String.class,String.class,String.class,String.class,long.class,boolean.class},
                         "bei'jing","beijign","北京","upgrade.fixture",(Long)call(cls,vault,"generation",new Class<?>[]{}),true);
             }
-            List<?> entries = (List<?>) call(cls, vault, "snapshot", new Class<?>[]{});
+            List<?> entries = mode.equals("seed") ? (List<?>) call(cls, vault, "snapshot", new Class<?>[]{})
+                    : MemoryFixtures.all((MemoryVault)vault);
             require(entries.size() == 2, "both records survive");
             Object manual = null, auto = null;
             for (Object e : entries) { if ((Boolean) field(e,"manual")) manual = e; else auto = e; }
@@ -32,15 +45,15 @@ public final class UpgradeInstrumentation extends Instrumentation {
                 require((Integer) field(auto,"selectedUses") == 1 && ((List<?>) field(auto,"aliases")).contains("beijign"), "v2 explicit correction and original alias survive");
                 String id = (String) field(auto,"id");
                 call(cls, vault, "recordUse", new Class<?>[]{String.class,long.class}, id, (Long) call(cls, vault, "generation", new Class<?>[]{}));
-                Field singleton = cls.getDeclaredField("instance"); singleton.setAccessible(true); singleton.set(null, null);
+                MemoryFixtures.restart();
                 vault = call(cls, null, "get", new Class<?>[]{android.content.Context.class}, getTargetContext());
-                entries = (List<?>) call(cls, vault, "snapshot", new Class<?>[]{});
+                entries = MemoryFixtures.all((MemoryVault)vault);
                 boolean updated = false;
                 for (Object e : entries) if (field(e,"id").equals(id)) updated = (Integer) field(e,"uses") == 3;
-                require(entries.size() == 2 && updated, "upgraded vault writes and reloads v3 format");
+                require(entries.size() == 2 && updated, "upgraded vault writes and reloads encrypted rows");
             }
             report.putString("stream", "PASS actual APK upgrade " + mode + ": encrypted memory and preferences preserved\n"); finish(-1, report);
-        } catch (Throwable error) { report.putString("stream", "FAIL " + error + "\n"); finish(1, report); }
+        } catch (Throwable error) { report.putString("stream", "FAIL " + android.util.Log.getStackTraceString(error) + "\n"); finish(1, report); }
     }
     private static Object call(Class<?> cls, Object target, String name, Class<?>[] types, Object... args) throws Exception {
         Method method = cls.getDeclaredMethod(name, types); method.setAccessible(true); return method.invoke(target, args);

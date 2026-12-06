@@ -27,12 +27,27 @@ final class ClipCipher {
         Cipher c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(mode, key, new GCMParameterSpec(128, iv)); c.updateAAD(aad); return c;
     }
     byte[] seal(UUID id, byte[] plain) throws GeneralSecurityException {
-        byte[] iv = random(12), data = cipher(Cipher.ENCRYPT_MODE, enc, iv, uuid(id)).doFinal(plain);
+        return seal(uuid(id), plain);
+    }
+    byte[] seal(byte[] aad, byte[] plain) throws GeneralSecurityException {
+        byte[] iv = random(12), data = cipher(Cipher.ENCRYPT_MODE, enc, iv, aad).doFinal(plain);
         return ByteBuffer.allocate(12 + data.length).put(iv).put(data).array();
     }
     byte[] unseal(UUID id, byte[] data) throws GeneralSecurityException {
+        return unseal(uuid(id), data);
+    }
+    byte[] unseal(byte[] aad, byte[] data) throws GeneralSecurityException {
         if (data.length < 28) throw new GeneralSecurityException();
-        return cipher(Cipher.DECRYPT_MODE, enc, Arrays.copyOf(data, 12), uuid(id)).doFinal(data, 12, data.length - 12);
+        return cipher(Cipher.DECRYPT_MODE, enc, Arrays.copyOf(data, 12), aad).doFinal(data, 12, data.length - 12);
+    }
+    String lookupToken(String kind, String scope, String value) throws GeneralSecurityException {
+        Mac m = mac();
+        for (String field : new String[]{kind, scope, value}) {
+            byte[] bytes = field.getBytes(StandardCharsets.UTF_8);
+            m.update(ByteBuffer.allocate(4).putInt(bytes.length).array());
+            m.update(bytes);
+        }
+        return Base64.encodeToString(m.doFinal(), Base64.NO_WRAP);
     }
     private static byte[] uuid(UUID id) {
         return ByteBuffer.allocate(16).putLong(id.getMostSignificantBits()).putLong(id.getLeastSignificantBits()).array();

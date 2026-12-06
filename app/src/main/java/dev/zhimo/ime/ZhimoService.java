@@ -322,7 +322,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                 // Memory reads as well as writes are disabled in private fields.
                 Set<String> rejected = Collections.emptySet();
                 if (allowMemory && !prediction) {
-                    List<MemoryEntry> memories = vault.snapshot();
+                    List<MemoryEntry> memories = vault.candidates(code, numeric, app, correct);
                     rejected = Personalizer.rejectedTexts(memories, code, app);
                     result = Personalizer.rank(result, memories, code, numeric, prefix, app, now, correct, rejected);
                 }

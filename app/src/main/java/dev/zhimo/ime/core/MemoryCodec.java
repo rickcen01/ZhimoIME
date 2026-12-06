@@ -3,13 +3,13 @@ package dev.zhimo.ime.core;
 import java.io.*;
 import java.util.*;
 
-/** Versioned, bounded logical format; it is only ever persisted inside authenticated encryption. */
+/** Reads v1–v3 snapshots for migration. New storage calls this codec for a single encrypted row. */
 public final class MemoryCodec {
-    public static final int MAX_ENTRIES = 2000;
-    public static final int MAX_BYTES = 8 * 1024 * 1024;
+    public static final int LEGACY_MAX_ENTRIES = 2000;
+    public static final int LEGACY_MAX_BYTES = 8 * 1024 * 1024;
     private MemoryCodec() {}
     public static byte[] encode(List<MemoryEntry> entries) throws IOException {
-        if (entries.size() > MAX_ENTRIES) throw new IOException("Too many memory entries");
+        if (entries.size() > LEGACY_MAX_ENTRIES) throw new IOException("Too many entries in legacy snapshot");
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(bytes)) {
             out.writeInt(0x5a4d0003); out.writeInt(entries.size());
@@ -25,14 +25,14 @@ public final class MemoryCodec {
         return bytes.toByteArray();
     }
     public static List<MemoryEntry> decode(byte[] bytes) throws IOException {
-        if (bytes.length > MAX_BYTES) throw new IOException("Memory file too large");
+        if (bytes.length > LEGACY_MAX_BYTES) throw new IOException("Memory snapshot too large");
         List<MemoryEntry> entries = new ArrayList<>();
         Set<String> ids = new HashSet<>();
         try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(bytes))) {
             int version = in.readInt();
             if (version < 0x5a4d0001 || version > 0x5a4d0003) throw new IOException("Unsupported memory format");
             int count = in.readInt();
-            if (count < 0 || count > MAX_ENTRIES) throw new IOException("Invalid memory count");
+            if (count < 0 || count > LEGACY_MAX_ENTRIES) throw new IOException("Invalid snapshot count");
             for (int i = 0; i < count; i++) {
                 MemoryEntry e = new MemoryEntry(in.readUTF(), in.readUTF(), in.readUTF(), in.readUTF(),
                         in.readInt(), in.readLong(), in.readBoolean(), in.readBoolean());

@@ -374,7 +374,7 @@ public final class SmokeInstrumentation extends Instrumentation {
                 finish(-1,report); return;
             }
             if (mode.equals("inspect")) {
-                List<MemoryEntry> items = MemoryVault.get(context).snapshot();
+                List<MemoryEntry> items = MemoryFixtures.all(MemoryVault.get(context));
                 StringBuilder audit = new StringBuilder("MEMORY_AUDIT\n");
                 for (MemoryEntry e : items) audit.append(e.code).append('\t').append(e.text).append('\t').append(e.scope).append('\t').append(e.aliases).append('\t').append(e.uses).append('/').append(e.selectedUses).append('\n');
                 report.putString("stream", audit.toString()); finish(-1, report); return;
@@ -403,26 +403,26 @@ public final class SmokeInstrumentation extends Instrumentation {
             }
             MemoryVault vault = MemoryVault.get(context); check(vault.clear(), "initial vault reset");
             check(vault.add("ceshi", "知墨加密验证短语", "*"), "manual memory write");
-            File file = new File(context.getNoBackupFilesDir(), "memory.zmv");
+            File file = new File(context.getNoBackupFilesDir(), "memory-keys.zmv");
             byte[] sealed = Files.readAllBytes(file.toPath());
             check(!new String(sealed, java.nio.charset.StandardCharsets.UTF_8).contains("知墨加密验证短语"), "ciphertext does not contain plaintext");
             reloadVault(); vault = MemoryVault.get(context);
-            check(vault.snapshot().size() == 1 && vault.snapshot().get(0).text.equals("知墨加密验证短语"), "Keystore persistence roundtrip");
+            check(MemoryFixtures.all(vault).size() == 1 && MemoryFixtures.all(vault).get(0).text.equals("知墨加密验证短语"), "Keystore persistence roundtrip");
             long stale = vault.generation(); check(vault.clear(), "clear vault rotates key");
             vault.learn("beijing", "北京", "test.app", stale);
-            check(vault.snapshot().isEmpty(), "queued learning cannot resurrect cleared memory");
+            check(MemoryFixtures.all(vault).isEmpty(), "queued learning cannot resurrect cleared memory");
             vault.learn("beijing", "北京", "test.app", vault.generation());
-            check(vault.snapshot().size() == 1, "accepted selection learns");
-            String id = vault.snapshot().get(0).id;
+            check(MemoryFixtures.all(vault).size() == 1, "accepted selection learns");
+            String id = MemoryFixtures.all(vault).get(0).id;
             vault.recordUse(id, vault.generation());
-            check(vault.snapshot().size() == 1 && vault.snapshot().get(0).uses == 2, "T9/manual use updates original record without duplication");
-            check(vault.remove(id) && vault.snapshot().isEmpty(), "single entry deletion");
+            check(MemoryFixtures.all(vault).size() == 1 && MemoryFixtures.all(vault).get(0).uses == 2, "T9/manual use updates original record without duplication");
+            check(vault.remove(id) && MemoryFixtures.all(vault).isEmpty(), "single entry deletion");
             vault.recordUse(id, vault.generation());
-            check(vault.snapshot().isEmpty(), "stale personal candidate cannot reconstruct a deleted entry");
+            check(MemoryFixtures.all(vault).isEmpty(), "stale personal candidate cannot reconstruct a deleted entry");
             check(vault.add("ceshi", "测试", "*"), "tamper test setup");
             sealed = Files.readAllBytes(file.toPath()); sealed[sealed.length - 1] ^= 1; Files.write(file.toPath(), sealed);
             reloadVault(); vault = MemoryVault.get(context);
-            check(!vault.healthy() && vault.snapshot().isEmpty(), "GCM tampering fails closed");
+            check(!vault.healthy() && MemoryFixtures.all(vault).isEmpty(), "GCM tampering fails closed");
             check(vault.clear() && vault.healthy(), "explicit recovery after corruption");
             passed += DailyChecks.run(context, report);
             report.putString("stream", "PASS " + passed + " Android engine/vault assertions\n"
@@ -486,6 +486,6 @@ public final class SmokeInstrumentation extends Instrumentation {
         }
     }
     private static void reloadVault() throws Exception {
-        java.lang.reflect.Field field = MemoryVault.class.getDeclaredField("instance"); field.setAccessible(true); field.set(null, null);
+        MemoryFixtures.restart();
     }
 }

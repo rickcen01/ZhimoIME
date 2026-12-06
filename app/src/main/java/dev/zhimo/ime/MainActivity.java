@@ -117,10 +117,10 @@ public final class MainActivity extends Activity {
         connection.setText(selected
                 ? "知墨已就绪 · 可以在下方试用" : enabled ? "已启用 · 还需切换到知墨" : "完成下面两步，即可在任何输入框使用");
         new Thread(() -> {
-            MemoryVault vault = MemoryVault.get(this); int count = vault.snapshot().size(); boolean healthy = vault.healthy();
+            MemoryVault vault = MemoryVault.get(this); long count = vault.count(); boolean healthy = vault.healthy();
             runOnUiThread(() -> { if (!isDestroyed()) memoryCount.setText(healthy
                     ? "已保存 " + count + " 条记忆 · 自动学习按应用隔离\n你可以查看、置顶或随时删除。"
-                    : "记忆库暂不可用，基础输入仍可使用。请在记忆库中重置。"); });
+                    : "记忆库暂不可用，请稍后重试。基础输入仍可使用。"); });
         }, "zhimo-memory-status").start();
     }
 }

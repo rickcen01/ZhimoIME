@@ -17,7 +17,9 @@ public final class MemoryActivity extends Activity {
     private String filter = "";
     private MemoryVault vault;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
-    private int renderSerial, shownLimit = 25;
+    private volatile int renderSerial;
+    private MemoryDatabase.Position start;
+    private final List<MemoryDatabase.Position> previous = new ArrayList<>();
     @Override public void onCreate(Bundle state) {
         super.onCreate(state); vault = MemoryVault.get(this);
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
@@ -32,7 +34,7 @@ public final class MemoryActivity extends Activity {
         search.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         body.addView(search); search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int start, int n, int after) {}
-            public void onTextChanged(CharSequence s, int start, int before, int n) { filter = s.toString(); shownLimit = 25; render(); }
+            public void onTextChanged(CharSequence s, int start, int before, int n) { filter = s.toString(); firstPage(); }
             public void afterTextChanged(Editable e) {}
         });
         Ui.gap(body, 12); count = Ui.text(this, "", 13, Ui.MUTED, false); body.addView(count);
@@ -45,22 +47,31 @@ public final class MemoryActivity extends Activity {
                 }).show());
         render();
     }
-    private void render() {
+    private void render() { render(false); }
+    private void render(boolean scrollToResults) {
         if (list == null) return;
         int ticket = ++renderSerial;
+        String query = filter;
+        MemoryDatabase.Position after = start;
         io.execute(() -> {
-            List<MemoryEntry> entries = vault.snapshot(); boolean healthy = vault.healthy();
-            entries.sort(Comparator.comparing((MemoryEntry e) -> !e.pinned).thenComparingLong(e -> -e.updated));
-            runOnUiThread(() -> { if (!isDestroyed() && ticket == renderSerial) showEntries(entries, healthy); });
+            if (ticket != renderSerial) return;
+            MemoryDatabase.Page page = vault.page(query,after,() -> ticket == renderSerial);
+            boolean healthy = vault.healthy();
+            runOnUiThread(() -> {
+                if (isDestroyed() || ticket != renderSerial) return;
+                showEntries(page, healthy);
+                if (scrollToResults) list.post(() -> {
+                    if (ticket == renderSerial) list.requestRectangleOnScreen(new android.graphics.Rect(0,0,1,1), true);
+                });
+            });
         });
     }
-    private void showEntries(List<MemoryEntry> entries, boolean healthy) {
+    private void firstPage() { start = null; previous.clear(); render(); }
+    private void showEntries(MemoryDatabase.Page page, boolean healthy) {
         list.removeAllViews();
-        count.setText(healthy ? "共 " + entries.size() + " 条 · 仅保存在这台设备" : "记忆库无法解密。请清空后重新开始；基础输入不受影响。");
-        int shown = 0;
-        for (MemoryEntry e : entries) {
-            if (!e.text.contains(filter) && !e.code.contains(filter.toLowerCase(Locale.ROOT)) && !e.aliases.toString().contains(filter.toLowerCase(Locale.ROOT))) continue;
-            if (++shown > shownLimit) break;
+        count.setText(healthy ? "共 " + page.total + " 条 · 无条数上限 · 本机加密保存" : "记忆库暂不可用，请稍后重试。");
+        int pageSerial = renderSerial;
+        for (MemoryEntry e : page.rows) {
             LinearLayout card = Ui.card(list);
             card.addView(Ui.text(this, (e.pinned ? "★  " : "") + e.text, 18, Ui.INK, true));
             Ui.gap(card, 5); card.addView(Ui.text(this, e.code + "  ·  " + (e.rejected ? "已隐藏这组纠错" : e.manual ? "手动添加" : "选词学习 · " + e.uses + " 次"), 13, Ui.GREEN, false));
@@ -75,12 +86,23 @@ public final class MemoryActivity extends Activity {
             remove.setOnClickListener(v -> { v.setEnabled(false); mutate(() -> vault.remove(e.id), ""); });
             Ui.gap(list, 10);
         }
-        if (shown == 0) {
-            LinearLayout empty = Ui.card(list); empty.addView(Ui.text(this, "给习惯，一点时间。", 21, Ui.INK, true));
-            Ui.gap(empty, 8); empty.addView(Ui.text(this, "选中并上屏的短中文词会逐渐出现在这里。\n也可以手动添加你常用的术语或回复。", 14, Ui.MUTED, false));
-        } else if (shown > shownLimit) {
-            Button more = Ui.button(this, "继续显示", false); list.addView(more);
-            more.setOnClickListener(v -> { shownLimit += 25; render(); });
+        if (page.rows.isEmpty() && healthy) {
+            String hint = filter.isEmpty() ? "选中并上屏的短中文词会逐渐出现在这里，也可以手动添加常用语。" : "没有找到匹配的记忆";
+            list.addView(Ui.text(this, hint, 14, Ui.MUTED, false));
+        }
+        if (!previous.isEmpty()) {
+            Button back = Ui.button(this, "上一页", false); list.addView(back);
+            back.setOnClickListener(v -> {
+                if (pageSerial != renderSerial) return;
+                start = previous.remove(previous.size()-1); render(true);
+            });
+        }
+        if (page.next != null) {
+            Button more = Ui.button(this, "下一页", false); list.addView(more);
+            more.setOnClickListener(v -> {
+                if (pageSerial != renderSerial) return;
+                previous.add(start); start = page.next; render(true);
+            });
         }
     }
     private void addPhrase() {
@@ -104,7 +126,7 @@ public final class MemoryActivity extends Activity {
                 runOnUiThread(() -> {
                     if (isDestroyed()) return;
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-                    if (ok) { dialog.dismiss(); render(); } else toast("保存失败，或记忆库已满");
+                    if (ok) { dialog.dismiss(); firstPage(); } else toast("保存失败，请检查设备可用空间并重试");
                 });
             });
         })); dialog.show();
@@ -113,7 +135,7 @@ public final class MemoryActivity extends Activity {
     private void mutate(java.util.function.BooleanSupplier action, String message) {
         io.execute(() -> {
             boolean ok = action.getAsBoolean();
-            runOnUiThread(() -> { if (isDestroyed()) return; if (!ok) toast("保存失败，请重试"); else if (!message.isEmpty()) toast(message); render(); });
+            runOnUiThread(() -> { if (isDestroyed()) return; if (!ok) toast("保存失败，请重试"); else if (!message.isEmpty()) toast(message); firstPage(); });
         });
     }
     @Override public void onDestroy() { renderSerial++; io.shutdown(); super.onDestroy(); }

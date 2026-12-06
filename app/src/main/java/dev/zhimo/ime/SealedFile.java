@@ -59,7 +59,14 @@ final class SealedFile {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.DECRYPT_MODE, key(false), new GCMParameterSpec(128, sealed, 1, 12));
         cipher.updateAAD(aad);
-        return cipher.doFinal(sealed, 13, sealed.length - 13);
+        byte[] plain = new byte[sealed.length - 29];
+        try {
+            transformLegacy(cipher, sealed, 13, plain, 0);
+            return plain;
+        } catch (GeneralSecurityException | RuntimeException error) {
+            Arrays.fill(plain, (byte) 0);
+            throw error;
+        }
     }
     void writeLegacy(byte[] plain) throws IOException, GeneralSecurityException {
         if (plain.length > limit) throw new IOException("Oversized vault");
@@ -67,10 +74,21 @@ final class SealedFile {
         cipher.init(Cipher.ENCRYPT_MODE, key(true)); cipher.updateAAD(aad);
         byte[] iv = cipher.getIV();
         if (iv.length != 12) throw new IOException("Invalid nonce");
-        byte[] sealed = new byte[13 + cipher.getOutputSize(plain.length)];
+        byte[] sealed = new byte[13 + plain.length + 16];
         sealed[0] = 1; System.arraycopy(iv, 0, sealed, 1, 12);
-        cipher.doFinal(plain, 0, plain.length, sealed, 13);
+        transformLegacy(cipher, plain, 0, sealed, 13);
         atomicWrite(sealed, false);
+    }
+    // Android 8 Keystore can truncate intermediate output when one call spans several IPC chunks.
+    private static void transformLegacy(Cipher cipher, byte[] input, int from, byte[] output, int to)
+            throws GeneralSecurityException {
+        final int chunk = 32 * 1024;
+        while (input.length - from > chunk) {
+            to += cipher.update(input, from, chunk, output, to);
+            from += chunk;
+        }
+        to += cipher.doFinal(input, from, input.length - from, output, to);
+        if (to != output.length) throw new GeneralSecurityException("Incomplete legacy payload");
     }
     private Cipher payloadCipher(int mode, byte[] rawKey, byte[] header) throws GeneralSecurityException {
         Cipher payload = Cipher.getInstance("AES/GCM/NoPadding");

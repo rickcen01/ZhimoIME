@@ -1,173 +1,176 @@
 package dev.zhimo.ime;
 
 import android.content.Context;
-import dev.zhimo.ime.core.*;
+import android.database.sqlite.SQLiteDatabaseCorruptException;
+import dev.zhimo.ime.core.MemoryEntry;
+import dev.zhimo.ime.core.PrivacyPolicy;
+import java.io.IOException;
+import java.security.GeneralSecurityException;
 import java.util.*;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.function.BooleanSupplier;
 
-/** One process, one vault. Synchronized transactions prevent stale saves resurrecting deleted entries. */
+/** Serializes mutations. Indexed WAL readers run independently of writes after the first open. */
 final class MemoryVault {
-    private static final String ALIAS = "zhimo.memory.v1";
     private static MemoryVault instance;
-    static synchronized MemoryVault get(Context context) {
-        if (instance == null) instance = new MemoryVault(context.getApplicationContext());
+    static synchronized MemoryVault get(Context c) {
+        if (instance == null) instance = new MemoryVault(c.getApplicationContext());
         return instance;
     }
-    private final SealedFile file;
-    private volatile List<MemoryEntry> entries = Collections.emptyList();
-    private volatile boolean loaded, failed;
+    private final Context context;
+    private final ReentrantReadWriteLock lifetime = new ReentrantReadWriteLock();
+    private volatile MemoryDatabase store;
+    private volatile boolean failed;
     private volatile long generation;
+    private MemoryVault(Context c) { context = c; }
+
     static final class Receipt {
-        final MemoryEntry before, after, evicted;
+        final MemoryDatabase.Row before, after;
         final long generation;
-        Receipt(MemoryEntry before, MemoryEntry after, long generation) { this(before, after, generation, null); }
-        Receipt(MemoryEntry before, MemoryEntry after, long generation, MemoryEntry evicted) {
-            this.before = before; this.after = after; this.generation = generation; this.evicted = evicted;
+        Receipt(MemoryDatabase.Row before, MemoryDatabase.Row after, long generation) {
+            this.before = before; this.after = after; this.generation = generation;
         }
     }
-    private MemoryVault(Context context) {
-        file = new SealedFile(context, "memory.zmv", ALIAS, "Zhimo memory version 1", MemoryCodec.MAX_BYTES);
+    private void ensureOpen() {
+        if (store != null || failed) return;
+        synchronized (this) {
+            if (store == null && !failed) {
+                try { store = MemoryDatabase.open(context); }
+                catch (Exception error) { failure(error); }
+            }
+        }
+    }
+    private void failure(Exception error) {
+        // Authentication or format failures require an explicit reset. Transient storage errors may be retried.
+        if (error instanceof GeneralSecurityException || error instanceof IOException || error instanceof SQLiteDatabaseCorruptException)
+            failed = true;
     }
     long generation() { return generation; }
-    boolean healthy() { loadForRead(); return !failed; }
-    List<MemoryEntry> snapshot() {
-        loadForRead(); return failed ? Collections.emptyList() : new ArrayList<>(entries);
+    boolean healthy() { ensureOpen(); return store != null && !failed; }
+    private interface Operation<T> { T run(MemoryDatabase data) throws Exception; }
+    private <T> T read(T fallback, Operation<T> op) {
+        ensureOpen();
+        lifetime.readLock().lock();
+        try {
+            if (failed || store == null) return fallback;
+            return op.run(store);
+        } catch (Exception error) { failure(error); return fallback; }
+        finally { lifetime.readLock().unlock(); }
     }
-    private void loadForRead() {
-        if (!loaded) synchronized (this) { ensureLoaded(); }
+    // Callers hold the mutation lock through commit and generation changes.
+    private <T> T write(T fallback, Operation<T> op) {
+        ensureOpen();
+        if (failed || store == null) return fallback;
+        try {
+            store.db.beginTransactionNonExclusive();
+            try {
+                T result = op.run(store);
+                if (failed) return fallback;
+                store.db.setTransactionSuccessful();
+                return result;
+            } finally { store.db.endTransaction(); }
+        } catch (Exception error) { failure(error); return fallback; }
     }
-    synchronized void learn(String code, String text, String scope, long ticket) {
-        learn(code, code, text, scope, ticket, false);
+    long count() { return read(0L, MemoryDatabase::count); }
+    List<MemoryEntry> candidates(String code, boolean numeric, String scope, boolean repairs) {
+        return read(Collections.emptyList(), s -> s.candidates(code, numeric, scope, repairs));
     }
+    MemoryDatabase.Page page(String filter, MemoryDatabase.Position after, BooleanSupplier current) {
+        return read(new MemoryDatabase.Page(), s -> s.page(filter, after, current));
+    }
+    void learn(String code, String text, String scope, long ticket) { learn(code, code, text, scope, ticket, false); }
     synchronized Receipt learn(String code, String original, String text, String scope, long ticket, boolean explicit) {
-        ensureLoaded();
-        if (failed || ticket != generation || scope == null || scope.isEmpty()
-                || !PrivacyPolicy.learnable(code, text) || !PrivacyPolicy.learnable(original, text)) return null;
-        List<MemoryEntry> next = new ArrayList<>(entries);
-        for (int i = 0; i < next.size(); i++) {
-            MemoryEntry e = next.get(i);
-            if (!e.manual && !e.rejected && e.text.equals(text) && e.scope.equals(scope)) {
-                MemoryEntry updated = e.used(System.currentTimeMillis(), explicit).withCodes(code, original);
-                next.set(i, updated);
-                return persist(next) ? new Receipt(e, updated, generation) : null;
+        if (ticket != generation || !localScope(scope) || !PrivacyPolicy.learnable(code,text)
+                || !PrivacyPolicy.learnable(original,text)) return null;
+        return write(null, s -> {
+            long now = System.currentTimeMillis();
+            for (MemoryDatabase.Row before : s.sameWord(scope,text)) {
+                MemoryEntry e = before.entry;
+                if (!e.manual && !e.rejected) {
+                    MemoryEntry after = e.used(now,explicit).withCodes(code,original);
+                    return new Receipt(before,s.write(before,after,s.nextOrder()),generation);
+                }
             }
-        }
-        MemoryEntry evicted = null;
-        if (next.size() >= MemoryCodec.MAX_ENTRIES) {
-            MemoryEntry oldest = next.stream().filter(e -> !e.manual && !e.pinned && !e.rejected)
-                    .min(Comparator.comparingLong(e -> e.updated)).orElse(null);
-            if (oldest == null) return null;
-            next.remove(oldest); evicted = oldest;
-        }
-        MemoryEntry created = new MemoryEntry(UUID.randomUUID().toString(), code, text, scope, 1,
-                System.currentTimeMillis(), false, false, explicit ? 1 : 0, Collections.emptyList()).withCodes(code, original);
-        next.add(created);
-        return persist(next) ? new Receipt(null, created, generation, evicted) : null;
+            MemoryEntry added = new MemoryEntry(UUID.randomUUID().toString(),code,text,scope,1,now,false,false,
+                    explicit ? 1 : 0,Collections.emptyList()).withCodes(code,original);
+            return new Receipt(null,s.write(null,added,s.nextOrder()),generation);
+        });
+    }
+    private static boolean localScope(String scope) {
+        return scope != null && !scope.isEmpty() && scope.length() <= 256 && !scope.equals("*");
     }
     synchronized boolean reject(String original, String text, String scope, long ticket) {
-        ensureLoaded();
-        if (failed || ticket != generation || scope == null || scope.isEmpty() || scope.equals("*")
-                || !PrivacyPolicy.learnable(original, text)) return false;
-        List<MemoryEntry> next = new ArrayList<>(entries);
-        for (MemoryEntry e : next) if (e.rejected && e.code.equals(original) && e.text.equals(text) && e.scope.equals(scope)) return true;
-        if (next.size() >= MemoryCodec.MAX_ENTRIES) {
-            MemoryEntry oldest = next.stream().filter(e -> !e.manual && !e.pinned && !e.rejected)
-                    .min(Comparator.comparingLong(e -> e.updated)).orElse(null);
-            if (oldest == null) return false;
-            next.remove(oldest);
-        }
-        next.add(new MemoryEntry(UUID.randomUUID().toString(), original, text, scope, 0,
-                System.currentTimeMillis(), false, false, 0, Collections.emptyList(), true));
-        if (!persist(next)) return false;
-        generation++;
-        return true;
+        if (ticket != generation || !localScope(scope) || !PrivacyPolicy.learnable(original,text)) return false;
+        Boolean inserted = write(null, s -> {
+            for (MemoryDatabase.Row row : s.sameWord(scope,text))
+                if (row.entry.rejected && row.entry.code.equals(original)) return false;
+            MemoryEntry e = new MemoryEntry(UUID.randomUUID().toString(),original,text,scope,0,System.currentTimeMillis(),
+                    false,false,0,Collections.emptyList(),true);
+            s.write(null,e,s.nextOrder());
+            return true;
+        });
+        if (Boolean.TRUE.equals(inserted)) generation++;
+        return inserted != null;
     }
     synchronized boolean add(String code, String text, String scope) {
-        ensureLoaded();
-        if (failed || entries.size() >= MemoryCodec.MAX_ENTRIES || !code.matches("[a-z']{1,80}")
-                || text.trim().isEmpty() || text.length() > 400) return false;
-        List<MemoryEntry> next = new ArrayList<>(entries);
-        next.removeIf(e -> e.code.equals(code) && e.text.equals(text) && e.scope.equals(scope));
-        next.add(new MemoryEntry(UUID.randomUUID().toString(), code, text, scope, 1,
-                System.currentTimeMillis(), true, true));
-        generation++;
-        return persist(next);
+        if (code == null || !code.matches("[a-z']{1,80}") || text == null || text.trim().isEmpty() || text.length() > 400
+                || scope == null || scope.isEmpty() || scope.length() > 256) return false;
+        boolean ok = write(false, s -> {
+            for (MemoryDatabase.Row row : s.sameWord(scope,text))
+                if (row.entry.code.equals(code)) s.remove(row.entry.id);
+            s.write(null, new MemoryEntry(UUID.randomUUID().toString(),code,text,scope,1,System.currentTimeMillis(),true,true),s.nextOrder());
+            return true;
+        });
+        if (ok) generation++;
+        return ok;
     }
-    synchronized void recordUse(String id, long ticket) {
-        recordUse(id, ticket, false);
-    }
-    synchronized Receipt recordUse(String id, long ticket, boolean explicit) {
-        return recordUse(id, ticket, explicit, "", "");
-    }
+    void recordUse(String id, long ticket) { recordUse(id,ticket,false); }
+    Receipt recordUse(String id, long ticket, boolean explicit) { return recordUse(id,ticket,explicit,"",""); }
     synchronized Receipt recordUse(String id, long ticket, boolean explicit, String canonical, String original) {
-        ensureLoaded();
-        if (failed || ticket != generation) return null;
-        List<MemoryEntry> next = new ArrayList<>(entries);
-        for (int i = 0; i < next.size(); i++) {
-            if (next.get(i).id.equals(id) && !next.get(i).rejected) {
-                MemoryEntry before = next.get(i), after = before.used(System.currentTimeMillis(), explicit);
-                if (explicit && PrivacyPolicy.learnable(canonical, before.text) && PrivacyPolicy.learnable(original, before.text))
-                    after = after.withCodes(before.manual ? before.code : canonical, original);
-                next.set(i, after); return persist(next) ? new Receipt(before, after, generation) : null;
-            }
-        }
-        // Deleted records are never reconstructed from an old displayed candidate.
-        return null;
+        if (ticket != generation || id == null) return null;
+        return write(null, s -> {
+            MemoryDatabase.Row before = s.find(id);
+            if (before == null || before.entry.rejected) return null;
+            MemoryEntry e = before.entry.used(System.currentTimeMillis(),explicit);
+            if (explicit && PrivacyPolicy.learnable(canonical,e.text) && PrivacyPolicy.learnable(original,e.text))
+                e = e.withCodes(e.manual ? e.code : canonical,original);
+            return new Receipt(before,s.write(before,e,s.nextOrder()),generation);
+        });
     }
     synchronized boolean undo(Receipt receipt) {
-        ensureLoaded();
-        if (failed || receipt == null || receipt.generation != generation) return false;
-        List<MemoryEntry> next = new ArrayList<>(entries);
-        for (int i = 0; i < next.size(); i++) if (next.get(i) == receipt.after) {
-            if (receipt.before == null) next.remove(i); else next.set(i, receipt.before);
-            if (receipt.evicted != null && next.size() < MemoryCodec.MAX_ENTRIES
-                    && next.stream().noneMatch(e -> e.id.equals(receipt.evicted.id))) next.add(receipt.evicted);
-            return persist(next);
-        }
-        return false; // A later change or deletion must never be overwritten by undo.
+        if (receipt == null || receipt.generation != generation) return false;
+        return write(false, s -> {
+            String id = receipt.after.entry.id;
+            MemoryDatabase.Row current = s.find(id);
+            if (current == null || !Arrays.equals(current.sealed,receipt.after.sealed)) return false;
+            if (receipt.before == null) s.remove(id);
+            else s.install(current,receipt.before);
+            return true;
+        });
     }
     synchronized boolean remove(String id) {
-        ensureLoaded(); generation++;
-        if (failed) return false;
-        List<MemoryEntry> next = new ArrayList<>(entries);
-        next.removeIf(e -> e.id.equals(id));
-        return persist(next);
+        generation++;
+        return write(false, s -> { s.remove(id); return true; });
     }
     synchronized boolean pin(String id, boolean value) {
-        ensureLoaded(); generation++;
-        if (failed) return false;
-        List<MemoryEntry> next = new ArrayList<>(entries);
-        for (int i = 0; i < next.size(); i++) if (next.get(i).id.equals(id) && !next.get(i).rejected) next.set(i, next.get(i).pin(value));
-        return persist(next);
+        generation++;
+        return write(false, s -> {
+            MemoryDatabase.Row row = s.find(id);
+            if (row != null && !row.entry.rejected) s.write(row,row.entry.pin(value),row.recent);
+            return true;
+        });
     }
     synchronized void invalidatePending() { generation++; }
     synchronized boolean clear() {
         generation++;
-        // Remove ciphertext and rotate the per-install key. No plaintext export or backup exists.
+        lifetime.writeLock().lock();
         try {
-            file.erase();
-            entries = new ArrayList<>(); loaded = true; failed = false;
+            if (store != null) store.db.close();
+            store = null;
+            MemoryDatabase.erase(context);
+            failed = false;
             return true;
-        } catch (Exception error) { entries = Collections.emptyList(); failed = true; return false; }
-    }
-    private void ensureLoaded() {
-        if (loaded) return;
-        try {
-            byte[] plain = file.read();
-            if (plain == null) return;
-            try { entries = MemoryCodec.decode(plain); } finally { Arrays.fill(plain, (byte) 0); }
-        } catch (Exception error) {
-            // Fail closed; keep damaged ciphertext for an explicit user reset, never overwrite silently.
-            entries = Collections.emptyList(); failed = true;
-        } finally { loaded = true; }
-    }
-    private boolean persist(List<MemoryEntry> next) {
-        byte[] plain = null;
-        try {
-            plain = MemoryCodec.encode(next);
-            file.writeLegacy(plain);
-            entries = next; return true;
-        } catch (Exception error) {
-            failed = true; return false;
-        } finally { if (plain != null) Arrays.fill(plain, (byte) 0); }
+        } catch (Exception error) { failed = true; return false; }
+        finally { lifetime.writeLock().unlock(); }
     }
 }

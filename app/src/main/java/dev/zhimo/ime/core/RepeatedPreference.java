@@ -12,7 +12,7 @@ final class RepeatedPreference {
     static List<Candidate> apply(List<Candidate> base, List<MemoryEntry> memories, String code,
                                  String scope, long now, Set<String> blockedPhrases) {
         if (code.length() < 6 || code.length() > 48) return base;
-        String two = unit(code, 2), three = unit(code, 3);
+        String two = MemoryCodes.repeatedUnit(code, 2), three = MemoryCodes.repeatedUnit(code, 3);
         if (two == null && three == null) return base;
         for (int i = 0; i < code.length(); i++)
             if (code.charAt(i) < 'a' || code.charAt(i) > 'z') return base;
@@ -55,13 +55,6 @@ final class RepeatedPreference {
         // Committing this new phrase must learn a separate entry from its source word.
         next.add(0, phrase.corrected(MemoryCodes.flat(spelling), code.length()));
         return next;
-    }
-
-    private static String unit(String code, int copies) {
-        int size = code.length() / copies;
-        if (size < 3 || size * copies != code.length()
-                || !code.regionMatches(size, code, 0, code.length() - size)) return null;
-        return code.substring(0, size);
     }
 
     private static String repeat(String value, String separator, int count) {

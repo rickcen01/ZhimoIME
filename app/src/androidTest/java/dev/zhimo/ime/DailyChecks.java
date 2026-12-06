@@ -3,14 +3,10 @@ package dev.zhimo.ime;
 import android.content.Context;
 import android.os.Bundle;
 import dev.zhimo.ime.core.*;
-import java.io.*;
-import java.nio.file.Files;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.security.KeyStore;
 import java.util.*;
 import java.util.concurrent.*;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKey;
 
 /** Real JNI and Keystore regressions for daily typing. Fixtures are synthetic. */
 final class DailyChecks {
@@ -79,38 +75,39 @@ final class DailyChecks {
         check(vault.reject("nihap", "你好", "fixture.app", rejectedTicket), "saves negative feedback to real vault");
         check(!vault.reject("nihap", "你好", "fixture.app", rejectedTicket), "stale correction feedback is dropped");
         reload(); vault = MemoryVault.get(context);
-        check(vault.snapshot().size() == 1 && vault.snapshot().get(0).rejected, "negative feedback survives process restart");
-        check(vault.remove(vault.snapshot().get(0).id) && vault.snapshot().isEmpty(), "negative feedback is removable");
+        check(MemoryFixtures.all(vault).size() == 1 && MemoryFixtures.all(vault).get(0).rejected, "negative feedback survives process restart");
+        check(vault.remove(MemoryFixtures.all(vault).get(0).id) && MemoryFixtures.all(vault).isEmpty(), "negative feedback is removable");
         verifyHotwords(context);
         long ticket = vault.generation();
         MemoryVault.Receipt created = vault.learn("ni'hao", "64426", "你好", "fixture.app", ticket, true);
-        check(created != null && vault.snapshot().get(0).aliases.contains("64426"), "T9 saves canonical and original code");
+        check(created != null && MemoryFixtures.all(vault).get(0).aliases.contains("64426"), "T9 saves canonical and original code");
         MemoryVault.Receipt used = vault.learn("n'h", "nh", "你好", "fixture.app", ticket, true);
-        MemoryEntry entry = vault.snapshot().get(0);
-        check(vault.snapshot().size() == 1 && entry.uses == 2 && entry.selectedUses == 2 && entry.code.equals("ni'hao") && entry.aliases.contains("nh"), "abbreviation and T9 selections merge into one preference");
-        check(vault.undo(used) && vault.snapshot().get(0).uses == 1 && !vault.snapshot().get(0).aliases.contains("nh"), "undo restores preceding preference and aliases");
-        check(vault.undo(created) && vault.snapshot().isEmpty(), "undo removes newly learned word");
+        MemoryEntry entry = MemoryFixtures.all(vault).get(0);
+        check(MemoryFixtures.all(vault).size() == 1 && entry.uses == 2 && entry.selectedUses == 2 && entry.code.equals("ni'hao") && entry.aliases.contains("nh"), "abbreviation and T9 selections merge into one preference");
+        check(vault.undo(used) && MemoryFixtures.all(vault).get(0).uses == 1 && !MemoryFixtures.all(vault).get(0).aliases.contains("nh"), "undo restores preceding preference and aliases");
+        check(vault.undo(created) && MemoryFixtures.all(vault).isEmpty(), "undo removes newly learned word");
         created = vault.learn("bei'jing", "beijing", "北京", "fixture.app", vault.generation(), true);
-        check(vault.remove(vault.snapshot().get(0).id) && !vault.undo(created) && vault.snapshot().isEmpty(), "undo cannot resurrect explicitly deleted memory");
-        check(vault.add("ceshi", "建立密钥", "*"), "initialize real Keystore key");
+        check(vault.remove(MemoryFixtures.all(vault).get(0).id) && !vault.undo(created) && MemoryFixtures.all(vault).isEmpty(), "undo cannot resurrect explicitly deleted memory");
+        check(vault.clear(), "start a legacy migration fixture");
         List<MemoryEntry> fixtures = new ArrayList<>();
-        for (int i = 0; i < MemoryCodec.MAX_ENTRIES; i++) fixtures.add(new MemoryEntry("fixture-" + i, "ji'yi", "记忆", "fixture.app", 2, i, false, false));
-        writeEncrypted(context, MemoryCodec.encode(fixtures)); reload(); vault = MemoryVault.get(context);
-        check(vault.snapshot().size() == MemoryCodec.MAX_ENTRIES, "full 2000-entry encrypted vault loads");
+        for (int i = 0; i < MemoryCodec.LEGACY_MAX_ENTRIES; i++) fixtures.add(new MemoryEntry("fixture-" + i, "ji'yi", "记忆", "fixture.app", 2, i, false, false));
+        MemoryFixtures.writeLegacy(context, fixtures); reload(); vault = MemoryVault.get(context);
+        check(vault.count() == fixtures.size(), "full legacy encrypted vault migrates");
         MemoryVault readVault = vault; ExecutorService reader = Executors.newSingleThreadExecutor();
         try {
             synchronized (readVault) {
-                Future<Integer> size = reader.submit(() -> readVault.snapshot().size());
-                check(size.get(2, TimeUnit.SECONDS) == MemoryCodec.MAX_ENTRIES, "candidate reads do not wait for vault writer lock");
+                Future<Long> size = reader.submit(readVault::count);
+                check(size.get(2, TimeUnit.SECONDS) == fixtures.size(), "reads do not wait for vault writer lock");
             }
         } finally { reader.shutdownNow(); }
         long start = System.nanoTime();
         created = vault.learn("zhong'guo", "zhongguo", "中国", "fixture.app", vault.generation(), true);
         report.putLong("fullVaultWriteMs", (System.nanoTime() - start) / 1_000_000);
-        check(created != null && vault.snapshot().size() == MemoryCodec.MAX_ENTRIES && vault.snapshot().stream().noneMatch(e -> e.id.equals("fixture-0")), "full vault evicts oldest unpinned automatic word");
-        check(vault.undo(created) && vault.snapshot().stream().anyMatch(e -> e.id.equals("fixture-0")), "undo also restores entry evicted at capacity");
+        check(created != null && vault.count() == fixtures.size()+1, "learning beyond the previous cap keeps every row");
+        check(vault.undo(created) && vault.count() == fixtures.size()
+                && vault.candidates("jiyi",false,"fixture.app",false).stream().anyMatch(e -> e.id.equals("fixture-0")), "undo preserves the oldest word");
         start = System.nanoTime();
-        for (int i = 0; i < 20; i++) Personalizer.rank(Collections.emptyList(), vault.snapshot(), "jiyi", false, "fixture.app", 3000);
+        for (int i = 0; i < 20; i++) Personalizer.rank(Collections.emptyList(), vault.candidates("beijing",false,"fixture.app",true), "beijing", false, "fixture.app", 3000);
         report.putLong("fullVaultRankAverageMs", (System.nanoTime() - start) / 20_000_000);
         check(vault.clear(), "daily fixture cleanup");
         verifyRepeatedPreference(context, vault, liangxiBase);
@@ -143,7 +140,7 @@ final class DailyChecks {
         MemoryVault.Receipt single = vault.learn("lian'xi", "liangxi", "练习", scope, vault.generation(), true);
         check(single != null, "explicit single-word choice is recorded");
         reload(); vault = MemoryVault.get(context);
-        List<MemoryEntry> remembered = vault.snapshot();
+        List<MemoryEntry> remembered = MemoryFixtures.all(vault);
         long now = System.currentTimeMillis();
         check(remembered.size() == 1 && remembered.get(0).aliases.contains("liangxi"), "single-word spelling survives encrypted reload");
         List<Candidate> scoped = TypoCandidates.afterLocalRanking(Personalizer.rank(base, remembered, keys, false, "", scope, now, true));
@@ -158,16 +155,16 @@ final class DailyChecks {
                 "a different app cannot promote the remembered repeat");
         check(Personalizer.rank(base, remembered, keys, false, "", scope, now, false).get(0).text.equals(base.get(0).text),
                 "disabling correction prevents single-word memory from synthesizing a repeat");
-        check(vault.snapshot().size() == 1 && vault.snapshot().get(0).uses == 1, "preview does not learn a repeated phrase");
+        check(MemoryFixtures.all(vault).size() == 1 && MemoryFixtures.all(vault).get(0).uses == 1, "preview does not learn a repeated phrase");
         MemoryVault.Receipt repeated = vault.learn(MemoryCodes.canonical(keys, chosen), keys, chosen.text, scope, vault.generation(), true);
-        check(repeated != null && !repeated.after.id.equals(single.after.id), "selecting the repeat creates a separate phrase");
+        check(repeated != null && !repeated.after.entry.id.equals(single.after.entry.id), "selecting the repeat creates a separate phrase");
         reload(); vault = MemoryVault.get(context);
-        List<MemoryEntry> saved = vault.snapshot();
-        check(saved.size() == 2 && saved.stream().anyMatch(e -> e.id.equals(single.after.id) && e.code.equals("lian'xi") && e.uses == 1
+        List<MemoryEntry> saved = MemoryFixtures.all(vault);
+        check(saved.size() == 2 && saved.stream().anyMatch(e -> e.id.equals(single.after.entry.id) && e.code.equals("lian'xi") && e.uses == 1
                         && e.aliases.contains("liangxi") && !e.aliases.contains(keys)),
                 "the encrypted single-word record still has its original use count and aliases");
         Candidate recalled = Personalizer.rank(base, saved, keys, false, "", scope, now, true).get(0);
-        check(repeated.after.id.equals(recalled.memoryId) && recalled.pinyin.equals("lian'xi'lian'xi") && saved.stream().anyMatch(
+        check(repeated.after.entry.id.equals(recalled.memoryId) && recalled.pinyin.equals("lian'xi'lian'xi") && saved.stream().anyMatch(
                 e -> e.id.equals(recalled.memoryId) && e.aliases.contains(keys)), "the encrypted phrase reloads with its own identity and alias");
         check(vault.clear(), "repeated preference fixture cleanup");
     }
@@ -208,16 +205,7 @@ final class DailyChecks {
         store = HotWords.get(context); check(store.snapshot().source.equals(HotWords.OFFICIAL), "public pack reloads after restart");
         store.clear(); check(store.snapshot().words.isEmpty(), "user can remove the public pack");
     }
-    private static void writeEncrypted(Context context, byte[] plaintext) throws Exception {
-        KeyStore ks = KeyStore.getInstance("AndroidKeyStore"); ks.load(null);
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding"); cipher.init(Cipher.ENCRYPT_MODE, (SecretKey) ks.getKey("zhimo.memory.v1", null));
-        cipher.updateAAD("Zhimo memory version 1".getBytes(StandardCharsets.UTF_8));
-        try (OutputStream out = new FileOutputStream(new File(context.getNoBackupFilesDir(), "memory.zmv"))) {
-            out.write(1); out.write(cipher.getIV()); out.write(cipher.doFinal(plaintext));
-        }
-        Arrays.fill(plaintext, (byte) 0);
-    }
     private static void reload() throws Exception {
-        java.lang.reflect.Field field = MemoryVault.class.getDeclaredField("instance"); field.setAccessible(true); field.set(null, null);
+        MemoryFixtures.restart();
     }
 }

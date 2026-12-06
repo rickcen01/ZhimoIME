@@ -1,6 +1,6 @@
 # 知墨输入法 · Android
 
-一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.22.0-alpha34**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
+一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.23.0-alpha35**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
 
 知墨的出发点是让键盘记住你常选的词，同时把每次敲下的拼音留在手机上。全拼、九宫格、纠错和个人记忆都在本机工作。想用新梗或获取新版时，可以用知墨内置的下载功能获取社区拼音词库、公开热榜与签名安装包。
 
@@ -18,7 +18,7 @@
 
 ## 安装试用
 
-GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.22.0-alpha34.apk/raw?ref=android-v0.22.0-alpha34) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.22.0-alpha34/ZhimoIME-0.22.0-alpha34.apk)
+GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.23.0-alpha35.apk/raw?ref=android-v0.23.0-alpha35) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.23.0-alpha35/ZhimoIME-0.23.0-alpha35.apk)
 
 打开「我的表情包 → 自动收录 → 收录微信和抖音动图」，授权后即可收录两款应用新写入、且系统允许知墨读取的动画。Android 10 及以上从系统共享图片库收录，聊天应用的私有缓存受系统保护。已有的动图可以在「查找动图目录」里手动搜索共享存储。点击权限状态可直接进入系统页面开启或撤销“所有文件访问”，使用系统目录选择器只需同意读取选中的目录。[表情包指南](docs/STICKERS.md)
 
@@ -101,7 +101,8 @@ APK 使用本地开发证书签名，属于预览版本。词库、统计语言�
 - 无待选拼音时横滑空格移动光标；长按顶排字母输入数字；可在键盘内调整按键高度、底部留白和单手模式，开启独立数字行。
 - 基础外接键盘字母、九宫格数字、空格、标点、退格与取消输入。
 - 自动选词偏好：仅在上屏成功后学习 1–16 个汉字的短词句，按来源应用隔离。主动点选比单次空格接受权重高；全拼、九宫格和已用简拼合并为同一词条，完整分音节的记忆可用首字母或逐音节简写召回。部分选词组成的短句也可记忆。
-- 个人候选以小圆点标注，长按可删除；旧编码保留为别名。加密写入独立排队，候选查询读取已发布快照，记忆管理页分批显示。
+- 个人记忆无固定条数上限，容量取决于手机可用空间。覆盖升级会自动迁移原有记录，保留置顶、选用次数和编码别名。个人候选以小圆点标注，长按可删除。
+- 选词时只加密写入有变化的词条。输入时按编码查找相关词，管理页支持全库搜索，每页显示 25 条。
 - 显式常用语：手动设置拼音/缩写与文字，普通输入框可检索，支持查看、搜索、置顶、单条删除和全量清空。
 - 全局隐身开关；密码、数字、电话、日期、邮箱、网址和声明 `IME_FLAG_NO_PERSONALIZED_LEARNING` 的输入框自动禁用个人记忆读写。
 - AES-256-GCM 加密记忆、Android Keystore 管理密钥、禁用系统备份；清空记忆时移除密文并轮换密钥。
@@ -147,6 +148,8 @@ python tools/evaluate.py
 python tools/test_live_hotwords.py
 python tools/test_sticker_transfer.py
 python tools/test_upgrade.py
+# 从已发布的 alpha34 满库升级，重启后验证超过一万条记忆
+python tools/test_memory_capacity.py --serial emulator-5580
 ```
 
 测试只接受 `emulator-*` 设备，使用虚构文本，会清空测试应用中的记忆。工具不会向连接的真实手机安装、切换输入法或读取资料。测试代码与测试 Activity 不进入主 APK。

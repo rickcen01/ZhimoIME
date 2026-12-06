@@ -36,7 +36,7 @@ public final class ShortInputBenchmark extends Instrumentation {
                 String text = repeated ? "不错不错" : "背景";
                 String reading = repeated ? "bu'cuo'bu'cuo" : "bei'jing";
                 String typed = repeated ? "buchuobuchuo" : "beji";
-                for (MemoryEntry entry : MemoryVault.get(getTargetContext()).snapshot()) {
+                for (MemoryEntry entry : MemoryFixtures.all(MemoryVault.get(getTargetContext()))) {
                     if (entry.scope.equals("dev.zhimo.ime.test") && entry.text.equals(text)
                             && entry.code.equals(reading) && entry.aliases.contains(typed)) {
                         result.putString("stream", "PASS canonical " + reading + " and original " + typed

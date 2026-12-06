@@ -1,0 +1,14 @@
+{
+  "from": "0.22.0-alpha34",
+  "to": "0.23.0-alpha35",
+  "avd": "Zhimo_API35",
+  "apkSha256": "32a2fb20820cc4ce1811133994b6cceb23bcf5237efacce0fa089d22e3c58816",
+  "passed": true,
+  "checks": {
+    "seed": "alpha34 read 2000 records",
+    "grow": "10003 rows via ordinary writes in 33995 ms",
+    "ui": "settings view shows 10003, next and previous pages, searches oldest word",
+    "verify": "reopened 10003 rows, scanned every page, indexed lookup and search, pin, undo and delete, 9893265 encoded bytes",
+    "recovery": "failed migration preserves original, committed migration is idempotent, authenticated large snapshot, reset"
+  }
+}
