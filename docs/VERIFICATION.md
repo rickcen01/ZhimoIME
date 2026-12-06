@@ -6,6 +6,8 @@
 
 两台模拟器还验证了表情管理的选择与删除、普通输入框的 GIF 和 PNG 插入、拒收后选择分享，以及原文件和图片分享。[Android 8 表情回归](sticker-tap-0.26.0-alpha38-emulator-5592.json) · [Android 15 表情回归](sticker-tap-0.26.0-alpha38-emulator-5590.json) · [179 项核心断言](core-tests-0.26.0-alpha38.txt)
 
+用已发布的 alpha37 分别从 GitLab 和 GitHub 取消后重试，一次系统确认即完成单 APK 升级。重新打开显示 alpha38 已是最新版本，已安装文件的 SHA-256 与公开下载一致。[Android 15 从 GitLab 更新](software-update-0.26.0-alpha38-emulator-5590-gitlab.json) · [Android 8 从 GitHub 更新](software-update-0.26.0-alpha38-emulator-5592-github.json)
+
 # Android 0.25.0-alpha37 验证
 
 核对腾讯分发的微信 Android 8.0.80 安装包，确认「发送给朋友」与「分享为贴图」各自登记的图片分享入口。后者的英文名称是 WeChat Photo Accounts。聊天对方收到的消息样式、能否加入微信表情收藏，仍由微信客户端处理，本次未使用登录账号互发消息。[微信清单、资源与来源](research/sticker-internals-tencent.md#相册的分享为贴图与聊天动图)
