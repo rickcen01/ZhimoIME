@@ -46,3 +46,21 @@
 ## 好友分享多张原图
 
 同一份 8.0.80 安装包为 `ShareImgUI` 单独登记了 `ACTION_SEND_MULTIPLE`、默认类别和 `image/*`。资源 `0x7f104e91` 的中文提示为「暂不支持分享超过九张图片给朋友」。知墨按勾选顺序将每一张原图的地址放入 Android 的 `EXTRA_STREAM` 列表和 `ClipData`，同格式使用具体图片类型，混合格式使用 `image/*`。每组最多九张，在微信内选择会话。[腾讯分发的安卓版](https://weixin.qq.com/) · [Android 多项分享](https://developer.android.com/training/sharing/send#send-multiple-content)
+
+## 微信聊天输入框实测
+
+2026-12-06，在小米手机、Android 17、微信 8.0.80（3220）的「文件传输助手」中测试输入框。样本是一张 160 × 160 的循环 GIF，红底白方块和蓝底白圆点各显示 520 毫秒，文件大小为 3,101 字节。用 Android 15 模拟器的测试编辑器读取同一份文件，无后缀地址、带后缀地址和系统相册地址交付的字节具有相同的 SHA-256。
+
+| 输入到微信的内容 | 在这次测试中看到的结果 |
+| --- | --- |
+| 通过 `commitContent` 提交 `image/gif`，地址是 `content://…/sticker/<摘要>` | 微信弹出当前聊天的发送确认。发出后，气泡和放大预览都只显示红色首帧。从预览中点「保存图片」，得到 160 × 160 的单帧 JPEG，大小为 2,966 字节。 |
+| 同一 GIF 的地址末尾加 `.gif`，或改用系统相册的 `content://media/…` 地址 | 两项都确认发送到当前会话，连续观察气泡均只见红色首帧。 |
+| 通过 `commitText` 输入共享图片目录下实际存在的 `/storage/emulated/0/Pictures/…/test.gif` | 微信能识别路径并弹出发送确认。确认后气泡仍只显示红色首帧。 |
+| 作为文字输入上述文件的 `file:///…`、系统相册地址或之前已授予微信读取权的内容地址 | 都出现了发送确认，本组在预览处取消。将同一个 `file://` 地址作为富内容提交时，Android 在构造 `InputContentInfo` 时抛出 `InvalidParameterException`。 |
+| 作为文字输入一个**从未授权**的私有 `content://…/fresh-only.gif` 地址 | 地址留在输入框，可以逐字读回。对照输入普通文字也得到文字草稿。 |
+| 静态 PNG 和两帧动画 WebP | 两种格式都出现了当前聊天发送确认。发送 WebP 后，在气泡中连续取样只见红色首帧。 |
+| 同一 GIF 声明为通用文件 `application/octet-stream`，另测真正的 PDF 和 MP4 | 调用返回已接收。这台小米随后显示系统提示「确认发送剪贴板中文件？」。测试在系统提示处取消，未验证三者最终在聊天中是什么消息。 |
+
+**微信转发对照。** 将同一张红蓝 GIF 通过 Android `ACTION_SEND` 以 `image/gif` 和系统相册内容地址交给微信「发送给朋友」。实际收到该消息的另一微信会话中，参与者观察到测试图会动。这次转发与输入框直发使用了不同会话。尚未验证转发所得的消息长按时是否提供「添加到表情」。知墨键盘里长按一张表情，点「微信发给朋友」，就会打开此微信入口。知墨使用自己提供的原文件内容地址。[知墨的微信分享实现](../../app/src/main/java/dev/zhimo/ime/WeChatShare.java)
+
+实机的编辑器声明接收 `image/*`、`video/*` 和 `application/*`。知墨把真实 MIME、显示文件名和内容地址交给 `commitContent`，给接收方临时读取原文件的权限。Android 把渲染和发送留给接收应用。微信界面和导出文件可以验证本机文件传输助手中的结果。微信服务器存储或传输时使用的编码仍未知。[知墨的发送实现](../../app/src/main/java/dev/zhimo/ime/MediaSend.java) · [Android 图片键盘协议](https://developer.android.google.cn/develop/ui/views/touch-and-input/image-keyboard?hl=zh-cn) · [InputContentInfo 的公开字段](https://developer.android.com/reference/android/view/inputmethod/InputContentInfo)
