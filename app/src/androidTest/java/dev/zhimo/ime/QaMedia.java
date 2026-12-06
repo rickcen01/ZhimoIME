@@ -17,6 +17,9 @@ public final class QaMedia extends ContentProvider {
     static byte[] contents(String name) {
         switch (name) {
             case "fixture.bin": case "fixture.gif": return GIF;
+            case "longer.gif": return java.util.Arrays.copyOf(GIF, GIF.length + 1);
+            case "shorter.gif": return java.util.Arrays.copyOf(GIF, GIF.length - 1);
+            case "different.gif": byte[] other = GIF.clone(); other[13] ^= 1; return other;
             case "motion.jpg": return WEBP;
             case "animated": return APNG;
             case "tap-still.png": return STILL_PNG;
@@ -29,8 +32,10 @@ public final class QaMedia extends ContentProvider {
         if(uid!=android.os.Process.SYSTEM_UID && getContext().getPackageManager().checkSignatures(uid,android.os.Process.myUid())
                 !=android.content.pm.PackageManager.SIGNATURE_MATCH) throw new FileNotFoundException();
         String n=u.getLastPathSegment();
-        if(contents(n)==null && !"stickers.zip".equals(n)) throw new FileNotFoundException();
-        return new File(getContext().getExternalFilesDir(null),n);
+        if ("stickers.zip".equals(n)) return new File(getContext().getExternalFilesDir(null), n);
+        if (contents(n) == null) throw new FileNotFoundException();
+        // Only the ZIP is exchanged with the host. Shared storage can retain fixture files owned by a previous install.
+        return new File(getContext().getCacheDir(), n);
     }
     @Override public boolean onCreate(){return true;}
     @Override public String getType(Uri u){

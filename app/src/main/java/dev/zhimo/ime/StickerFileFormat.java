@@ -1,10 +1,12 @@
 package dev.zhimo.ime;
 
 import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.FilterInputStream;
+import java.io.InputStream;
 import java.io.RandomAccessFile;
 import java.nio.channels.Channels;
 import java.nio.channels.SeekableByteChannel;
@@ -40,16 +42,33 @@ final class StickerFileFormat {
         byte[] header = new byte[HEADER_BYTES];
         raw.readFully(header);
         if (!supportedHeader(header, header.length)) return 0;
+        if ((header[0] & 255) == 0xff) {
+            file.position(length - 2);
+            return raw.readUnsignedShort() == 0xffd9 ? 1 : 0;
+        }
         file.position(0);
-        Cursor in = new Cursor(file, length);
+        InputStream seekable = new FilterInputStream(Channels.newInputStream(file)) {
+            @Override public long skip(long n) throws IOException {
+                file.position(file.position() + n);
+                return n;
+            }
+        };
+        return frames(header[0], new Cursor(seekable, length));
+    }
+
+    static int frameCount(byte[] bytes) throws IOException {
+        int length = bytes.length;
+        if (length > MAX_BYTES || !supportedHeader(bytes, length)) return 0;
+        if ((bytes[0] & 255) == 0xff) return bytes[length - 2] == (byte)0xff && bytes[length - 1] == (byte)0xd9 ? 1 : 0;
+        return frames(bytes[0], new Cursor(new ByteArrayInputStream(bytes), length));
+    }
+
+    private static int frames(byte signature, Cursor in) throws IOException {
         try {
-            switch (header[0] & 255) {
+            switch (signature & 255) {
                 case 'G': return gif(in);
                 case 'R': return webp(in);
-                case 0x89: return png(in);
-                default:
-                    file.position(length - 2);
-                    return raw.readUnsignedShort() == 0xffd9 ? 1 : 0;
+                default: return png(in);
             }
         } catch (EOFException truncated) { return 0; }
     }
@@ -188,14 +207,9 @@ final class StickerFileFormat {
     private static final class Cursor {
         final DataInputStream stream;
         long left;
-        Cursor(SeekableByteChannel file, long length) {
+        Cursor(InputStream input, long length) {
             left = length;
-            stream = new DataInputStream(new BufferedInputStream(new FilterInputStream(Channels.newInputStream(file)) {
-                @Override public long skip(long n) throws IOException {
-                    file.position(file.position() + n);
-                    return n;
-                }
-            }));
+            stream = new DataInputStream(new BufferedInputStream(input));
         }
         int byteValue() throws IOException {
             if (left < 1) throw new EOFException(); left--;

@@ -16,10 +16,11 @@ import java.util.*;
 public final class StickerActivity extends Activity {
     private static final int IMAGES=1, IMPORT=2, EXPORT=3, FOLDER=4, EXPORT_ONE=5;
     private static final int CACHE_ENABLE=6, CACHE_SELECT_IMAGES=7, CACHE_SYSTEM_SETTINGS=8;
+    private static final int COMPARE_ORIGINAL=9;
     private StickerGrid grid; private TextView status; private LinearLayout controls; private boolean busy;
     private StickerLibrary library;
     private boolean received;
-    private String exportId;
+    private String selectedFileId;
     private Button autoButton;
     private Button manageButton, selectAll, deleteSelected, clearLibrary;
     private LinearLayout management;
@@ -29,6 +30,7 @@ public final class StickerActivity extends Activity {
     private AlertDialog optionsDialog;
     private Switch cacheSwitch;
     private TextView cacheAccess;
+    private TextView copyStatus;
     private Button cachePermission;
     private boolean cacheGrantDenied, updatingCache;
     private static final java.util.concurrent.ExecutorService cacheSettingsWorker=
@@ -71,7 +73,7 @@ public final class StickerActivity extends Activity {
         String action=getIntent().getAction();
         String message="";
         received=state!=null && state.getBoolean("received");
-        if(state!=null) exportId=state.getString("exportSticker");
+        if(state!=null) selectedFileId=state.getString("exportSticker");
         if (!received && (Intent.ACTION_SEND.equals(action)||Intent.ACTION_SEND_MULTIPLE.equals(action)||Intent.ACTION_VIEW.equals(action))) {
             try {
                 List<Uri> images=uris(getIntent(),true);
@@ -153,7 +155,9 @@ public final class StickerActivity extends Activity {
         int pad=Ui.dp(this,20); options.setPadding(pad,pad/2,pad,pad/2);
         Switch enabled=new Switch(this); enabled.setText("自动收录表情"); enabled.setChecked(prefs.autoStickerCapture());
         options.addView(enabled);
-        options.addView(Ui.text(this,"普通复制图片会另存为可发送的表情；带有敏感标记的复制内容仅按私人剪贴板设置处理。把图片文件分享到知墨后直接收录。",14,Ui.MUTED,false));
+        options.addView(Ui.text(this,"复制时，来源交出的图片文件或内嵌图片会按原字节收录。敏感复制按私人剪贴板设置处理。只有文字提示时，表情库不会新增图片。",14,Ui.MUTED,false));
+        copyStatus=Ui.text(this,"",14,Ui.MUTED,false);
+        options.addView(copyStatus); updateCopyStatus();
         Ui.gap(options,12);
         options.addView(Ui.text(this,"相册目录",17,Ui.INK,true));
         options.addView(Ui.text(this,"只选存放表情的本机目录。系统报告相册有变化时自动收录；打开表情面板也会补收已有和新保存的图片。",14,Ui.MUTED,false));
@@ -166,7 +170,7 @@ public final class StickerActivity extends Activity {
         Button locate=Ui.button(this,"查找动图目录",false); options.addView(locate);
         addCacheSettings(options);
         enabled.setOnCheckedChangeListener((v,on)->{
-            prefs.autoStickerCapture(on); add.setEnabled(on); updateAutoButton();
+            prefs.autoStickerCapture(on); add.setEnabled(on); updateAutoButton(); updateCopyStatus();
             StickerAlbumJob.reconcile(this); if(on) refreshFolders();
         });
         ScrollView scroll=new ScrollView(this); scroll.addView(options);
@@ -177,8 +181,25 @@ public final class StickerActivity extends Activity {
             catch(ActivityNotFoundException e) { Toast.makeText(this,"系统文件选择器不可用",Toast.LENGTH_SHORT).show(); }
         });
         optionsDialog=dialog;
-        dialog.setOnDismissListener(d->{optionsDialog=null; cacheSwitch=null; cacheAccess=null; cachePermission=null;});
+        dialog.setOnDismissListener(d->{optionsDialog=null; cacheSwitch=null; cacheAccess=null; cachePermission=null; copyStatus=null;});
         dialog.show();
+    }
+
+    private void updateCopyStatus() {
+        if (copyStatus == null) return;
+        copyStatus.setVisibility(prefs.autoStickerCapture() ? View.VISIBLE : View.GONE);
+        String selected = android.provider.Settings.Secure.getString(getContentResolver(),
+                android.provider.Settings.Secure.DEFAULT_INPUT_METHOD);
+        if (!new ComponentName(this, ZhimoService.class).equals(selected == null ? null : ComponentName.unflattenFromString(selected))) {
+            copyStatus.setText("复制收录已暂停，请先将知墨设为默认输入法。");
+        } else if (prefs.incognito()) {
+            copyStatus.setText("复制收录已暂停，关闭全局隐身模式后恢复。");
+        } else if (!prefs.autoClip()) {
+            copyStatus.setText("复制收录已暂停，请在「键盘设置 → 私人剪贴板」开启「自动收存系统复制」。");
+        } else {
+            String last = AutoClipboard.lastCopyStatus();
+            copyStatus.setText(last.isEmpty() ? "复制图片收录已就绪。可以留在来源应用里复制。" : last);
+        }
     }
 
     private void addCacheSettings(LinearLayout options) {
@@ -262,7 +283,7 @@ public final class StickerActivity extends Activity {
         }
     }
     private void refreshFolders() { StickerFolder.refresh(this,()->{}); }
-    @Override protected void onResume() { super.onResume(); updateAutoButton(); updateCacheControls(); StickerAlbumJob.reconcile(this); refreshFolders(); }
+    @Override protected void onResume() { super.onResume(); updateAutoButton(); updateCacheControls(); updateCopyStatus(); StickerAlbumJob.reconcile(this); refreshFolders(); }
 
     private boolean canAutoReceive(Intent data,List<Uri> files) {
         if(!prefs.autoStickerCapture() || !allowAutomatic(data.getClipData()==null?null:data.getClipData().getDescription())
@@ -309,7 +330,7 @@ public final class StickerActivity extends Activity {
         }
     }
     @Override protected void onSaveInstanceState(Bundle state) {
-        super.onSaveInstanceState(state); state.putBoolean("received",received); state.putString("exportSticker",exportId);
+        super.onSaveInstanceState(state); state.putBoolean("received",received); state.putString("exportSticker",selectedFileId);
         state.putBoolean("collectionSettings",optionsDialog!=null && optionsDialog.isShowing());
         state.putBoolean("cacheGrantDenied",cacheGrantDenied);
         state.putBoolean("managing",grid.managing());
@@ -345,11 +366,13 @@ public final class StickerActivity extends Activity {
             else updateCacheControls();
             return;
         }
-        if(request==EXPORT_ONE) {
-            String id=exportId; exportId=null;
+        if(request==EXPORT_ONE || request==COMPARE_ORIGINAL) {
+            String id=selectedFileId; selectedFileId=null;
             if(result==RESULT_OK && data!=null && data.getData()!=null && id!=null) {
-                Uri destination=data.getData();
-                work(()->{library.exportOriginal(id,destination); return "已导出原文件";});
+                Uri selected=data.getData();
+                if (request == COMPARE_ORIGINAL) {
+                    work(() -> library.matchesOriginal(id,selected) ? "核对完成，两个文件的每个字节都相同" : "核对完成，两个文件的字节有差异");
+                } else work(()->{library.exportOriginal(id,selected); return "已导出原文件";});
             }
             return;
         }
@@ -379,14 +402,17 @@ public final class StickerActivity extends Activity {
     }
     private void menu(StickerLibrary.Item i) {
         if(busy) return;
-        new AlertDialog.Builder(this).setTitle(i.name).setItems(new String[]{"发送原文件","按图片分享","导出原文件","从表情包删除"},(d,w)->{
+        new AlertDialog.Builder(this).setTitle(i.name).setItems(new String[]{"发送原文件","按图片分享","导出原文件","与原文件核对","从表情包删除"},(d,w)->{
             if(w<2) { MediaSend.shareSticker(this,i,w==0); return; }
-            if(w==2) {
-                Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                        .setType(i.mime).putExtra(Intent.EXTRA_TITLE,i.name);
-                exportId=i.id;
-                try { startActivityForResult(save,EXPORT_ONE); }
-                catch(ActivityNotFoundException e) { exportId=null; reload("系统文件选择器不可用"); }
+            if(w==2 || w==3) {
+                boolean compare = w == 3;
+                Intent picker = new Intent(compare ? Intent.ACTION_OPEN_DOCUMENT : Intent.ACTION_CREATE_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType(compare ? "*/*" : i.mime);
+                if (compare) picker.putExtra(Intent.EXTRA_LOCAL_ONLY,true);
+                else picker.putExtra(Intent.EXTRA_TITLE,i.name);
+                selectedFileId=i.id;
+                try { startActivityForResult(picker,compare ? COMPARE_ORIGINAL : EXPORT_ONE); }
+                catch(ActivityNotFoundException e) { selectedFileId=null; reload("系统文件选择器不可用"); }
                 return;
             }
             confirmDelete(Collections.singleton(i.id),false);

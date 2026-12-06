@@ -272,6 +272,22 @@ final class StickerLibrary {
             while((n=source.read(buffer))!=-1) out.write(buffer,0,n);
         }
     }
+    boolean matchesOriginal(String id, Uri selected) throws IOException {
+        MediaUris.external(context, selected);
+        try (InputStream saved = new FileInputStream(file(item(id).id));
+             InputStream original = context.getContentResolver().openInputStream(selected)) {
+            if (original == null) throw new IOException("无法打开原文件");
+            DataInputStream input = new DataInputStream(original);
+            byte[] left = new byte[32768], right = new byte[32768];
+            int count;
+            while ((count = saved.read(left)) != -1) {
+                try { input.readFully(right, 0, count); }
+                catch (EOFException shorter) { return false; }
+                for (int i = 0; i < count; i++) if (left[i] != right[i]) return false;
+            }
+            return input.read() == -1;
+        }
+    }
     Bitmap thumb(String id, int pixels) throws IOException {
         String path=file(id).getPath(); BitmapFactory.Options o=new BitmapFactory.Options(); o.inJustDecodeBounds=true;
         BitmapFactory.decodeFile(path,o); int sample=1;

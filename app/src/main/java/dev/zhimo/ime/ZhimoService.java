@@ -561,8 +561,9 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                 }
                 else if (command.equals("CLIP_IMPORT")) {
                     SystemClipImport.Snapshot source = importer.snapshot();
-                    clips.save(source, () -> currentClipboardJob(token)); notice = "已加密收存";
-                    if (prefs.clearSystemClip()) main.post(() -> {
+                    PrivateClipboard.Saved result = clips.capture(source, () -> currentClipboardJob(token));
+                    notice = result.complete ? "已加密收存" : "有附件暂不可读，系统副本已保留";
+                    if (result.complete && prefs.clearSystemClip()) main.post(() -> {
                         if (prefs.clearSystemClip() && !prefs.incognito() && !deviceLocked()) {
                             try { importer.clearIfCurrent(source); } catch (Exception changed) { }
                         }

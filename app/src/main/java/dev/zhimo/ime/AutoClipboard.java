@@ -19,6 +19,9 @@ import java.util.concurrent.Executors;
 /** A notification and a foreground recheck share the same serial save and clear-after-commit path. */
 final class AutoClipboard implements ClipboardManager.OnPrimaryClipChangedListener {
     private static final int[] RETRY_MS = {120, 400, 1000};
+    // Settings and the IME share a process. Only a fixed status label survives between screens.
+    private static volatile String lastCopyStatus = "";
+    static String lastCopyStatus() { return lastCopyStatus; }
     private final Context context;
     private final Prefs prefs;
     private final SystemClipImport system;
@@ -49,6 +52,7 @@ final class AutoClipboard implements ClipboardManager.OnPrimaryClipChangedListen
     }
     void configure(boolean sensitive) {
         if (!protectedField && sensitive) {
+            lastCopyStatus = "";
             earlierProtectedUntil = protectedUntil;
             protectedSince = System.currentTimeMillis();
         } else if (protectedField && !sensitive) {
@@ -65,6 +69,7 @@ final class AutoClipboard implements ClipboardManager.OnPrimaryClipChangedListen
         }
     }
     void invalidate() {
+        lastCopyStatus = "";
         generation++;
         captureAfterMillis = collectAfterMillis = System.currentTimeMillis();
         pending = null;
@@ -78,6 +83,7 @@ final class AutoClipboard implements ClipboardManager.OnPrimaryClipChangedListen
         }
     }
     void invalidateStickerCapture() {
+        lastCopyStatus = "";
         stickerGeneration++;
         collectAfterMillis = System.currentTimeMillis();
     }
@@ -155,17 +161,23 @@ final class AutoClipboard implements ClipboardManager.OnPrimaryClipChangedListen
                 byte[] signature = saved.fingerprint();
                 if (saved.timestamp > 0 && saved.timestamp == savedAt && (savedSensitive || !clip.sensitive)
                         && Arrays.equals(signature, savedFingerprint)) return;
-                List<UUID> attachments = store.save(saved, () -> allowed(ticket) && (!saved.sensitive || prefs.sensitiveClips()));
-                savedFingerprint = signature;
-                savedSensitive = secret;
-                savedAt = saved.timestamp;
+                PrivateClipboard.Saved result = store.capture(saved, () -> allowed(ticket) && (!saved.sensitive || prefs.sensitiveClips()));
+                if (result.complete) {
+                    savedFingerprint = signature;
+                    savedSensitive = secret;
+                    savedAt = saved.timestamp;
+                }
                 main.post(() -> {
-                    if (clear && prefs.clearSystemClip() && allowed(ticket)) {
+                    if (!result.complete && pending == saved && allowed(ticket)) scheduleRetry();
+                    if (result.complete && clear && prefs.clearSystemClip() && allowed(ticket)) {
                         try { system.clearIfCurrent(clip); }
                         catch (PrivateClipboard.Problem | RuntimeException changed) { /* The foreground copy wins. */ }
                     }
-                    if (collect && !attachments.isEmpty() && stickerAllowed(ticket, collection)) {
-                        stickerWriter.execute(() -> collectStickers(attachments, ticket, collection));
+                    if (collect && stickerAllowed(ticket, collection)) {
+                        if (!result.complete) lastCopyStatus = "上一次普通复制有附件暂不可读，已保留系统副本。";
+                        else if (result.attachments.isEmpty()) lastCopyStatus = "上一次普通复制没有可收录的图片附件。";
+                        else lastCopyStatus = "上一次普通复制已收到可读取的文件。";
+                        if (!result.attachments.isEmpty()) stickerWriter.execute(() -> collectStickers(result.attachments, ticket, collection));
                     }
                     refresh.run();
                 });

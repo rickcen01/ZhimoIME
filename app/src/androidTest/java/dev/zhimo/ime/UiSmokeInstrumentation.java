@@ -171,6 +171,21 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 report.putString("stream", "PASS " + passed.size() + " first-copy scenarios\n"); finish(-1, report); return;
             }
             if (mode.equals("profiles")) { profiles(); report.putString("stream", "PASS " + passed.size() + " live profile scenarios\n"); finish(-1, report); return; }
+            if (mode.equals("copied-images-write")) {
+                focus(101); SystemClock.sleep(450);
+                CopiedImageChecks.write(clip -> {
+                    runOnMainSync(() -> editor.getSystemService(ClipboardManager.class).setPrimaryClip(clip));
+                    for (int i = 0; i < 100 && readPublicClipPresent(); i++) SystemClock.sleep(80);
+                    check(!readPublicClipPresent(), "sample archived and cleared " + passed.size());
+                });
+                CopiedImageChecks.missing(clip -> runOnMainSync(() -> editor.getSystemService(ClipboardManager.class).setPrimaryClip(clip)));
+                SystemClock.sleep(2300);
+                check(readPublicClipPresent(), "missing attachment retains the system copy");
+                runOnMainSync(() -> editor.startActivity(new Intent().setClassName("dev.zhimo.ime","dev.zhimo.ime.StickerActivity")));
+                click("自动收录 · 开");
+                waitNode("上一次普通复制有附件暂不可读，已保留系统副本。");
+                report.putString("stream", "PASS independent clipboard writer"); finish(-1,report); return;
+            }
             if (mode.equals("sticker-auto-ui")) {
                 autoStickerUi(); report.putString("stream","PASS "+String.join("; ",passed)); finish(-1,report); return;
             }
@@ -1009,7 +1024,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         runOnMainSync(()->{
             ClipData c=editor.getSystemService(ClipboardManager.class).getPrimaryClip();
             if(c!=null && c.getItemCount()>0) {
-                ClipData.Item i=c.getItemAt(0);has.set(i.getUri()!=null || i.getText()!=null && i.getText().length()>0);
+                ClipData.Item i=c.getItemAt(0);has.set(i.getUri()!=null || i.getIntent()!=null || i.getText()!=null && i.getText().length()>0);
             }
         });return has.get();
     }

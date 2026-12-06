@@ -233,6 +233,17 @@ public final class SmokeInstrumentation extends Instrumentation {
                 report.putString("stream", StickerSharedSearchChecks.run(context, mode.endsWith("-allowed")));
                 finish(-1, report); return;
             }
+            if (mode.equals("copied-images-setup")) {
+                new Prefs(context).data.edit().putBoolean("autoClip",true).putBoolean("clearSystemClip",true)
+                        .putBoolean("sensitiveClips",true).putBoolean("incognito",false).putBoolean("autoStickerCapture",true).commit();
+                PrivateClipboard.get(context).clear();
+                StickerLibrary library = StickerLibrary.get(context);
+                for (StickerLibrary.Item item : library.list()) library.remove(item.id);
+                report.putString("stream","PASS copied image setup"); finish(-1,report); return;
+            }
+            if (mode.equals("copied-images-verify")) {
+                report.putString("stream",CopiedImageChecks.verify(context)); finish(-1,report); return;
+            }
             if (mode.equals("sticker-auto-verify")) {
                 StickerLibrary lib=StickerLibrary.get(context);
                 check(lib.list().size()==2,"exactly the two ordinary files, no sensitive APNG");

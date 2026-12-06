@@ -1,6 +1,6 @@
 # 知墨输入法 · Android
 
-一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.21.0-alpha33**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
+一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.22.0-alpha34**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
 
 知墨的出发点是让键盘记住你常选的词，同时把每次敲下的拼音留在手机上。全拼、九宫格、纠错和个人记忆都在本机工作。想用新梗或获取新版时，可以用知墨内置的下载功能获取社区拼音词库、公开热榜与签名安装包。
 
@@ -18,7 +18,7 @@
 
 ## 安装试用
 
-GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.21.0-alpha33.apk/raw?ref=android-v0.21.0-alpha33) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.21.0-alpha33/ZhimoIME-0.21.0-alpha33.apk)
+GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.22.0-alpha34.apk/raw?ref=android-v0.22.0-alpha34) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.22.0-alpha34/ZhimoIME-0.22.0-alpha34.apk)
 
 打开「我的表情包 → 自动收录 → 收录微信和抖音动图」，授权后即可收录两款应用新写入、且系统允许知墨读取的动画。Android 10 及以上从系统共享图片库收录，聊天应用的私有缓存受系统保护。已有的动图可以在「查找动图目录」里手动搜索共享存储。点击权限状态可直接进入系统页面开启或撤销“所有文件访问”，使用系统目录选择器只需同意读取选中的目录。[表情包指南](docs/STICKERS.md)
 

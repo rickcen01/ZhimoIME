@@ -150,18 +150,32 @@ final class PrivateClipboard {
         String type = "text/plain", name = "", line; byte[] plain = null;
         InputStream input;
         if (attachment) {
-            MediaUris.external(context, part.uri);
-            type = MediaUris.type(context, part.uri); name = MediaUris.name(context, part.uri, "附件");
-            line = name; input = context.getContentResolver().openInputStream(part.uri);
-            if (input == null) throw new IOException("Unreadable document");
+            try {
+                MediaUris.external(context, part.uri);
+                type = MediaUris.type(context, part.uri);
+                name = MediaUris.name(context, part.uri, "附件");
+                input = context.getContentResolver().openInputStream(part.uri);
+                if (input == null) throw new IOException();
+            } catch (IOException | SecurityException | IllegalArgumentException unavailable) {
+                throw new UnreadableAttachment(unavailable);
+            }
+            line = name;
         } else {
-            if (part.text == null || part.text.isEmpty()) throw new Problem("请先选中要保存的内容");
-            line = preview(part.text); plain = encode(part.text); input = new ByteArrayInputStream(plain);
+            String text = part.text == null || part.text.isEmpty() ? part.html : part.text;
+            if (text == null || text.isEmpty()) throw new Problem("请先选中要保存的内容");
+            line = preview(text); plain = encode(text); input = new ByteArrayInputStream(plain);
         }
-        File file = body(id); mark(id); created.add(file); String digest;
         try (InputStream source = input) {
-            digest = keys.write(file, id, (attachment ? "file:" : "text:") + type, source, current);
+            return putBody(db, keys, secret, id, pinned, current, created, attachment, type, name, line, source);
         } finally { if (plain != null) Arrays.fill(plain, (byte) 0); }
+    }
+    private static final class UnreadableAttachment extends IOException {
+        UnreadableAttachment(Exception cause) { super(cause); }
+    }
+    private UUID putBody(SQLiteDatabase db, ClipCipher keys, boolean secret, UUID id, boolean pinned, BooleanSupplier current,
+                         List<File> created, boolean attachment, String type, String name, String line, InputStream source) throws Exception {
+        File file = body(id); mark(id); created.add(file);
+        String digest = keys.write(file, id, (attachment ? "file:" : "text:") + type, source, current);
         ContentValues values = new ContentValues();
         try (Cursor same = db.rawQuery("SELECT id,pinned,secret FROM clips WHERE digest=?", new String[]{digest})) {
             if (same.moveToFirst()) {
@@ -191,16 +205,48 @@ final class PrivateClipboard {
         save(new SystemClipImport.Snapshot(Collections.singletonList(new SystemClipImport.Part(text,null)), 0, secret), current);
     }
     List<UUID> save(SystemClipImport.Snapshot clip, BooleanSupplier current) throws Problem {
+        Saved saved = capture(clip, current);
+        if (!saved.complete) throw new Problem("部分附件暂不可读，系统副本已保留");
+        return saved.attachments;
+    }
+    static final class Saved {
+        final List<UUID> attachments = new ArrayList<>();
+        boolean complete = true;
+        void record(UUID id) { if (id != null && !attachments.contains(id)) attachments.add(id); }
+    }
+    Saved capture(SystemClipImport.Snapshot clip, BooleanSupplier current) throws Problem {
         return access((db, keys) -> {
             List<File> created = new ArrayList<>(); boolean committed = false;
-            List<UUID> attachments = new ArrayList<>();
+            Saved saved = new Saved();
+            ClipboardImages inline = new ClipboardImages();
             try {
                 db.beginTransaction();
                 try {
                     for (int i = clip.parts.size() - 1; i >= 0; i--) {
                         if (!current.getAsBoolean()) throw new Problem("已取消保存");
-                        UUID id = put(db, keys, clip.parts.get(i), clip.sensitive, UUID.randomUUID(), false, current, created);
-                        if (id != null) attachments.add(id);
+                        SystemClipImport.Part part = clip.parts.get(i);
+                        try {
+                            saved.record(put(db, keys, part, clip.sensitive, UUID.randomUUID(), false, current, created));
+                        } catch (UnreadableAttachment unavailable) {
+                            saved.complete = false;
+                            continue;
+                        }
+                        if (part.inspectInline) {
+                            ClipboardImages.Contents contents = inline.read(part.text, part.html);
+                            try {
+                                if (contents.keepHtml && part.text != null && !part.text.isEmpty() && !part.text.equals(part.html)) {
+                                    put(db, keys, new SystemClipImport.Part(part.html, null), clip.sensitive,
+                                            UUID.randomUUID(), false, current, created);
+                                }
+                                for (ClipboardImages.Image image : contents.images) {
+                                    String name = "复制图片." + StickerLibrary.extension(image.mime);
+                                    saved.record(putBody(db, keys, clip.sensitive, UUID.randomUUID(), false, current, created,
+                                            true, image.mime, name, name, new ByteArrayInputStream(image.bytes)));
+                                }
+                            } finally {
+                                for (ClipboardImages.Image image : contents.images) Arrays.fill(image.bytes, (byte)0);
+                            }
+                        }
                     }
                     if (!current.getAsBoolean()) throw new Problem("已取消保存");
                     if (!created.isEmpty()) syncDirectory(bodies);
@@ -208,7 +254,7 @@ final class PrivateClipboard {
                 } finally { db.endTransaction(); }
                 committed = true;
             } finally { finishFiles(created, committed); }
-            return attachments;
+            return saved;
         });
     }
     // Check the exact saved ID under the same lock as delete, clear and sensitivity upgrades.
