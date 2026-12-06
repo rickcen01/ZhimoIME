@@ -13,6 +13,8 @@
 
 两台模拟器各通过 31 项首次复制与隐私回归检查，并验证了 19 项加密库写入和重开断言。隐身或关闭自动收存时跨过两个补查周期，系统副本仍保留。图片回归核对了五份文件的原始字节、动画帧数，以及含不可读附件时保留系统副本的行为。输入引擎的 179 项核心断言通过。[Android 8 剪贴板回归](first-copy-0.26.1-alpha39-api26.json) · [Android 15 剪贴板回归](first-copy-0.26.1-alpha39-api35.json) · [图片回归脚本](../tools/test_copied_images.py) · [输入核心断言](core-tests-0.26.1-alpha39.txt)
 
+旧版主页在两台模拟器上都发现了更新。分别从 GitLab 和 GitHub 下载，取消后重试并确认一次系统安装，重新打开知墨显示 alpha39 已是最新版。两个已安装 APK 的摘要均与公开签名包相同。[Android 15 从 GitLab 更新](software-update-0.26.1-alpha39-emulator-5590-gitlab.json) · [Android 8 从 GitHub 更新](software-update-0.26.1-alpha39-emulator-5592-github.json)
+
 # Android 0.26.0-alpha38 验证
 
 核对腾讯签名的微信 8.0.80 安卓安装包，确认「发送给朋友」接受多图分享，客户端对这个入口提示每次最多九张。两套安卓系统使用独立接收应用验证键盘勾选 GIF 和 PNG、取消后重选的顺序、长按预选、空选择和第十张的处理。逐项核对原文件字节、名称、图片类型、文件地址和临时只读授权。只声明单图分享的好友入口不会出现「多选」。[微信的多图分享入口](research/sticker-internals-tencent.md#好友分享多张原图)
