@@ -29,6 +29,11 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
             getUiAutomation().setServiceInfo(info);
             editor = startActivitySync(new Intent().setClassName("dev.zhimo.ime.test", "dev.zhimo.ime.TestEditorActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            if (mode.equals("english-touch")) {
+                englishTouch();
+                report.putString("stream", "PASS " + passed.size() + " English and adaptive typing checks");
+                finish(-1, report); return;
+            }
             if (mode.startsWith("feedback-choice-")) {
                 // Keep the guest mixer awake so that a silent negative has actual
                 // zero-valued PCM packets, even before the IME's first audible key.
@@ -694,6 +699,94 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             check(true, "visible letter centres commit the typed text on this viewport");
         }
         check(true, "captured idle QWERTY in the test editor");
+    }
+    private void englishTouch() {
+        reset(101);
+        type("nihao"); waitNihao(); key(KeyEvent.KEYCODE_SPACE); waitText(101, "你好");
+        check(true, "Pinyin Space retains the Chinese top choice");
+        reset(101); type("hellp"); waitNode("hello，英文候选"); SystemClock.sleep(240); capture("mixed-english");
+        tapKey("hello，英文候选"); waitText(101, "hello");
+        check(true, "English spelling correction can be picked from Pinyin");
+        reset(101); type("recieve"); click("receive，英文候选"); waitText(101, "receive");
+        reset(101); type("gith"); click("GitHub，英文候选"); waitText(101, "GitHub");
+        check(true, "transposition and mixed-case brand completion");
+        reset(101); type("wrold"); waitNode("world，英文候选"); key(KeyEvent.KEYCODE_ENTER); waitText(101, "wrold");
+        check(true, "Enter keeps the original spelling");
+        reset(101); switchLayout("26 → 9"); waitNode("abc");
+        for (String name : new String[]{"ghi", "def", "jkl", "jkl", "mno"}) tapKey(name);
+        click("hello，英文候选"); waitText(101, "hello");
+        check(true, "T9 43556 finds hello");
+        reset(101); switchLayout("9 → 26"); waitNode("q"); click("中/En"); waitNode("En/中");
+        for (char c : "wrold".toCharArray()) tapKey(String.valueOf(c));
+        waitText(101, "wrold"); click("world，英文候选"); waitText(101, "world");
+        check(true, "English soft input replaces only the composing span");
+        tapKey("空格或选择首候选");
+        for (char c : "hellp".toCharArray()) tapKey(String.valueOf(c));
+        waitNode("hello，英文候选"); click("关闭联想"); waitText(101, "world hellp");
+        tapKey("删除"); waitText(101, "world hell");
+        check(true, "dismissing English suggestions preserves typed text and deletion");
+
+        reset(101);
+        android.graphics.Rect q = bounds("q"), w = bounds("w"), del = bounds("删除");
+        capture("touch-initial");
+        int seam = w.left + Math.max(1, w.width() / 40);
+        tap(seam, w.centerY()); waitText(101, "w");
+        for (int i = 0; i < 2; i++) {
+            tap(del.centerX(), del.centerY()); waitText(101, i == 0 ? "" : "q");
+            tap(q.centerX(), q.centerY());
+            if (i == 0) { tap(seam, w.centerY()); waitText(101, "qw"); }
+        }
+        tap(seam, w.centerY()); tap(w.centerX(), w.centerY()); waitText(101, "qqqw");
+        check(true, "two immediate delete and retype corrections recover Q on the W seam and preserve W centre");
+        reset(104); tap(seam, w.centerY()); waitText(104, "w");
+        for (char c : "rold".toCharArray()) tapKey(String.valueOf(c));
+        waitText(104, "wrold");
+        check(find("world，英文候选") == null, "no-personalization field uses the default grid with no English predictions");
+        reset(103); tap(seam, w.centerY()); waitText(103, "w");
+        check(true, "password field uses the original boundary");
+        reset(101); tap(seam, w.centerY()); waitText(101, "q");
+        check(true, "calibration survives editor changes");
+        reset(101);
+        android.graphics.Rect a = bounds("a"), z = bounds("z");
+        for (int i = 0; i < 23; i++) {
+            tap(q.centerX() + q.width() / 4, q.centerY() - q.height() / 5);
+            tap(a.centerX(), a.centerY());
+            tap(z.centerX(), z.centerY() + z.height() / 5);
+        }
+        check(q.equals(bounds("q")), "key positions remain stable while typing");
+        reset(102); SystemClock.sleep(350);
+        android.graphics.Rect adapted = bounds("q");
+        capture("touch-adjusted");
+        check(adapted.width() > q.width() && adapted.height() > q.height(),
+                "new session applies bounded key width and height adjustments " + q + " -> " + adapted);
+        tapKey("q"); tapKey("w"); waitText(102, "qw");
+        check(true, "adjusted key centres insert their visible labels");
+        click("En/中"); reset(101);
+        openTools(); click("设置"); waitNode("键盘设置");
+        String reset = "重置触控学习";
+        for (int i = 0; i < 5 && find(reset) == null; i++) swipe(540, 1700, 540, 1040);
+        click(reset); click("重置"); waitNode("尚无触控样本");
+        if (!getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
+            throw new AssertionError("cannot leave settings");
+        SystemClock.sleep(400);
+        reset(101); waitNode("中/En"); SystemClock.sleep(350);
+        android.graphics.Rect restored = bounds("q");
+        capture("touch-reset");
+        check(restored.width() == q.width() && restored.height() == q.height(),
+                "reset restores manual key dimensions " + q + " -> " + restored);
+        check(Math.abs(q.top - restored.top) <= 1, "vertical position restored after Settings " + q + " -> " + restored);
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            android.view.WindowMetrics screen = editor.getSystemService(android.view.WindowManager.class).getCurrentWindowMetrics();
+            int usable = screen.getBounds().bottom - screen.getWindowInsets().getInsetsIgnoringVisibility(android.view.WindowInsets.Type.navigationBars()).bottom;
+            int spaceBottom = bounds("空格或选择首候选").bottom;
+            check(spaceBottom <= usable, "space stays above navigation after settings " + spaceBottom + " <= " + usable);
+        }
+        tap(seam, restored.centerY()); waitText(101, "w");
+        check(true, "reset invalidates the active session and its corrected boundary");
+        reset(101); click("隐身"); waitNode("隐身 ✓"); type("hellp"); waitText(101, "hellp");
+        SystemClock.sleep(350);
+        check(find("hello，英文候选") == null, "incognito suppresses mixed English lookup");
+        click("清空拼音"); click("隐身 ✓");
     }
     private void fastInput() {
         reset(101);

@@ -7,6 +7,7 @@ alpha21 在同一棵词典音节树上加入模糊音匹配，并在 Android 解
 | 组件 | 固定提交 | 使用范围 | 许可 |
 |---|---|---|---|
 | Ismantic/Sime | [57aefac2636a](https://github.com/Ismantic/Sime/tree/57aefac2636a25511ade9c5b18b2a01eb48637da) | C++ 解码引擎、词典、统计模型、GRU 权重 | [Apache-2.0](sime/LICENSE) · [模型分发说明](sime/save/README.md) |
+| AOSP LatinIME 美式英语词表 | [127336e9f29d](https://android.googlesource.com/platform/packages/inputmethods/LatinIME/+/127336e9f29d69607eab55982324b210279ae8c5/dictionaries/) | 过滤、合并、补充常用词并重排，生成离线英文前缀树。[转换脚本](../tools/build_english.py) | [Apache-2.0 与署名](../app/src/main/assets/licenses.txt) |
 | Tencent/ncnn | [e8a008917ed6](https://github.com/Tencent/ncnn/tree/e8a008917ed6e477b14abf48ccb3a95fe6a778f6) | CPU 推理运行时，仅编译本版模型需要的算子与布局支持 | [BSD-3-Clause](ncnn/LICENSE.txt) |
 | pypinyin 与单字/词组读音数据 | [0.55.0](https://github.com/mozillazg/python-pinyin/tree/v0.55.0) | 热词导入时的离线注音，用仓库脚本生成压缩读音表 | [MIT 与读音数据署名](../app/src/main/assets/licenses.txt) |
 | Gradle wrapper | [8.9](https://docs.gradle.org/8.9/userguide/gradle_wrapper.html) | 构建启动器，分发包 SHA-256 已固定 | Apache-2.0 |

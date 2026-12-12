@@ -22,6 +22,10 @@ import java.util.concurrent.*;
 
 public final class ZhimoService extends InputMethodService implements KeyboardView.Actions,
         SharedPreferences.OnSharedPreferenceChangeListener {
+    private EnglishLexicon englishLexicon;
+    private boolean loadingEnglish;
+    // English mode displays the typed spelling in the editor, never auto-replaces it.
+    private String latinTail = "";
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ScheduledThreadPoolExecutor worker = new ScheduledThreadPoolExecutor(1);
     private final ExecutorService learningWorker = Executors.newSingleThreadExecutor();
@@ -120,6 +124,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         else registerReceiver(screenOff, off);
         worker.setRemoveOnCancelPolicy(true); prefs.data.registerOnSharedPreferenceChangeListener(this);
         warmCommunityWords();
+        warmEnglish();
         warmLargeWords();
         worker.execute(() -> {
             boolean ok = false, hasGru = false;
@@ -128,6 +133,23 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             final boolean result = ok, neural = hasGru;
             main.post(() -> { if (destroyed) return; ready = result; gru = neural; failed = !result; if (active) requestCandidates(); else render(); });
         });
+    }
+    private void warmEnglish() {
+        if (loadingEnglish || englishLexicon != null || !prefs.englishCandidates()) return;
+        loadingEnglish = true;
+        new Thread(() -> {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            EnglishLexicon loaded;
+            try { loaded = new EnglishLexicon(getAssets().open("english.trie.gz")); }
+            catch (java.io.IOException | RuntimeException ignored) { loaded = null; }
+            final EnglishLexicon result = loaded;
+            main.post(() -> {
+                loadingEnglish = false;
+                if (destroyed || !prefs.englishCandidates()) return;
+                englishLexicon = result;
+                if (active && result != null && (!buffer.isEmpty() || !latinTail.isEmpty())) requestCandidates();
+            });
+        }, "english-dictionary-load").start();
     }
     private void warmCommunityWords() {
         if (communityLoadStarted || !prefs.communityWords()) return;
@@ -164,9 +186,10 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     @Override public boolean onEvaluateFullscreenMode() { return false; }
     @Override public void onStartInput(EditorInfo info, boolean restarting) {
         super.onStartInput(info, restarting);
+        if (!restarting && keyboard != null) keyboard.finishTouchSession();
         cancelClipboardJob();
         editorRead = null;
-        invalidate(); focusSerial++; deferredKeys.clear(); active = true; buffer = ""; shift = false; capsLock = false;
+        invalidate(); focusSerial++; deferredKeys.clear(); active = true; buffer = ""; latinTail = ""; shift = false; capsLock = false;
         if (keyboard != null) { keyboard.closePanel(); keyboard.clearSymbolSession(); }
         resetContext(); resetPhrase(); t9.clear();
         int type = info == null ? 0 : info.inputType, options = info == null ? 0 : info.imeOptions;
@@ -189,6 +212,8 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     }
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
+        warmEnglish();
+        if (keyboard != null) keyboard.refreshBottomInsets();
         autoClipboard.reconcile();
         if (getWindow() != null) {
             updateNavigationColor();
@@ -200,7 +225,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         protectedClipField = false; autoClipboard.configure(false);
         cancelClipboardJob(); if (keyboard != null && keyboard.clipboardPanel() != null) keyboard.closePanel();
         editorRead = null;
-        invalidate(); focusSerial++; deferredKeys.clear(); active = false; buffer = ""; scope = ""; sensitive = true;
+        invalidate(); focusSerial++; deferredKeys.clear(); active = false; buffer = ""; latinTail = ""; scope = ""; sensitive = true;
         resetContext(); resetPhrase(); t9.clear();
         render(); super.onFinishInput();
     }
@@ -212,8 +237,9 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         invalidate(); focusSerial++; deferredKeys.clear(); pendingSuffix = null;
         // The framework finishes the editor's composing span on hide. Leave
         // its text in place, but never replay the old spelling after reopening.
-        buffer = ""; selection.finishComposition();
+        buffer = ""; latinTail = ""; selection.finishComposition();
         resetContext(); resetPhrase(); t9.clear();
+        if (keyboard != null) keyboard.finishTouchSession();
         super.onFinishInputView(finishingInput);
     }
     @Override public void onDestroy() {
@@ -228,6 +254,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     }
     @Override public void onTrimMemory(int level) {
         super.onTrimMemory(level);
+        if (!active && level >= TRIM_MEMORY_BACKGROUND) englishLexicon = null;
         if (!destroyed && level >= TRIM_MEMORY_RUNNING_LOW) worker.execute(() -> { if (engine != null) engine.trimCaches(); });
     }
     private boolean privateMode() { return sensitive || prefs.incognito(); }
@@ -256,6 +283,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     private void cancelComposition() {
         cancelClipboardJob();
         editorRead = null;
+        finishLatin();
         boolean ownedComposition = !buffer.isEmpty();
         invalidate(); focusSerial++; deferredKeys.clear(); buffer = "";
         resetContext(); resetPhrase(); t9.clear();
@@ -268,6 +296,12 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     }
     @Override public void onSharedPreferenceChanged(SharedPreferences shared, String key) {
         if (key != null && key.startsWith("clipSession.")) return;
+        if ("englishCandidates".equals(key)) {
+            if (prefs.englishCandidates()) warmEnglish();
+            else { finishLatin(); englishLexicon = null; }
+            if (active) requestCandidates();
+            return;
+        }
         if ("communityWords".equals(key)) warmCommunityWords();
         if ("largeWords".equals(key)) warmLargeWords();
         if ("autoStickerCapture".equals(key)) autoClipboard.invalidateStickerCapture();
@@ -280,10 +314,12 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         }
         if ("autoClip".equals(key) || "sensitiveClips".equals(key) || "incognito".equals(key)) autoClipboard.configure(protectedClipField);
         if (keyboard != null && !keyboard.matchesStyle(prefs)) {
+            keyboard.finishTouchSession();
             keyboard = createKeyboard(); setInputView(keyboard); updateNavigationColor();
         }
         if (keyboard != null && ("hand".equals(key) || "bottomSpace".equals(key))) keyboard.applyKeyboardPadding();
         if ("incognito".equals(key) || "learning".equals(key)) {
+            finishLatin();
             cancelClipboardJob(); if (keyboard != null && keyboard.clipboardPanel() != null) keyboard.closePanel();
             vault.invalidatePending();
             if (active) {
@@ -306,7 +342,12 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         }
         render();
     }
+    private boolean canSuggestEnglish() {
+        return prefs.englishCandidates() && !protectedComposition() && !forceAscii
+                && (fieldType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0;
+    }
     private void requestCandidates() {
+        if (!latinTail.isEmpty()) { suggestLatin(); return; }
         advanceQuery();
         // A new ticket disables the still-painted cells. Swap them directly for
         // the remainder or next-word results, including across a successful pick.
@@ -318,6 +359,8 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         final boolean prediction = code.isEmpty(), correct = prefs.correction(), hot = prefs.hotwords() && !protectedInput;
         final boolean community = !prediction && !protectedInput && prefs.communityWords();
         final boolean large = !prediction && !protectedInput && prefs.largeWords();
+        final String spelling = buffer;
+        final EnglishLexicon english = !prediction && prefix.isEmpty() && canSuggestEnglish() ? englishLexicon : null;
         if (!active || (prediction && (context.length == 0 || !mode.equals("zh")))) {
             candidates = Collections.emptyList(); render(); return;
         }
@@ -350,6 +393,10 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                 }
                 if (board != null && board.isDouyinBoard()) result = board.rank(result, code, numeric, prefix, now);
             } catch (RuntimeException error) { result = Collections.emptyList(); }
+            if (english != null && gate.accepts(ticket)) {
+                try { result = english.mix(result, spelling, numeric, correct); }
+                catch (RuntimeException ignored) { /* Keep the Chinese ranking available. */ }
+            }
             final List<Candidate> choices = result;
             main.post(() -> {
                 if (!active || !gate.accepts(ticket)) return;
@@ -362,8 +409,53 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         }, pendingSuffix == null && !prediction ? 12 : 0, TimeUnit.MILLISECONDS);
         render();
     }
+    private void suggestLatin() {
+        advanceQuery();
+        final EnglishLexicon dictionary = englishLexicon;
+        final String spelling = latinTail;
+        if (spelling.length() < 2 || dictionary == null || !canSuggestEnglish()) {
+            candidates = Collections.emptyList(); render(); return;
+        }
+        final long ticket = gate.current();
+        final boolean correct = prefs.correction();
+        pending = worker.schedule(() -> {
+            if (!gate.accepts(ticket)) return;
+            List<Candidate> words = new ArrayList<>();
+            for (String word : dictionary.suggest(spelling, false, correct))
+                if (!word.equals(spelling)) words.add(Candidate.english(word, spelling.length()));
+            main.post(() -> {
+                if (!active || !gate.accepts(ticket) || !spelling.equals(latinTail)) return;
+                candidates = words; candidatesRevision = ticket; render();
+            });
+        }, 12, TimeUnit.MILLISECONDS);
+        render();
+    }
+    private boolean composeLatin(String spelling) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null || !ic.setComposingText(spelling, 1)) { finishLatin(); return false; }
+        selection.compose(spelling.length());
+        latinTail = spelling;
+        resetContext();
+        if (spelling.isEmpty()) { ic.finishComposingText(); selection.finishComposition(); }
+        suggestLatin();
+        return true;
+    }
+    private void finishLatin() {
+        if (latinTail.isEmpty()) return;
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) ic.finishComposingText();
+        selection.finishComposition(); latinTail = "";
+        invalidate(); render();
+    }
     @Override public void key(String key) {
         if (!active && !key.equals("SETTINGS")) return;
+        if (mode.equals("en") && editorRead == null && buffer.isEmpty()) {
+            if (key.length() == 1 && key.charAt(0) >= 'a' && key.charAt(0) <= 'z' && canSuggestEnglish()) {
+                String letter = shift ? key.toUpperCase(Locale.ROOT) : key;
+                if (latinTail.length() >= 24) finishLatin();
+                if (composeLatin(latinTail + letter)) return;
+            } else if (!key.equals("SHIFT") && !key.equals("BACKSPACE") && !key.equals("HARD_DELETE")) finishLatin();
+        }
         if (key.equals("CLIP_OPEN")) {
             if (keyboard.clipboardPanel() != null) keyboard.closePanel();
             else if (clipboardAllowed()) {
@@ -694,14 +786,21 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         });
     }
     private boolean select(Candidate candidate, long ticket, boolean explicit) {
+        if (candidate.english && !latinTail.isEmpty()) {
+            if (!active || editorRead != null || !explicit || !gate.accepts(ticket) || !candidates.contains(candidate)
+                    || !canSuggestEnglish() || !commitDirect(candidate.text)) return false;
+            finishLatin();
+            return true;
+        }
         if (!active || editorRead != null || !gate.accepts(ticket) || (candidate.prediction ? !buffer.isEmpty() : candidate.consumed < 1) || candidate.consumed > buffer.length()
                 || !candidates.contains(candidate)) return false;
+        if (candidate.english && !explicit) { finishRaw(); return true; }
         InputConnection ic = getCurrentInputConnection(); if (ic == null) return abortCommit();
         String original = buffer.substring(0, candidate.consumed), consumed = original.toLowerCase(Locale.ROOT), remainder = buffer.substring(candidate.consumed);
         while (remainder.startsWith("'")) remainder = remainder.substring(1);
         String suffix = pendingSuffix;
         boolean protectedInput = protectedComposition();
-        boolean learn = !protectedInput && prefs.learning(); String app = scope;
+        boolean learn = !candidate.english && !protectedInput && prefs.learning(); String app = scope;
         long memoryTicket = vault.generation();
         LastCommit record = new LastCommit();
         record.privateSpelling = protectedInput;
@@ -821,6 +920,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         return true;
     }
     private void backspace(java.util.function.BooleanSupplier stillHeld) {
+        if (!latinTail.isEmpty() && composeLatin(latinTail.substring(0, latinTail.length() - 1))) return;
         if (pendingSuffix != null && !deferredKeys.isEmpty()) { deferredKeys.removeLast(); return; }
         pendingSuffix = null;
         if (!buffer.isEmpty()) {
@@ -851,6 +951,13 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (editorRead != null && (oldStart != newStart || oldEnd != newEnd)) {
             cancelClipboardJob(); editorRead = null; focusSerial++; deferredKeys.clear();
         }
+        if (!latinTail.isEmpty()) {
+            latinTail = ""; invalidate();
+            InputConnection ic = getCurrentInputConnection();
+            if (candidatesEnd >= 0 && ic != null && ic.finishComposingText()) selection.finishAt(newStart, newEnd);
+            else selection.external(newStart, newEnd);
+            render(); return;
+        }
         if (!buffer.isEmpty() && (newStart != newEnd || (candidatesEnd >= 0 && newEnd != candidatesEnd) || candidatesEnd < 0)) {
             // The app moved the cursor or took over composing. Never apply stale candidates there.
             buffer = ""; invalidate(); focusSerial++; deferredKeys.clear();
@@ -863,6 +970,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (buffer.isEmpty()) { selection.external(newStart, newEnd); resetContext(); resetPhrase(); t9.clear(); invalidate(); render(); }
     }
     @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (!latinTail.isEmpty() && !KeyEvent.isModifierKey(keyCode)) finishLatin();
         if (active && keyboard != null && keyboard.hasOpenPanel()
                 && !event.isCtrlPressed() && !event.isAltPressed() && !event.isMetaPressed()) {
             if (keyCode == KeyEvent.KEYCODE_ESCAPE) { keyboard.closePanel(); return true; }

@@ -64,6 +64,9 @@ with zipfile.ZipFile(APK) as bundle:
     assert 0 < extended['uniqueWords'] <= extended['entries'] and len(extended['parts']) > 0
     assert not any(name.startswith('assets/extended-lexicon/') or name.endswith('.sqlite') for name in bundle.namelist())
     assert community == json.loads((ROOT / 'updates/community-lexicon.json').read_bytes())
+    english = bundle.read('assets/english.trie.gz')
+    assert english == (ROOT / 'app/src/main/assets/english.trie.gz').read_bytes()
+    assert hashlib.sha256(english).hexdigest() == 'ca149c4ad6bc5bae736eedca4d18a5d10ec1a874715d471a3b650ccc6338723f'
     community_bytes = bundle.read('assets/community-lexicon.tsv.gz')
     assert len(community_bytes) == community['bytes'] and hashlib.sha256(community_bytes).hexdigest() == community['sha256']
     for excluded in [b'SmokeInstrumentation', b'TestEditorActivity', b'QaMedia;', b'QaShareReceiver;', b'UpdateSourceChecks;', b'UpgradeInstrumentation', b'Evaluation;', b'ClipboardChecks', b'java/net/Socket', b'ZhimoQA',

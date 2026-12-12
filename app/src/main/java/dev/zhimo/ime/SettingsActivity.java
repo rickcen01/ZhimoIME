@@ -47,6 +47,29 @@ public final class SettingsActivity extends Activity {
                     prefs.hand(handValues[index]); hand.setText(handNames[index]); dialog.dismiss();
                 }).setNegativeButton("取消", null).show());
         Ui.gap(layout, 12);
+        Switch adaptive = toggle(layout, "自适应触控", "根据落点和退格后重按的邻键校准边界。分布局、横竖屏和单手模式保存统计，隐身或受保护时停用。", "adaptiveTouch", prefs.adaptiveTouch());
+        Switch resize = toggle(layout, "自动微调键位和尺寸", "积累至少 64 次有效点击后，再次打开键盘时微调。每行高度最多变动 2 dp，底部留白最多变动 5 dp。", "adaptiveSize", prefs.adaptiveSize());
+        resize.setEnabled(adaptive.isChecked());
+        adaptive.setOnCheckedChangeListener((button, on) -> {
+            prefs.put("adaptiveTouch", on);
+            resize.setEnabled(on);
+        });
+        TextView calibration = Ui.text(this, "", 14, Ui.MUTED, false);
+        layout.addView(calibration);
+        Runnable progress = () -> {
+            int samples = 0;
+            for (Object value : prefs.touch.getAll().values())
+                if (value instanceof String) samples += dev.zhimo.ime.core.TouchModel.decode((String) value).samples();
+            calibration.setText(samples == 0 ? "尚无触控样本" : "所有布局累计 " + samples + " 次有效点击，各布局分别学习");
+        };
+        progress.run();
+        Button resetTouch = Ui.button(this, "重置触控学习", false);
+        layout.addView(resetTouch);
+        resetTouch.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("重置所有布局的触控学习？")
+                .setMessage("清除本机保存的落点统计。手动设置的键盘尺寸和选词记忆都会保留。")
+                .setNegativeButton("取消", null).setPositiveButton("重置", (dialog, which) -> {
+                    prefs.resetTouch(); progress.run();
+                }).show());
         toggle(layout, "独立数字行", "在全键盘上方显示数字，也可长按顶排字母输入。", "numberRow", prefs.numberRow());
         toggle(layout, "略宽键帽", "略微加宽按键两侧，保留原有行高。关闭可恢复该输入习惯的原始间距。", "wideKeycaps", prefs.wideKeycaps());
         slider(layout, true); slider(layout, false);
@@ -69,7 +92,8 @@ public final class SettingsActivity extends Activity {
                 }).setNegativeButton("取消", null).show());
         Ui.gap(body, 16);
         LinearLayout input = section(body, "输入与候选");
-        toggle(input, "离线拼音纠错", "支持错键、漏键、多键和换位。长按纠错候选可隐藏。", "correction", prefs.correction());
+        toggle(input, "英文候选与补全", "拼音和英文模式都能选英文词。比如 hellp 可选 hello。九宫格输 43556 也能选 hello。", "englishCandidates", prefs.englishCandidates());
+        toggle(input, "离线拼音纠错", "支持拼音和英文的错键、漏键、多键和换位。长按拼音纠错候选可隐藏。", "correction", prefs.correction());
         toggle(input, "上下文候选与联想", "根据本次已上屏的词推荐下一词，切换输入框后清空。", "predictions", prefs.predictions());
         Ui.gap(body, 16);
         LinearLayout memory = section(body, "本地记忆");
@@ -84,7 +108,7 @@ public final class SettingsActivity extends Activity {
         toggle(clipboard, "收存后清除系统副本", "自动收存开启时，成功加密后尝试清除同一条系统文字。此后可从知墨粘贴，系统粘贴可能为空。清除前，前台应用仍可能读到原文。", "clearSystemClip", prefs.clearSystemClip());
         clipboard.addView(Ui.text(this, "敏感文字可用键盘「编辑 → 私密复制」，也可在支持的应用选中文字后点「存入知墨」。这两种方式直接写入本机，粘贴目标只收到所选条目。", 13, Ui.MUTED, false));
         Ui.gap(body, 18);
-        body.addView(Ui.text(this, "横滑空格移动光标；英文 Shift 单击输入一个大写字母，双击锁定大写。键盘工具中可调整尺寸和单手模式。", 14, Ui.MUTED, false));
+        body.addView(Ui.text(this, "横滑空格移动光标。英文 Shift 点一次锁定大写，再点一次恢复小写。键盘工具中可调整尺寸和单手模式。", 14, Ui.MUTED, false));
     }
     private void addFeedbackSettings(LinearLayout layout) {
         Switch haptics = toggle(layout, "按键轻触反馈", "「轻巧点按」在落指和选词时轻点一下。点选即可试手感，长按删除时会间隔轻点。", "haptic", prefs.haptic());

@@ -48,9 +48,13 @@ final class WindowGeometryChecks {
                 if (width == 400) wide = q.getWidth();
                 if (width == 320) narrow = q.getWidth();
             }
+            int pitch = q.getHeight();
             prefs.hand("left");
             board.renderLayout("zh", false, false, "换行", false, false, false, 1);
-            int pitch = q.getHeight(); measure(board, 400);
+            measure(board, 400);
+            // A different hand selects a separate calibration and may replace the keys.
+            // Compare the live Q with the full-width height measured before that swap.
+            q = require(board, letter);
             check(q.getWidth() < wide && q.getWidth() >= narrow && q.getHeight() == pitch, profile + " one-hand pitch");
         }
 

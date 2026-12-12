@@ -1,6 +1,12 @@
 Zhimo IME
 Copyright 2026 Zhimo contributors
 
+English dictionary derived from AOSP LatinIME, en_US_wordlist.combined.gz
+Copyright (c) 2008, The Android Open Source Project
+https://android.googlesource.com/platform/packages/inputmethods/LatinIME/+/127336e9f29d69607eab55982324b210279ae8c5/dictionaries/
+Filtered, re-ranked, supplemented and converted to a binary trie by Zhimo contributors.
+Licensed under the Apache License, Version 2.0, reproduced below.
+
 Ismantic/Sime (engine and runtime models)
 https://github.com/Ismantic/Sime
 Commit: 57aefac2636a25511ade9c5b18b2a01eb48637da

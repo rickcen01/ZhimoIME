@@ -1,0 +1,59 @@
+INSTRUMENTATION_STATUS: stream=PASS Pinyin Space retains the Chinese top choice
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS English spelling correction can be picked from Pinyin
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS transposition and mixed-case brand completion
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS Enter keeps the original spelling
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS T9 43556 finds hello
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS English soft input replaces only the composing span
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS dismissing English suggestions preserves typed text and deletion
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS two immediate delete and retype corrections recover Q on the W seam and preserve W centre
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS no-personalization field uses the default grid with no English predictions
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS password field uses the original boundary
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS calibration survives editor changes
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS key positions remain stable while typing
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS new session applies bounded key width and height adjustments Rect(9, 1430 - 115, 1577) -> Rect(9, 1423 - 120, 1575)
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS adjusted key centres insert their visible labels
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS reset restores manual key dimensions Rect(9, 1430 - 115, 1577) -> Rect(9, 1430 - 115, 1577)
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS vertical position restored after Settings Rect(9, 1430 - 115, 1577) -> Rect(9, 1430 - 115, 1577)
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS space stays above navigation after settings 2018 <= 2034
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS reset invalidates the active session and its corrected boundary
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: stream=PASS incognito suppresses mixed English lookup
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=PASS 19 English and adaptive typing checks
+INSTRUMENTATION_CODE: -1

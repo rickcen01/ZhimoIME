@@ -8,6 +8,7 @@ import android.view.ViewConfiguration;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import java.util.ArrayList;
+import dev.zhimo.ime.core.TouchModel;
 
 /** Touch handling for printable keys and space. Buttons retain native click and accessibility actions. */
 final class TypingGrid extends LinearLayout {
@@ -25,7 +26,16 @@ final class TypingGrid extends LinearLayout {
         final String alt;
         final boolean space;
         final Rect bounds = new Rect();
-        Key(Button button, String alt, boolean space) { this.button = button; this.alt = alt; this.space = space; }
+        final int id, edge;
+        Key(Button button, String alt, boolean space, int id) {
+            this.button = button; this.alt = alt; this.space = space; this.id = id;
+            edge = id == TouchModel.id('a') ? 1 : id == TouchModel.id('l') ? -1 : 0;
+        }
+        float dx(float x) {
+            float fraction = (x - bounds.exactCenterX()) / bounds.width();
+            return edge == 0 ? fraction : fraction * 1.5f - edge * .25f;
+        }
+        float dy(float y) { return (y - bounds.exactCenterY()) / bounds.height(); }
     }
     private final ArrayList<Key> keys = new ArrayList<>();
     private final Prefs prefs;
@@ -42,8 +52,100 @@ final class TypingGrid extends LinearLayout {
         this.prefs = prefs; this.feedback = feedback;
         slop = ViewConfiguration.get(context).getScaledTouchSlop(); step = Ui.dp(context, 16);
     }
-    void bind(Button button, String alternate, boolean space) {
-        keys.add(new Key(button, alternate, space));
+    private TouchModel model;
+    private TouchModel.Layout layout = TouchModel.DEFAULT;
+    private String scope;
+    private int revision, unsaved;
+    private boolean adjustSize, refreshLayout;
+    private Key pendingTap;
+    private float pendingX, pendingY;
+    private long pendingTime;
+    private boolean erased;
+
+    boolean configure(String profile, boolean landscape, boolean nine, boolean enabled) {
+        boolean learn = enabled && prefs.adaptiveTouch();
+        String next = learn ? profile + "." + prefs.hand() + (landscape ? ".land" : ".port") + (nine ? ".9" : ".26") : null;
+        boolean resize = learn && prefs.adaptiveSize();
+        int generation = prefs.touchRevision();
+        if (!refreshLayout && java.util.Objects.equals(scope, next) && revision == generation && adjustSize == resize) return false;
+        closeSession();
+        scope = next; adjustSize = resize; revision = generation; refreshLayout = false;
+        model = scope == null ? null : TouchModel.decode(prefs.touch.getString(scope, null));
+        layout = resize ? model.layout(nine) : TouchModel.DEFAULT;
+        return true;
+    }
+    void closeSession() {
+        boundary();
+        persist();
+        refreshLayout = model != null && adjustSize && model.samples() >= 64;
+    }
+    private void persist() {
+        if (unsaved > 0 && model != null && revision == prefs.touchRevision())
+            prefs.touch.edit().putString(scope, model.encode()).apply();
+        unsaved = 0;
+    }
+    int heightDp() { return layout.heightDp; }
+    int bottomDp() { return layout.bottomDp; }
+    float widthDelta(String action) { return layout.extraWidth(identifier(action)); }
+    private int identifier(String action) {
+        return action.length() == 1 ? TouchModel.id(action.charAt(0)) : -1;
+    }
+    // Account for the small visible changes already applied this session. The
+    // learnt centre is relative to the original layout, never a cumulative delta.
+    private float shiftY(Key key) {
+        float pitch = key.bounds.height() / getResources().getDisplayMetrics().density;
+        return -(layout.bottomDp + (getHeight() - key.bounds.exactCenterY()) / key.bounds.height()
+                * layout.heightDp) / Math.max(1, pitch);
+    }
+    private void observe(Key key, float x, float y, boolean corrected) {
+        if (model == null || key.id < 0 || key.bounds.isEmpty()) return;
+        float dx = key.dx(x) + layout.shift(key.id), dy = key.dy(y) + shiftY(key);
+        if (model.observe(key.id, dx, dy, corrected) && ++unsaved >= 24) persist();
+    }
+    private void tap(Key key) {
+        if (model == null || key.id < 0) { boundary(); return; }
+        long now = SystemClock.uptimeMillis();
+        if (pendingTap != null && erased && key != pendingTap && now - pendingTime <= 1300)
+            observe(key, pendingX, pendingY, true);
+        boundary();
+        pendingTap = key; pendingX = downX; pendingY = downY; pendingTime = now;
+    }
+    void boundary() {
+        if (pendingTap != null && !erased) observe(pendingTap, pendingX, pendingY, false);
+        pendingTap = null; erased = false;
+        pendingTime = 0; pendingX = pendingY = 0;
+    }
+    void deleteTap() {
+        long now = SystemClock.uptimeMillis();
+        if (pendingTap == null || erased || now - pendingTime > 850) { boundary(); return; }
+        erased = true; pendingTime = now;
+    }
+    private float distance(Key key, float x, float y) {
+        float dx = key.dx(x) + layout.shift(key.id) - model.offsetX(key.id);
+        float dy = key.dy(y) + shiftY(key) - model.offsetY(key.id);
+        return dx * dx + dy * dy;
+    }
+    private Key calibrated(Key hit, float x, float y) {
+        if (model == null || hit.id < 0 || model.samples() < 3) return hit;
+        float dx = Math.abs(hit.dx(x)), dy = Math.abs(hit.dy(y));
+        if (Math.max(dx, dy) < .34f || dx > .51f) return hit;
+        float base = distance(hit, x, y);
+        Key best = hit;
+        float bestScore = base - .015f;
+        for (int i = 0; i < keys.size(); i++) {
+            Key other = keys.get(i);
+            if (other == hit || other.id < 0 || other.bounds.isEmpty()
+                    || Math.abs(other.dx(x)) > .665f || Math.abs(other.dy(y)) > .665f) continue;
+            // Staggered rows have non-rectangular Voronoi cells. A neighbour
+            // must improve on the default geometry, not just the raw distance.
+            float before = other.dx(x) * other.dx(x) + other.dy(y) * other.dy(y) - dx * dx - dy * dy;
+            float score = distance(other, x, y) - Math.min(0, before);
+            if (score < bestScore) { best = other; bestScore = score; }
+        }
+        return best;
+    }
+    void bind(Button button, String alternate, boolean space, String letter) {
+        keys.add(new Key(button, alternate, space, identifier(letter)));
         // Physical input is resolved in grid coordinates, including motion into a neighbouring key.
         button.setOnTouchListener((v, event) -> true);
         if (!alternate.isEmpty()) button.setOnLongClickListener(v -> { feedback.literal(alternate); return true; });
@@ -54,13 +156,13 @@ final class TypingGrid extends LinearLayout {
             key.button.getDrawingRect(key.bounds); offsetDescendantRectToMyCoords(key.button, key.bounds);
         }
     }
-    void clearKeys() { cancelPress(); keys.clear(); removeAllViews(); }
+    void clearKeys() { boundary(); cancelPress(); keys.clear(); removeAllViews(); }
     boolean physicalClick() { return physicalClick; }
     private Key at(float x, float y) {
         int px = (int)Math.floor(x), py = (int)Math.floor(y);
         for (int i = 0; i < keys.size(); i++) {
             Key key = keys.get(i);
-            if (key.bounds.contains(px, py)) return key;
+            if (key.bounds.contains(px, py)) return calibrated(key, x, y);
         }
         return null;
     }
@@ -82,6 +184,8 @@ final class TypingGrid extends LinearLayout {
     }
     private void complete(boolean held) {
         Key key = current; boolean alternate = held || swiped, cursorOnly = draggingSpace;
+        boolean train = key != null && key == origin && !alternate && !changedKey && !cursorOnly;
+        if (!train) boundary();
         cancelPress();
         if (key == null || cursorOnly || !key.button.isShown()) return;
         if (held && key.alt.isEmpty()) {
@@ -90,6 +194,7 @@ final class TypingGrid extends LinearLayout {
             if (held) feedback.hold();
             feedback.literal(key.alt);
         } else {
+            if (train) tap(key);
             physicalClick = true;
             try { key.button.performClick(); } finally { physicalClick = false; }
         }
@@ -167,5 +272,5 @@ final class TypingGrid extends LinearLayout {
         } else if (action == MotionEvent.ACTION_CANCEL) cancelPress();
         return super.dispatchTouchEvent(event);
     }
-    @Override protected void onDetachedFromWindow() { cancelPress(); super.onDetachedFromWindow(); }
+    @Override protected void onDetachedFromWindow() { closeSession(); cancelPress(); super.onDetachedFromWindow(); }
 }

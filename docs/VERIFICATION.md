@@ -1,3 +1,17 @@
+# Android 0.29.0-alpha43 验证
+
+[英文与自适应实测脚本](../tools/test_english_touch.py)使用模拟器内的独立编辑器，应用安装后先核对已安装 APK 与本地签名包的 SHA-256。测试从空白触控模型开始，直接注入合成点击，未使用个人聊天或真实打字记录。
+
+| 测试 | Android 8 | Android 15 |
+|---|---|---|
+| 英文混输、全键、九宫格、隐身、纠正及重置 | [18 项](verification-0.29.0-alpha43-emulator-5592/english-touch.txt) | [19 项](verification-0.29.0-alpha43-emulator-5590/english-touch.txt) |
+| 隐藏键盘、删除、九宫格记忆、剪贴板、GIF | [回归结果](daily-regressions-0.29.0-alpha43-emulator-5592.json) | [回归结果](daily-regressions-0.29.0-alpha43-emulator-5590.json) |
+
+- 在两个模拟器上，初始状态下轻点 W 左边缘得到 W。连续两次退格重按 Q 后，相同位置得到 Q，W 中心仍得到 W。密码框和禁止学习的输入框保持初始判定，重置学习后普通输入框也恢复 W。
+- 注入三行有规律的偏移后，同次输入期间 Q 的位置不变。切换到下一个编辑器，Q 的按键区域由 106 × 147 px 变为 111 × 152 px。清除校准后对照原始尺寸和纵向位置，并在 Android 15 核实空格底部与系统导航区的边界。该对照只检验校准逻辑，不能据此推断真实打字速度或误触率。
+- [277 项核心断言](core-tests-0.29.0-alpha43.txt)覆盖词表、前缀、缺字、换位、候选保序、边界限制、行宽守恒、触控模型持久化等。Android 15 同时检查了 [yiqiam](fast-input-ui-0.29.0-alpha43-emulator-5590.json)、[buchuobuchuo](repeat-input-ui-0.29.0-alpha43-emulator-5590.json) 和 [简拼记忆](short-input-ui-0.29.0-alpha43-emulator-5590.json)。
+- 固定上游词表重新生成的离线前缀树与 APK 内文件逐字节一致。安装包审计验证英文词库摘要和发布签名。较 alpha42 未新增权限。
+
 # Android 0.28.1-alpha42 验证
 
 [重启前后单次复制对照脚本](../tools/test_cold_copy.py) 在独立的测试编辑器中收起键盘，暂时禁止测试输入法读取系统剪贴板，调用 Android 文字选区的复制操作一次。在不切换默认输入法的前提下，用相同签名的同一 APK 覆盖安装，确认进程已重启。恢复读取后打开另一个输入框，检查私人列表、系统副本及粘贴结果。

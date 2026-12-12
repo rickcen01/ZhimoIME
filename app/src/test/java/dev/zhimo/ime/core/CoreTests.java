@@ -9,7 +9,88 @@ public final class CoreTests {
     private static void check(boolean condition, String name) {
         if (!condition) throw new AssertionError(name); passed++;
     }
+    private static void englishAndTouch() throws Exception {
+        EnglishLexicon lex = new EnglishLexicon(java.nio.file.Files.newInputStream(
+                java.nio.file.Paths.get("app/src/main/assets/english.trie.gz")));
+        check(lex.size == 110559, "pinned English vocabulary");
+        for (String pair : new String[]{"hellp hello", "wrold world", "recieve receive", "speling spelling",
+                "enviroment environment", "progarm program", "keybo keyboard", "gith GitHub", "chatg ChatGPT",
+                "andr Android", "envron environment", "WROLD WORLD", "Wrold World", "43556 hello", "96753 world", "chooclate chocolate"}) {
+            String[] parts = pair.split(" ");
+            List<String> result = lex.suggest(parts[0], Character.isDigit(parts[0].charAt(0)), true);
+            check(!result.isEmpty() && parts[1].equals(result.get(0)), "English " + pair);
+            check(result.size() <= 5 && new HashSet<>(result).size() == result.size(), "bounded unique " + pair);
+        }
+        check(!lex.suggest("hellp", false, false).contains("hello"), "disable English correction");
+        check(lex.suggest("gith", false, false).contains("GitHub"), "prefix without correction");
+        for (String bad : new String[]{"", "a", "h'ello", "hi9", "åe", "a".repeat(25)})
+            check(lex.suggest(bad, false, true).isEmpty(), "ignore invalid or short English input");
+        check(lex.suggest("435", true, true).isEmpty() && lex.suggest("4111", true, true).isEmpty(), "T9 limits");
+        List<Candidate> base = Arrays.asList(new Candidate("你好", "ni'hao", 5), new Candidate("你", "ni", 2),
+                new Candidate("热榜", "", 5).trending(Candidate.Trend.DOUYIN_BOARD));
+        List<Candidate> mix = lex.mix(base, "hellp", false, true);
+        check(mix.get(0) == base.get(0) && mix.get(2) == base.get(2), "preserve Chinese top and Douyin third");
+        check(mix.get(3).english && mix.get(3).text.equals("hello") && mix.get(3).consumed == 5
+                && mix.get(3).tokens.length == 0, "English explicit pick consumes the spelling");
+        check(lex.mix(base, "nihao", false, true).get(0) == base.get(0) && base.size() == 3, "normal Chinese unchanged");
+        check(lex.mix(base, "yiqiam", false, true) == base && lex.mix(base, "woaini", false, true) == base,
+                "avoid unrelated English approximations in fast or complete Pinyin");
+        check(lex.mix(base, "43556", true, true).get(3).text.equals("hello"), "T9 interleaving");
+        List<Candidate> nativeCases = Arrays.asList(new Candidate("Hello", "", 5), new Candidate("hello", "", 5),
+                new Candidate("HELLO", "", 5), base.get(0));
+        List<Candidate> collapsed = lex.mix(nativeCases, "43556", true, true);
+        check(collapsed.get(0) == base.get(0) && collapsed.stream().filter(c -> c.text.equalsIgnoreCase("hello")).count() == 1
+                && collapsed.get(1).english, "T9 collapses native case variants and keeps the Chinese candidate first");
+        try {
+            new EnglishLexicon(new java.io.ByteArrayInputStream(new byte[16]));
+            throw new AssertionError("invalid dictionary accepted");
+        } catch (IOException expected) { check(true, "malformed asset rejected"); }
+
+        TouchModel model = new TouchModel();
+        int q = TouchModel.id('q'), w = TouchModel.id('w'), a = TouchModel.id('a'), z = TouchModel.id('z');
+        check(!model.observe(q, .48f, 0, false) && !model.observe(w, .01f, .2f, true)
+                && !model.observe(q, Float.NaN, 0, true) && !model.observe(-1, 0, 0, false), "skip ambiguous taps");
+        model.observe(q, .53f, 0, true);
+        check(model.offsetX(q) == 0 && model.layout(false) == TouchModel.DEFAULT, "isolated correction is insufficient");
+        model.observe(q, .53f, 0, true);
+        check(model.offsetX(q) > .1f && model.offsetX(w) == 0, "repeated corrections shift the intended key");
+        for (int i = 0; i < 80; i++) {
+            model.observe(q, .35f, -.25f, false); model.observe(a, 0, 0, false); model.observe(z, -.3f, .2f, false);
+        }
+        TouchModel.Layout layout = model.layout(false);
+        check(layout.heightDp == 2 && Math.abs(layout.bottomDp) <= 5 && layout.extraWidth(q) > 0, "bounded size calibration");
+        for (String row : new String[]{"qwertyuiop", "asdfghjkl", "zxcvbnm"}) {
+            float total = 0;
+            for (char c : row.toCharArray()) {
+                int id = TouchModel.id(c);
+                float width = layout.extraWidth(id);
+                check(Math.abs(width) <= .1001f && Math.abs(model.offsetX(id)) <= .18f, "cap width and hit offset");
+                total += width;
+            }
+            check(Math.abs(total) < .0001f, "preserve row width");
+        }
+        TouchModel restored = TouchModel.decode(model.encode());
+        check(restored.samples() == model.samples() && restored.offsetX(q) == model.offsetX(q), "calibration round trip");
+        check(TouchModel.decode("???").samples() == 0 && TouchModel.decode(null).samples() == 0, "invalid calibration reset");
+        check(model.offsetX(TouchModel.id('2')) == 0, "numeric virtual keys are distinct");
+        for (int i = 0; i < 100; i++) restored.observe(q, -.32f, .02f, false);
+        check(restored.offsetX(q) < 0 && layout.extraWidth(q) > 0, "adapt to a changed grip without moving current layout");
+        TouchModel nine = new TouchModel();
+        for (int i = 0; i < 63; i++) nine.observe(TouchModel.id("258".charAt(i % 3)), .25f, -.32f, false);
+        check(nine.layout(true) == TouchModel.DEFAULT, "do not resize below the session threshold");
+        nine.observe(TouchModel.id('2'), .25f, -.32f, false);
+        TouchModel.Layout pad = nine.layout(true);
+        check(pad.heightDp == 0 && pad.bottomDp == 5, "uniform vertical T9 bias moves the grid without stretching rows");
+        check(pad.extraWidth(TouchModel.id('2')) > 0 && pad.extraWidth(TouchModel.id('2')) == -pad.extraWidth(TouchModel.id('3')),
+                "T9 first pair preserves the symbols column");
+        check(pad.extraWidth(-1) == 0 && pad.extraWidth(q) == 0, "T9 layout does not alter controls or letters");
+        TouchModel centred = new TouchModel();
+        for (int i = 0; i < 1500; i++) centred.observe(TouchModel.id((char)('a' + i % 26)), 0, 0, false);
+        check(centred.layout(false).extraWidth(q) == 0 && centred.layout(false).heightDp == 0
+                && centred.layout(false).bottomDp == 0, "no movement from ordinary centred taps");
+    }
     public static void main(String[] args) throws Exception {
+        englishAndTouch();
         communityLexicon();
         check(dev.zhimo.ime.StickerGifTests.roundTrip(), "captured GIF frames, pixels, timing and loop metadata");
         for (int type : new int[]{0x81, 0x91, 0xe1, 0x12, 0x2, 0x3, 0x4, 0x21, 0xd1, 0x11, 0})

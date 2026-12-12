@@ -58,7 +58,8 @@ public final class SmokeInstrumentation extends Instrumentation {
                 }
                 report.putString("stream","PASS " + mode + " · " + passed + " checks"); finish(-1,report); return;
             }
-            if (mode.equals("touch-response-setup") || mode.equals("touch-response-restore")) {
+            if (mode.equals("touch-response-setup") || mode.equals("touch-response-restore")
+                    || mode.equals("geometry-wide-setup") || mode.equals("geometry-original-setup")) {
                 Prefs prefs = new Prefs(context);
                 android.content.SharedPreferences saved = context.getSharedPreferences("qa.touch.original", 0);
                 String[] names = {"profile", "hand", "english", "t9", "incognito", "haptic", "feedbackStyle", "vibrationMillis", "keySound", "flickAlternate", "holdMillis", "wideKeycaps"};
@@ -77,6 +78,11 @@ public final class SmokeInstrumentation extends Instrumentation {
                             .remove("feedbackStyle").remove("vibrationMillis").putBoolean("keySound", false)
                             .putBoolean("flickAlternate", true).putInt("holdMillis", 700)
                             .remove("wideKeycaps");
+                    if (mode.startsWith("geometry-")) {
+                        prefs.resetTouch();
+                        edit.putBoolean("english", false);
+                        if (mode.equals("geometry-original-setup")) edit.putBoolean("wideKeycaps", false);
+                    }
                 } else if (saved.contains("active")) {
                     for (String name : names) {
                         edit.remove(name);
@@ -339,6 +345,16 @@ public final class SmokeInstrumentation extends Instrumentation {
             if (mode.equals("update-hosts")) {
                 report.putString("stream", dev.zhimo.hotwords.UpdateSourceChecks.run());
                 finish(-1, report); return;
+            }
+            if (mode.equals("english-touch-defaults")) {
+                Prefs p = new Prefs(context);
+                p.resetTouch();
+                check(p.data.edit().putBoolean("t9", false).putBoolean("english", false)
+                        .putBoolean("englishCandidates", true).putBoolean("adaptiveTouch", true)
+                        .putBoolean("adaptiveSize", true).putBoolean("correction", true)
+                        .putString("hand", "full").putString("profile", "zhimo")
+                        .putBoolean("incognito", false).commit(), "english and calibration defaults");
+                report.putString("stream", "PASS English defaults ready"); finish(-1, report); return;
             }
             if (mode.equals("daily-defaults")) {
                 Prefs p=new Prefs(context); android.content.SharedPreferences.Editor options=p.data.edit();

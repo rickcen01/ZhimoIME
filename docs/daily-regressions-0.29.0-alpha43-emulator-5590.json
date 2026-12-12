@@ -1,0 +1,14 @@
+{
+  "version": "0.29.0-alpha43",
+  "apkSha256": "cc4665eb2bac87f48566affca5ba605f065fafeda58177b26ea8acbacca0c4cd",
+  "avd": "Zhimo_API35",
+  "checks": {
+    "editor-lifecycle": "PASS dismissing predictions keeps committed text / first backspace edits text=true, fresh composition after hide=true, slow-editor deletes by release=4, after release=0 / separate delete taps remain distinct after predictions",
+    "t9-shortcuts": "PASS T9 96773 recalls and commits a five-syllable personal word / T9 946773 recalls and commits a five-syllable personal word",
+    "clipboard": "PASS 15 private clipboard scenarios",
+    "sticker-tap-long": "PASS long press previews the chosen sticker and offers all three actions before sending any content; external editor reads byte-identical original image/gif; one commit advertises the original format and offers a URI read grant",
+    "memory-shortcuts": "PASS 10 encrypted shortcut assertions",
+    "clipboard-store": "PASS 19 clipboard storage assertions",
+    "clipboard-reopen": "PASS 3 clipboard storage assertions"
+  }
+}

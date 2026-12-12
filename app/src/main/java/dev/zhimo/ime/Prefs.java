@@ -4,14 +4,23 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 final class Prefs {
-    final SharedPreferences data;
+    final SharedPreferences data, touch;
     Prefs(Context context) {
+        touch = context.getSharedPreferences("touch-calibration-v1", Context.MODE_PRIVATE);
         data = context.getSharedPreferences("preferences", Context.MODE_PRIVATE);
         synchronized (data) {
             if (!data.getBoolean("longVibrationDefaultsApplied", false)) {
                 data.edit().putBoolean("longVibrationDefaultsApplied", true).putBoolean("keySound", false).apply();
             }
         }
+    }
+    boolean englishCandidates() { return data.getBoolean("englishCandidates", true); }
+    boolean adaptiveTouch() { return data.getBoolean("adaptiveTouch", true); }
+    boolean adaptiveSize() { return data.getBoolean("adaptiveSize", true); }
+    int touchRevision() { return data.getInt("touchRevision", 0); }
+    void resetTouch() {
+        touch.edit().clear().apply();
+        data.edit().putInt("touchRevision", touchRevision() + 1).apply();
     }
     boolean learning() { return data.getBoolean("learning", true); }
     boolean incognito() { return data.getBoolean("incognito", false); }

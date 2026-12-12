@@ -13,7 +13,7 @@ public final class Candidate {
     public final double score;
     public final int[] tokens;
     public final String correction;
-    public final boolean prediction, hotword;
+    public final boolean prediction, hotword, english;
     public enum Trend { NONE, LOCAL_PACK, DOUYIN_BOARD }
     public final Trend trend;
 
@@ -32,6 +32,14 @@ public final class Candidate {
     }
     private Candidate(String text, String pinyin, int consumed, String memoryId, double score,
                       int[] tokens, String correction, boolean prediction, Trend trend, int repairKind) {
+        this(text, pinyin, consumed, memoryId, score, tokens, correction, prediction, trend, repairKind, false);
+    }
+    public static Candidate english(String text, int consumed) {
+        return new Candidate(text, "", consumed, null, Double.NaN, new int[0], "", false, Trend.NONE, GENERIC, true);
+    }
+    private Candidate(String text, String pinyin, int consumed, String memoryId, double score,
+                      int[] tokens, String correction, boolean prediction, Trend trend, int repairKind, boolean english) {
+        this.english = english;
         this.text = text; this.pinyin = pinyin; this.consumed = consumed;
         this.memoryId = memoryId; this.personal = memoryId != null;
         this.score = score; this.tokens = tokens.clone(); this.correction = correction; this.prediction = prediction;

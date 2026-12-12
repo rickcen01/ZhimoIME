@@ -6,6 +6,7 @@ Only aggregate measurements and the synthetic editor's keyboard are retained.
 import argparse
 import hashlib
 import io
+import os
 import json
 import re
 import subprocess
@@ -150,7 +151,9 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--keyboard-image", type=Path)
     args = parser.parse_args()
-    adb = [r"C:\Users\11\AppData\Local\SGMBuild\adb\platform-tools\adb.exe", "-s", args.serial]
+    sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+    binary = Path(sdk) / "platform-tools" / ("adb.exe" if os.name == "nt" else "adb") if sdk else "adb"
+    adb = [str(binary), "-s", args.serial]
 
     def run(*parts):
         return subprocess.check_output(adb + list(map(str, parts)), timeout=200)
@@ -159,6 +162,21 @@ def main():
         return run("shell", *parts).decode("utf8", "replace").strip()
 
     assert run("emu", "avd", "name").decode().splitlines()[0] == "Zhimo_API35"
+    def fixture(mode):
+        result = shell("am", "instrument", "-w", "-r", "-e", "mode", mode,
+                       "dev.zhimo.ime.test/dev.zhimo.ime.SmokeInstrumentation")
+        assert "PASS touch response fixture" in result and "INSTRUMENTATION_CODE: -1" in result, result
+        shell("ime", "set", "dev.zhimo.ime/.ZhimoService")
+
+    def capture_reference(mode):
+        started = int(shell("date", "+%s"))
+        output = shell("am", "instrument", "-w", "-r", "-e", "mode", "profile-geometry",
+                       "-e", "code", mode, "dev.zhimo.ime.test/dev.zhimo.ime.UiSmokeInstrumentation")
+        assert "INSTRUMENTATION_CODE: -1" in output and "captured idle QWERTY" in output, output
+        path = "/sdcard/Android/data/dev.zhimo.ime.test/files/profile-geometry.png"
+        assert int(shell("stat", "-c", "%Y", path)) >= started, "stale screenshot in the disposable QA app"
+        return Image.open(io.BytesIO(run("exec-out", "cat", path)))
+
     attrs = {key: shell("wm", key) for key in ("size", "density")}
     rotation = shell("wm", "user-rotation").split()
     night = shell("cmd", "uimode", "night").split()[-1]
@@ -185,14 +203,22 @@ def main():
             shell("wm", "size", size)
             shell("wm", "density", dpi)
             time.sleep(1)
-            output = shell("am", "instrument", "-w", "-r", "-e", "mode", "profile-geometry",
-                           "-e", "code", mode, "dev.zhimo.ime.test/dev.zhimo.ime.UiSmokeInstrumentation")
-            assert "INSTRUMENTATION_CODE: -1" in output and "captured idle QWERTY" in output, output
+            if mode == "reference":
+                # The source screenshot predates the optional wider faces. Check
+                # both the current default and the original reference calibration.
+                fixture("geometry-wide-setup")
+                report["wideKeycaps"] = measure(capture_reference("wide"))
+                fixture("geometry-original-setup")
+            image = capture_reference(mode)
             report["viewports"].append(dict(size=size, density=dpi, touchPassed=True))
             if mode == "reference":
-                png = run("exec-out", "cat", "/sdcard/Android/data/dev.zhimo.ime.test/files/profile-geometry.png")
-                image = Image.open(io.BytesIO(png))
                 data = measure(image)
+                wide = report["wideKeycaps"]
+                assert wide["keyboardTop"] == data["keyboardTop"]
+                for a, b in zip(wide["caps"], data["caps"]):
+                    for x, y in zip(a, b):
+                        assert x[2] >= y[2] and abs((x[0] + x[2] / 2) - (y[0] + y[2] / 2)) <= 3
+                        assert (x[1], x[3]) == (y[1], y[3])
                 print(json.dumps(data, ensure_ascii=False), flush=True)
                 assert max(data["maxErrorPx"]) <= 6 and abs(data["keyboardTop"] - 1641) <= 6, data
                 assert max(abs(a - b) for a, b in zip(data["qGlyph"], [30, 55, 42, 53])) <= 7, data
@@ -229,6 +255,7 @@ def main():
             shell("cmd", "overlay", "enable-exclusive", "--category", navbar)
         else:
             shell("cmd", "overlay", "disable", "com.android.internal.systemui.navbar.gestural")
+        fixture("touch-response-restore")
     args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
 
 

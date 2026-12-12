@@ -46,7 +46,8 @@ final class KeyboardView extends LinearLayout {
     private final LinearLayout syllableDock;
     private final ScrollView syllableRail;
     private PopupMenu wordMenu;
-    private int navigationBottom, outsideBottom, gridWidthPx = -1;
+    private int navigationBottom, windowNavigationBottom, outsideBottom, gridWidthPx = -1;
+    private final Runnable measureBottom = this::measureOutsideBottom;
     private final int[] screenPosition = new int[2];
     private final HorizontalScrollView candidateScroll;
     private final TextView status, idleStatus, preview;
@@ -293,36 +294,54 @@ final class KeyboardView extends LinearLayout {
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         feedback.attach();
-        post(this::requestApplyInsets);
+        refreshBottomInsets();
     }
     private boolean iflyPortrait() {
         return profile == KeyboardProfile.IFLYTEK && getResources().getConfiguration().orientation != 2;
     }
     private int cellHeightPx() {
+        int adjusted = keyHeight + keys.heightDp();
         if (iflyPortrait()) return referencePx(IflyKeyboardMetrics.ROW)
-                + Ui.dp(getContext(), keyHeight - profile.height);
+                + Ui.dp(getContext(), adjusted - profile.height);
         if (measuredPortrait()) {
-            return profilePx(profile.portrait.row) + Ui.dp(getContext(), keyHeight - profile.height);
+            return profilePx(profile.portrait.row) + Ui.dp(getContext(), adjusted - profile.height);
         }
-        return Ui.dp(getContext(), keyHeight + profile.rowExtraDp());
+        return Ui.dp(getContext(), adjusted + profile.rowExtraDp());
     }
     @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
-        if (changed && isAttachedToWindow()) post(this::measureOutsideBottom);
+        if (changed && isAttachedToWindow()) post(measureBottom);
+    }
+    // Returning from Settings may reuse the same size view inside a different
+    // IME window frame. The child can also receive already-consumed insets.
+    void refreshBottomInsets() {
+        removeCallbacks(measureBottom);
+        requestApplyInsets();
+        postOnAnimation(measureBottom);
+        postDelayed(measureBottom, 260);
     }
     private void measureOutsideBottom() {
-        if (!isAttachedToWindow() || getDisplay() == null) return;
-        int screenBottom;
+        if (!isAttachedToWindow() || getDisplay() == null || !isShown() || getHeight() == 0) return;
+        int screenBottom, windowNav = 0;
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             android.view.WindowManager manager = getContext().getSystemService(android.view.WindowManager.class);
-            screenBottom = manager.getCurrentWindowMetrics().getBounds().bottom;
+            android.view.WindowMetrics metrics = manager.getCurrentWindowMetrics();
+            screenBottom = metrics.getBounds().bottom;
+            int bars = android.view.WindowInsets.Type.navigationBars();
+            windowNav = metrics.getWindowInsets().getInsetsIgnoringVisibility(bars).bottom;
+            android.view.WindowInsets root = getRootWindowInsets();
+            if (root != null) windowNav = Math.max(windowNav, root.getInsetsIgnoringVisibility(bars).bottom);
         } else {
             android.graphics.Point size = new android.graphics.Point();
             getDisplay().getRealSize(size); screenBottom = size.y;
         }
         getLocationOnScreen(screenPosition);
         int outside = Math.max(0, screenBottom - screenPosition[1] - getHeight());
-        if (outside != outsideBottom) { outsideBottom = outside; applyKeyboardPadding(); }
+        if (outside != outsideBottom || windowNavigationBottom != windowNav) {
+            outsideBottom = outside;
+            windowNavigationBottom = windowNav;
+            applyKeyboardPadding();
+        }
     }
     void applyKeyboardPadding() {
         int width = windowWidthPx;
@@ -332,7 +351,7 @@ final class KeyboardView extends LinearLayout {
         int pad = iflyPortrait() ? referencePx(IflyKeyboardMetrics.SIDE)
                 : measuredPortrait() ? profilePx(profile.portrait.side) : Ui.dp(getContext(), profile.sidePaddingDp());
         if (wideKeycaps) pad = Math.max(0, pad - Ui.dp(getContext(), .65f));
-        int navInside = Math.max(0, navigationBottom - outsideBottom);
+        int navInside = Math.max(0, Math.max(navigationBottom, windowNavigationBottom) - outsideBottom);
         int boardFoot = Ui.dp(getContext(), prefs.bottomSpace());
         if (measuredPortrait())
             boardFoot = Math.max(0, profilePx(profile.portrait.foot) + Ui.dp(getContext(), prefs.bottomSpace() - 6));
@@ -345,6 +364,7 @@ final class KeyboardView extends LinearLayout {
         } else if (measuredPortrait() && profile == KeyboardProfile.GBOARD) {
             bottom = Math.max(navInside, boardFoot - outsideBottom);
         }
+        bottom = Math.max(navInside, bottom + Ui.dp(getContext(), keys.bottomDp()));
         if (footBar != null) {
             int owned = bottom - navInside;
             boolean show = iflyPortrait() && owned >= Ui.dp(getContext(), 28);
@@ -511,7 +531,11 @@ final class KeyboardView extends LinearLayout {
         states.addState(new int[]{}, normal); b.setBackground(states);
         b.setContentDescription(action.equals("BACKSPACE") ? "删除" : action.equals("SPACE") ? "空格或选择首候选" : action.equals("HIDE") ? "收起键盘" : label);
         b.setOnClickListener(v -> {
-            if (!keys.physicalClick()) feedback.play(action);
+            if (!keys.physicalClick()) {
+                if (action.equals("BACKSPACE") && heldDelete == v) keys.deleteTap();
+                else keys.boundary();
+                feedback.play(action);
+            }
             if (action.equals("EXPAND")) { expanded = !expanded; updateExpanded(); }
             else if (action.equals("PICK_IME")) {
                 android.view.inputmethod.InputMethodManager manager = c.getSystemService(android.view.inputmethod.InputMethodManager.class);
@@ -574,12 +598,14 @@ final class KeyboardView extends LinearLayout {
             boolean spacer = actions[i].isEmpty();
             boolean special = actions[i].length() > 1 || profile == KeyboardProfile.IFLYTEK && actions[i].equals("'");
             View b = spacer ? new Space(getContext()) : button(labels[i], actions[i], special);
-            LayoutParams params = new LayoutParams(0, -1, weights == null ? 1 : weights[i]);
+            String letter = actions[i].length() == 1 && actions[i].charAt(0) >= 'a'
+                    && actions[i].charAt(0) <= 'z' ? actions[i] : "";
+            LayoutParams params = new LayoutParams(0, -1, (weights == null ? 1 : weights[i]) + keys.widthDelta(letter));
             if (!spacer) {
                 Button key = (Button)b;
                 styleKey(key, actions[i]); String alt = alternate(actions[i]);
                 if (actions[i].length() == 1 || actions[i].equals("SPACE")) {
-                    ((KeyButton)key).hint = alt; keys.bind(key, alt, actions[i].equals("SPACE"));
+                    ((KeyButton)key).hint = alt; keys.bind(key, alt, actions[i].equals("SPACE"), letter);
                 }
             }
             row.addView(b, params);
@@ -632,11 +658,11 @@ final class KeyboardView extends LinearLayout {
     private void gridKey(LinearLayout parent, String label, String action, boolean special, boolean weighted) {
         Button b = button(label, action, special);
         if (weighted && action.matches("[2-9]")) {
-            b.setAllCaps(true); ((KeyButton) b).hint = action; keys.bind(b, action, false);
+            b.setAllCaps(true); ((KeyButton) b).hint = action; keys.bind(b, action, false, action);
             b.setTextSize(letterSize);
-        } else if (action.length() == 1) keys.bind(b, "", false);
+        } else if (action.length() == 1) keys.bind(b, "", false, "");
         styleKey(b, action);
-        LayoutParams params = new GridParams(weighted ? 0 : -1, cellHeightPx(), 1, weighted ? 1 : 0);
+        LayoutParams params = new GridParams(weighted ? 0 : -1, cellHeightPx(), 1, weighted ? 1 + keys.widthDelta(action) : 0);
         parent.addView(b, params);
     }
     private void renderSyllables(List<String> syllables, String prefix) {
@@ -664,7 +690,10 @@ final class KeyboardView extends LinearLayout {
     void renderLayout(String mode, boolean t9, boolean shift, String enterLabel, boolean ascii, boolean caps, boolean numeric, int variation) {
         boolean landscape = getResources().getConfiguration().orientation == 2;
         int height = landscape ? Math.round(prefs.height() * 0.72f) : prefs.height();
-        if (this.mode.equals(mode + enterLabel) && lastT9 == t9 && lastAscii == ascii && keyHeight == height && lastNumbers == prefs.numberRow() && numericField == numeric && fieldType == variation) {
+        boolean calibration = keys.configure(profile.id, landscape, t9 && mode.equals("zh"),
+                !privateDisplay && !sensitiveField && (mode.equals("zh") || mode.equals("en")));
+        if (calibration) applyKeyboardPadding();
+        if (!calibration && this.mode.equals(mode + enterLabel) && lastT9 == t9 && lastAscii == ascii && keyHeight == height && lastNumbers == prefs.numberRow() && numericField == numeric && fieldType == variation) {
             if (mode.equals("en") && (lastShift != shift || lastCaps != caps)) updateCase(keys, shift, caps);
             lastShift = shift; lastCaps = caps; return;
         }
@@ -855,6 +884,7 @@ final class KeyboardView extends LinearLayout {
                 if (!current()) return;
                 boolean wasExpanded = expanded;
                 expanded = false;
+                keys.boundary();
                 if (actions.pick(word, ticket)) feedback.play("PICK");
                 else { expanded = wasExpanded; updateExpanded(); }
             });
@@ -879,7 +909,7 @@ final class KeyboardView extends LinearLayout {
                 if (getMaxWidth() != limit) setMaxWidth(limit);
             }
             boolean board = candidate.trend == Candidate.Trend.DOUYIN_BOARD;
-            String note = board ? (candidate.personal ? "抖音热榜，个人记忆" : "抖音热榜") : candidate.personal ? "个人记忆" : candidate.prediction ? "联想" :
+            String note = candidate.english ? "英文候选" : board ? (candidate.personal ? "抖音热榜，个人记忆" : "抖音热榜") : candidate.personal ? "个人记忆" : candidate.prediction ? "联想" :
                     !candidate.correction.isEmpty() ? "纠错候选" : candidate.hotword ? "热词" : "候选";
             String label = board ? "热榜 " + candidate.text : candidate.text +
                     (candidate.personal ? " ·" : !candidate.correction.isEmpty() ? " ˇ" : candidate.hotword ? " ·热" : "");
@@ -975,6 +1005,7 @@ final class KeyboardView extends LinearLayout {
     }
     private void repeatBackspace() {
         if (heldDelete == null) return;
+        keys.boundary();
         int press = deletePress;
         if (actions.repeatDelete(() -> deletePress == press)) feedback.playDeleteRepeat();
         if (heldDelete != null) handler.postDelayed(repeat, 65);
@@ -1164,6 +1195,7 @@ final class KeyboardView extends LinearLayout {
         int normal = profile == KeyboardProfile.IFLYTEK && !Ui.dark(getContext()) ? 0xff5c5c5c : ink;
         button.setTextColor(selected ? accent : normal);
     }
+    void finishTouchSession() { keys.closeSession(); }
     void cancelTouches() {
         keys.cancelPress(); stopRepeat();
         if (stickerActionsOpen()) actions.cancelStickerRequests();
