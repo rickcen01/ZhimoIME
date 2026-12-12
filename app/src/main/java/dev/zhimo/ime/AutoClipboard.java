@@ -189,8 +189,8 @@ final class AutoClipboard implements ClipboardManager.OnPrimaryClipChangedListen
         // If it predates several protected editors, keep its preview masked conservatively.
         boolean fromProtected = clip.timestamp == 0 ? protectedField : clip.timestamp <= earlierProtectedUntil
                 || (clip.timestamp >= protectedSince && (protectedField || clip.timestamp <= protectedUntil));
-        boolean secret = fromProtected || clip.sensitive;
-        SystemClipImport.Snapshot saved = new SystemClipImport.Snapshot(clip.parts, clip.timestamp, secret);
+        SystemClipImport.Snapshot saved = clip.forStorage(fromProtected);
+        boolean secret = saved.sensitive;
         if (pending != null && pending.timestamp == saved.timestamp && pending.sensitive == secret && pending.parts.equals(saved.parts)) return;
         rememberTimestamp(saved.timestamp);
         pending = saved;

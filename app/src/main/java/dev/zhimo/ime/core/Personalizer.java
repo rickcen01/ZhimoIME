@@ -69,7 +69,7 @@ public final class Personalizer {
                     // against a high-confidence typo. Keep a deliberately chosen alias ahead.
                     boolean preferRepair = !numeric && !first.correction.isEmpty() && !e.manual && !e.pinned
                             && (match.inferred || e.selectedUses == 0);
-                    if (weak || preferRepair || (match.inferred && exactBase)) {
+                    if (weak || preferRepair || (match.inferred && (numeric || exactBase))) {
                         out.add(first); seen.add(first.text);
                     }
                 }
@@ -104,7 +104,8 @@ public final class Personalizer {
                 PinyinReading resolved = possible != null && reading.spelling.indexOf('\'') < 0 ? possible : reading;
                 return new Match(e, resolved, false);
             }
-            if (!numeric && possible == null && reading.matchesPrefixes(input)) possible = reading;
+            if (possible == null && (numeric ? reading.matchesDigitPrefixes(flattened, prefix)
+                    : reading.matchesPrefixes(input))) possible = reading;
         }
         return possible == null ? null : new Match(e, possible, true);
     }

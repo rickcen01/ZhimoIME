@@ -347,6 +347,13 @@ public final class SmokeInstrumentation extends Instrumentation {
                         .putString("profile","zhimo").commit();
                 report.putString("stream","PASS defaults ready");finish(-1,report);return;
             }
+            if (mode.equals("t9-shortcut-seed")) {
+                MemoryVault v = MemoryVault.get(context);
+                check(v.clear() && v.add("zhi'mo'shu'ru'fa","知墨输入法","*"), "synthetic manual word");
+                check(new Prefs(context).data.edit().putBoolean("learning",true).putBoolean("t9",false)
+                        .putBoolean("english",false).putBoolean("incognito",false).commit(), "T9 fixture defaults");
+                report.putString("stream","PASS T9 fixture"); finish(-1,report); return;
+            }
             if (mode.equals("clipboard-seed-legacy")) {
                 new ClipboardChecks().seedLegacy(context); report.putString("stream","PASS legacy clipboard seed"); finish(-1,report); return;
             }
@@ -393,6 +400,24 @@ public final class SmokeInstrumentation extends Instrumentation {
                         .putBoolean("incognito", false).putBoolean("english", false).putBoolean("t9", false).commit(), "persist fixture options");
                 PrivateClipboard.get(context).clear();
                 report.putString("stream", "PASS clipboard fixture ready"); finish(-1, report); return;
+            }
+            if (mode.equals("memory-shortcuts")) {
+                MemoryVault v = MemoryVault.get(context);
+                check(v.clear(), "memory reset");
+                String app = "dev.zhimo.ime.test";
+                check(v.learn("zhong'guo'ren","zhongguoren","中国人",app,v.generation(),true) != null, "learn a three-syllable word");
+                check(v.add("zhi'mo'shu'ru'fa", "知墨输入法", "*"), "manual entry");
+                for (String digits : new String[]{"947","94647","94664486736"}) {
+                    List<MemoryEntry> rows = v.candidates(digits,true,app,false);
+                    check(Personalizer.rank(Collections.emptyList(),rows,digits,true,app,0).get(0).text.equals("中国人"),"indexed T9 " + digits);
+                }
+                check(v.candidates("947",true,"other.app",false).stream().noneMatch(e -> e.text.equals("中国人")), "app isolation");
+                check(Personalizer.rank(Collections.emptyList(),v.candidates("96773",true,"other.app",false),
+                        "96773",true,"other.app",0).get(0).text.equals("知墨输入法"),"manual T9 initials");
+                check(v.page("zhimoshurufa",null,()->true).rows.size()==1 && v.page("94664486736",null,()->true).rows.size()==1,
+                        "memory search with flat pinyin and T9 digits");
+                check(v.clear(), "memory cleanup");
+                report.putString("stream", "PASS " + passed + " encrypted shortcut assertions"); finish(-1,report); return;
             }
             if (mode.equals("clipboard-store") || mode.equals("clipboard-reopen")) {
                 int count = new ClipboardChecks().run(context, mode.equals("clipboard-reopen"));

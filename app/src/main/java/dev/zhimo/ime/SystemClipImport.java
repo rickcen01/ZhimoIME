@@ -43,6 +43,10 @@ final class SystemClipImport {
         Snapshot(List<Part> parts, long timestamp, boolean sensitive) {
             this.parts = parts; this.timestamp = timestamp; this.sensitive = sensitive;
         }
+        Snapshot forStorage(boolean protectedField) {
+            // Keep the source flags intact for clearIfCurrent's identity check.
+            return protectedField && !sensitive ? new Snapshot(parts, timestamp, true) : this;
+        }
         // Used on the serial writer. Keep a receipt for duplicate callbacks without retaining the clipboard body.
         byte[] fingerprint() {
             try {

@@ -292,11 +292,15 @@ final class PrivateClipboard {
         return new Entry(id, new JSONObject(new String(meta, StandardCharsets.UTF_8)));
     }
     Page page(long offset) throws Problem {
+        return page(offset, true);
+    }
+    Page page(long offset, boolean pinnedFirst) throws Problem {
         return access((db, keys) -> {
             long count = DatabaseUtils.longForQuery(db,"SELECT count(*) FROM clips",null);
             long start = Math.max(0,Math.min(offset, (Math.max(1,count)-1) / PAGE_SIZE * PAGE_SIZE));
             List<Preview> rows = new ArrayList<>();
-            try (Cursor c = db.rawQuery("SELECT id,meta,pinned,secret FROM clips ORDER BY pinned DESC,seq DESC LIMIT "+PAGE_SIZE+" OFFSET "+start, null)) {
+            String order = pinnedFirst ? "pinned DESC,seq DESC" : "seq DESC";
+            try (Cursor c = db.rawQuery("SELECT id,meta,pinned,secret FROM clips ORDER BY "+order+" LIMIT "+PAGE_SIZE+" OFFSET "+start, null)) {
                 while (c.moveToNext()) {
                     Entry e = entry(keys, c); rows.add(new Preview(e.id, c.getInt(3) != 0 ? "••••  敏感内容" : e.line, c.getInt(2) != 0));
                 }

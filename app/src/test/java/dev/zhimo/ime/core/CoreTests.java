@@ -50,6 +50,24 @@ public final class CoreTests {
         check(selection.acknowledge(29, 29, 27, 29), "new span remains owned after delayed callbacks");
         check(!selection.acknowledge(28, 28, 27, 29), "moving inside the current span is external");
         check(Personalizer.t9("ni'hao").equals("64'426"), "T9 mapping");
+        PinyinReading shortened = new PinyinReading("zhong'guo'ren");
+        check(shortened.matchesDigitPrefixes("947","") && shortened.matchesDigitPrefixes("94647",""),
+                "T9 supports one or more letters per syllable");
+        check(!shortened.matchesDigitPrefixes("94","") && !shortened.matchesDigitPrefixes("948","")
+                && !shortened.matchesDigitPrefixes("947","zhong'") && !shortened.matchesDigitPrefixes("9466447","zhi'")
+                && shortened.matchesDigitPrefixes("9466447","zhong'"), "T9 respects locked syllables and rejects missing or unrelated syllables");
+        MemoryEntry digitWord = new MemoryEntry("nine","ni'hao","你好","chat",5,1000,false,true);
+        List<Candidate> digitBase = Arrays.asList(new Candidate("你","ni",2));
+        List<Candidate> suggestions = Personalizer.rank(digitBase,Arrays.asList(digitWord),"64",true,"chat",2000);
+        check(suggestions.size() == 2 && suggestions.get(0).text.equals("你") && suggestions.get(1).personal
+                && suggestions.get(1).text.equals("你好"), "guessed T9 shortcuts cannot displace the first ordinary result");
+        check(MemoryCodes.canonical("64", suggestions.get(1)).equals("ni'hao"), "short digit pick retains the canonical syllables");
+        check(Personalizer.rank(digitBase,Arrays.asList(digitWord.withCodes("ni'hao","64")),"64",true,"chat",2000)
+                .get(0).text.equals("你好"), "an explicitly learned T9 shortcut can be promoted");
+        check(Personalizer.rank(digitBase,Arrays.asList(digitWord),"64",true,"ni'","chat",2000).size()==1
+                && Personalizer.rank(digitBase,Arrays.asList(digitWord),"64",true,"elsewhere",2000).size()==1,
+                "no leakage across T9 locks or app scopes");
+        check(digitWord.matchesReading("nihao") && digitWord.matchesReading("64426"), "find personal words with or without separators or by T9 digits");
         List<Candidate> base = Arrays.asList(new Candidate("背景", "bei'jing", 7), new Candidate("北京", "bei'jing", 7));
         MemoryEntry learned = new MemoryEntry("id", "beijing", "北京", "work.app", 5, 1000, false, false);
         List<Candidate> ranked = Personalizer.rank(base, Arrays.asList(learned), "beijing", false, "work.app", 2000);

@@ -2,6 +2,9 @@ package dev.zhimo.ime;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.drawable.Animatable;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -24,6 +27,67 @@ final class StickerGrid extends GridView {
         @Override public void onChange(boolean self) { main.removeCallbacks(refresh); main.postDelayed(refresh,100); }
     };
     private static final ExecutorService images = Executors.newFixedThreadPool(2);
+    // Decode only the long-pressed item as an animation. Tiles remain thumbnails
+    // and the file that the editor ultimately reads is never re-encoded.
+    static ImageView preview(Context context, StickerLibrary.Item item) {
+        return new ImageView(context) {
+            private volatile int request;
+            @Override protected void onAttachedToWindow() {
+                super.onAttachedToWindow();
+                setScaleType(ScaleType.FIT_CENTER);
+                int ticket = ++request;
+                StickerLibrary files = StickerLibrary.get(context);
+                images.execute(() -> {
+                    if (ticket != request) return;
+                    Drawable decoded = null;
+                    if (android.os.Build.VERSION.SDK_INT >= 28) {
+                        try { decoded = PreviewDecoder.decode(files.file(item.id)); }
+                        catch (Exception unavailable) { /* Fall back to the sampled still. */ }
+                    }
+                    if (decoded == null && ticket == request) {
+                        try {
+                            Bitmap bitmap = files.thumb(item.id, 200);
+                            if (bitmap != null) decoded = new BitmapDrawable(context.getResources(), bitmap);
+                        } catch (Exception unavailable) { /* Item may have been removed. */ }
+                    }
+                    Drawable image = decoded;
+                    new Handler(Looper.getMainLooper()).post(() -> {
+                        if (ticket != request || !isAttachedToWindow()) return;
+                        setImageDrawable(image);
+                        updatePlayback();
+                        setContentDescription(image == null ? "预览不可用" :
+                                (image instanceof Animatable ? "动图预览 " : "表情预览 ") + item.name);
+                    });
+                });
+            }
+            private void updatePlayback() {
+                if (!(getDrawable() instanceof Animatable)) return;
+                Animatable animation = (Animatable) getDrawable();
+                if (isShown() && getWindowVisibility() == VISIBLE) animation.start(); else animation.stop();
+            }
+            @Override public void onVisibilityAggregated(boolean visible) {
+                super.onVisibilityAggregated(visible); updatePlayback();
+            }
+            @Override protected void onDetachedFromWindow() {
+                ++request;
+                if (getDrawable() instanceof Animatable) ((Animatable)getDrawable()).stop();
+                setImageDrawable(null);
+                super.onDetachedFromWindow();
+            }
+        };
+    }
+    @android.annotation.TargetApi(28)
+    private static final class PreviewDecoder {
+        static Drawable decode(java.io.File file) throws java.io.IOException {
+            return android.graphics.ImageDecoder.decodeDrawable(android.graphics.ImageDecoder.createSource(file),
+                    (decoder, info, source) -> {
+                        int width = info.getSize().getWidth(), height = info.getSize().getHeight();
+                        int longer = Math.max(width, height);
+                        if (longer > 400) decoder.setTargetSize(Math.max(1, (int)(width * 400L / longer)),
+                                Math.max(1, (int)(height * 400L / longer)));
+                    });
+        }
+    }
     private static final LruCache<String,Bitmap> cache = new LruCache<String,Bitmap>(4*1024*1024) {
         @Override protected int sizeOf(String key,Bitmap b) { return b.getAllocationByteCount(); }
     };
@@ -35,7 +99,7 @@ final class StickerGrid extends GridView {
         final ImageView image;
         final TextView name;
         final CheckBox mark;
-        StickerLibrary.Item item;
+        volatile StickerLibrary.Item item;
         Tile(Context c) {
             super(c); setOrientation(VERTICAL); setGravity(Gravity.CENTER);
             setLayoutParams(new AbsListView.LayoutParams(-1,Ui.dp(c,82))); int pad=Ui.dp(c,3); setPadding(pad,pad,pad,pad);
@@ -59,6 +123,7 @@ final class StickerGrid extends GridView {
             Bitmap hit=cache.get(next.id); image.setImageBitmap(hit);
             if(hit!=null) return;
             images.execute(()->{
+                if (item != next) return;
                 try {
                     Bitmap b=library.thumb(next.id,Ui.dp(getContext(),80)); if(b==null)return;
                     cache.put(next.id,b); main.post(()->{ if(next.id.equals(item.id)) image.setImageBitmap(b); });

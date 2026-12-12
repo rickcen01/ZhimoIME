@@ -71,6 +71,11 @@ final class ClipboardChecks {
         s.save(text,()->true); check(s.text(null).equals(text));
         s.saveText("QA marked password",true,()->true);
         check(s.page(0).rows.get(1).line.startsWith("••••") && s.text(null).equals("QA marked password"));
+        check(s.page(0,false).rows.get(0).line.startsWith("••••") && s.page(0).rows.get(0).pinned);
+        SystemClipImport.Snapshot plain = new SystemClipImport.Snapshot(java.util.Collections.singletonList(
+                new SystemClipImport.Part("QA manual import",null)), 53, false);
+        check(plain.forStorage(true).sensitive && !plain.sensitive && plain.forStorage(false) == plain);
+        check(plain.forStorage(true).forStorage(false).sensitive);
         s.save("QA marked password",()->true); check(s.page(0).rows.get(1).line.startsWith("••••"));
         byte[] broken=first.clone(); broken[broken.length-1]^=1; Files.write(file,broken);
         boolean detected=false;try{s.text(id);}catch(PrivateClipboard.Problem expected){detected=true;}check(detected);

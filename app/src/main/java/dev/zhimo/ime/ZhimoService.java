@@ -66,6 +66,8 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     private LastCommit lastCommit;
     private final ExecutorService editorWorker = Executors.newSingleThreadExecutor();
     private final ExecutorService clipboardWorker = Executors.newSingleThreadExecutor();
+    private final ExecutorService stickerWorker = Executors.newSingleThreadExecutor();
+    private volatile Object stickerRequest;
     private Object editorRead;
     private interface EditorRead { void accept(InputConnection connection, CharSequence selected, CharSequence before); }
     private void readEditor(int length, EditorRead action) {
@@ -82,7 +84,8 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             main.post(() -> {
                 if (destroyed || editorRead != token) return;
                 editorRead = null;
-                if (active && focus == focusSerial) action.accept(connection, selectionText, precedingText);
+                if (active && focus == focusSerial && connection == getCurrentInputConnection())
+                    action.accept(connection, selectionText, precedingText);
                 drainDeferred();
             });
         });
@@ -207,6 +210,9 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         editorRead = null;
         // Hide invalidates pending commits even if the editor connection remains alive.
         invalidate(); focusSerial++; deferredKeys.clear(); pendingSuffix = null;
+        // The framework finishes the editor's composing span on hide. Leave
+        // its text in place, but never replay the old spelling after reopening.
+        buffer = ""; selection.finishComposition();
         resetContext(); resetPhrase(); t9.clear();
         super.onFinishInputView(finishingInput);
     }
@@ -216,7 +222,8 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         destroyed = true; invalidate(); active = false; prefs.data.unregisterOnSharedPreferenceChangeListener(this);
         worker.execute(() -> { if (engine != null) engine.close(); }); worker.shutdown();
         learningWorker.shutdown();
-        editorWorker.shutdown(); clipboardWorker.shutdown();
+        cancelStickerRequests();
+        editorWorker.shutdown(); clipboardWorker.shutdown(); stickerWorker.shutdown();
         main.removeCallbacksAndMessages(null); super.onDestroy();
     }
     @Override public void onTrimMemory(int level) {
@@ -263,7 +270,13 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if ("communityWords".equals(key)) warmCommunityWords();
         if ("largeWords".equals(key)) warmLargeWords();
         if ("autoStickerCapture".equals(key)) autoClipboard.invalidateStickerCapture();
-        if ("sensitiveClips".equals(key)) autoClipboard.invalidate();
+        if ("sensitiveClips".equals(key)) {
+            autoClipboard.invalidate();
+            if (!prefs.sensitiveClips()) {
+                cancelClipboardJob();
+                if (sensitive && keyboard != null && keyboard.clipboardPanel() != null) keyboard.closePanel();
+            }
+        }
         if ("autoClip".equals(key) || "sensitiveClips".equals(key) || "incognito".equals(key)) autoClipboard.configure(protectedClipField);
         if (keyboard != null && !keyboard.matchesStyle(prefs)) {
             keyboard = createKeyboard(); setInputView(keyboard); updateNavigationColor();
@@ -322,6 +335,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                 // Memory reads as well as writes are disabled in private fields.
                 Set<String> rejected = Collections.emptySet();
                 if (allowMemory && !prediction) {
+                    if (!gate.accepts(ticket)) return;
                     List<MemoryEntry> memories = vault.candidates(code, numeric, app, correct);
                     rejected = Personalizer.rejectedTexts(memories, code, app);
                     result = Personalizer.rank(result, memories, code, numeric, prefix, app, now, correct, rejected);
@@ -395,24 +409,36 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                 || key.startsWith("STICKER_WX_FRIENDS:") || key.startsWith("STICKER_WX_PHOTO:")) {
             if (!buffer.isEmpty()) { deferredKeys.addLast(key); commitTop(""); return; }
             final long focus = focusSerial; final InputConnection target = getCurrentInputConnection();
-            clipboardWorker.execute(() -> {
+            final KeyboardView origin = keyboard;
+            if (origin == null || !origin.stickerActionsOpen() || !isInputViewShown() || deviceLocked()) return;
+            // Resolve off the clipboard queue. A newer tap supersedes an unresolved
+            // lookup, and changing panels cancels it even within the same editor.
+            final Object request = new Object();
+            stickerRequest = request;
+            stickerWorker.execute(() -> {
+                if (request != stickerRequest) return;
+                StickerLibrary.Item found;
                 try {
-                    StickerLibrary.Item item = StickerLibrary.get(this).item(key.substring(key.indexOf(':') + 1));
-                    main.post(() -> {
-                        if (!active || focus != focusSerial || getCurrentInputConnection() != target || !isInputViewShown()) return;
-                        if (key.startsWith("STICKER_TAP:") || key.startsWith("STICKER_INSERT:")) {
-                            insertSticker(item, key.startsWith("STICKER_TAP:"));
-                        } else if (key.startsWith("STICKER_WX_")) {
-                            WeChatShare.Destination destination = key.startsWith("STICKER_WX_FRIENDS:")
-                                    ? WeChatShare.Destination.FRIENDS : WeChatShare.Destination.PHOTO_ACCOUNT;
-                            if (!WeChatShare.open(this, item, destination)) {
-                                clipNotice("此微信入口暂不可用，可按图片分享");
-                                if (keyboard != null) keyboard.showStickerActions(item, KeyboardView.StickerActions.MORE);
-                            }
+                    found = StickerLibrary.get(this).item(key.substring(key.indexOf(':') + 1));
+                } catch (Exception e) { found = null; }
+                final StickerLibrary.Item item = found;
+                main.post(() -> {
+                    if (stickerRequest != request) return;
+                    stickerRequest = null;
+                    if (!active || destroyed || focus != focusSerial || getCurrentInputConnection() != target
+                            || keyboard != origin || !origin.stickerActionsOpen() || !isInputViewShown() || deviceLocked()) return;
+                    if (item == null) { clipNotice("这张表情暂时无法读取"); return; }
+                    if (key.startsWith("STICKER_TAP:") || key.startsWith("STICKER_INSERT:")) {
+                        insertSticker(item, key.startsWith("STICKER_TAP:"));
+                    } else if (key.startsWith("STICKER_WX_")) {
+                        WeChatShare.Destination destination = key.startsWith("STICKER_WX_FRIENDS:")
+                                ? WeChatShare.Destination.FRIENDS : WeChatShare.Destination.PHOTO_ACCOUNT;
+                        if (!WeChatShare.open(this, item, destination)) {
+                            clipNotice("此微信入口暂不可用，可按图片分享");
+                            origin.showStickerActions(item, KeyboardView.StickerActions.MORE);
                         }
-                        else MediaSend.shareSticker(this, item, key.startsWith("STICKER_SEND:"));
-                    });
-                } catch (Exception e) { main.post(() -> clipNotice("这张表情已删除")); }
+                    } else MediaSend.shareSticker(this, item, key.startsWith("STICKER_SEND:"));
+                });
             });
             return;
         }
@@ -457,7 +483,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                         android.widget.Toast.makeText(this, "当前输入框暂不支持此操作", android.widget.Toast.LENGTH_SHORT).show();
                 }
                 render(); return;
-            case "STICKER_MANAGE": open(StickerActivity.class); return;
+            case "STICKER_MANAGE": cancelStickerRequests(); open(StickerActivity.class); return;
             case "HOME": open(MainActivity.class); return;
             case "STYLE_SETTINGS": open(ProfilesActivity.class); return;
             case "SETTINGS": open(SettingsActivity.class); return;
@@ -465,20 +491,16 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             case "PRIVATE": prefs.put("incognito", !prefs.incognito()); return;
             case "HIDE": cancelClipboardJob(); requestHideSelf(0); return;
             case "LAYOUT": if (!forceAscii && !numericField) { cancelComposition(); prefs.put("t9", !prefs.t9()); mode = "zh"; render(); } return;
-            case "LANG": if (!forceAscii && !numericField) { flushRaw(); mode = mode.equals("en") ? "zh" : "en"; previousMode = mode; prefs.put("english", mode.equals("en")); render(); } return;
+            case "LANG": if (!forceAscii && !numericField && flushRaw()) { mode = mode.equals("en") ? "zh" : "en"; previousMode = mode; prefs.put("english", mode.equals("en")); render(); } return;
             case "NUMBER": case "SYMBOL":
                 if (numericField) return;
-                flushRaw(); if (mode.equals("zh") || mode.equals("en")) previousMode = mode;
+                if (!flushRaw()) return;
+                if (mode.equals("zh") || mode.equals("en")) previousMode = mode;
                 mode = key.equals("NUMBER") ? "number" : "symbol"; render(); return;
             case "BACK_MODE": if (!numericField) { mode = forceAscii ? "en" : previousMode; render(); } return;
             case "SHIFT":
                 capsLock = !capsLock; shift = capsLock; render(); return;
-            case "BACKSPACE":
-                if (buffer.isEmpty() && !candidates.isEmpty() && contextTokens.length > 0) {
-                    contextTokens = new int[0]; invalidate(); render(); return;
-                }
-                backspace(); return;
-            case "HARD_DELETE": backspace(); return;
+            case "BACKSPACE": case "HARD_DELETE": backspace(() -> true); return;
             case "SPACE": if (!buffer.isEmpty()) commitTop(""); else { commitDirect(" "); resetContext(); invalidate(); render(); } return;
             case "ENTER": if (!buffer.isEmpty()) flushRaw(); else { sendEnter(); resetContext(); invalidate(); render(); } return;
         }
@@ -495,6 +517,10 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         }
     }
     @Override public boolean inWeChat() { return WeChatShare.PACKAGE.equals(scope); }
+    @Override public void cancelStickerRequests() {
+        stickerRequest = null;
+        deferredKeys.removeIf(key -> key.startsWith("STICKER_"));
+    }
     private void insertSticker(StickerLibrary.Item item, boolean tileTap) {
         boolean weChat = inWeChat();
         boolean currentChatGif = tileTap && weChat && "image/gif".equals(item.mime);
@@ -541,10 +567,11 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         PrivateClipboardPanel panel = keyboard == null ? null : keyboard.clipboardPanel();
         if (panel == null || !clipboardAllowed()) return;
         long offset = panel.offset(); Object token = new Object(); clipboardListJob = token;
+        boolean pinnedFirst = panel.pinnedFirst();
         clipboardWorker.execute(() -> {
             if (clipboardListJob != token) return;
             try {
-                PrivateClipboard.Page rows = clips.page(offset);
+                PrivateClipboard.Page rows = clips.page(offset, pinnedFirst);
                 main.post(() -> { if (clipboardListJob == token && clipboardAllowed()) panel.show(rows); });
             } catch (PrivateClipboard.Problem error) {
                 main.post(() -> { if (clipboardListJob == token && clipboardAllowed()) panel.failed(error.getMessage()); });
@@ -553,9 +580,13 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     }
     private void clipboardAction(String command) {
         if (!clipboardAllowed()) return;
-        if (command.equals("CLIP_PREV") || command.equals("CLIP_NEXT")) {
+        if (command.equals("CLIP_PREV") || command.equals("CLIP_NEXT") || command.equals("CLIP_ORDER")) {
             PrivateClipboardPanel panel = keyboard.clipboardPanel();
-            if (panel != null) { panel.move(command.equals("CLIP_NEXT")); refreshClips(); }
+            if (panel != null) {
+                if (command.equals("CLIP_ORDER")) panel.toggleOrder();
+                else panel.move(command.equals("CLIP_NEXT"));
+                refreshClips();
+            }
             return;
         }
         boolean paste = command.equals("CLIP_LATEST") || command.startsWith("CLIP_PASTE:");
@@ -593,10 +624,12 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                 }
                 else if (command.equals("CLIP_IMPORT")) {
                     SystemClipImport.Snapshot source = importer.snapshot();
-                    PrivateClipboard.Saved result = clips.capture(source, () -> currentClipboardJob(token));
+                    SystemClipImport.Snapshot stored = source.forStorage(secretSelection);
+                    PrivateClipboard.Saved result = clips.capture(stored,
+                            () -> currentClipboardJob(token) && (!stored.sensitive || prefs.sensitiveClips()));
                     notice = result.complete ? "已加密收存" : "有附件暂不可读，系统副本已保留";
                     if (result.complete && prefs.clearSystemClip()) main.post(() -> {
-                        if (prefs.clearSystemClip() && !prefs.incognito() && !deviceLocked()) {
+                        if (prefs.clearSystemClip() && currentClipboardJob(token)) {
                             try { importer.clearIfCurrent(source); } catch (Exception changed) { }
                         }
                     });
@@ -659,7 +692,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     private boolean select(Candidate candidate, long ticket, boolean explicit) {
         if (!active || editorRead != null || !gate.accepts(ticket) || (candidate.prediction ? !buffer.isEmpty() : candidate.consumed < 1) || candidate.consumed > buffer.length()
                 || !candidates.contains(candidate)) return false;
-        InputConnection ic = getCurrentInputConnection(); if (ic == null) return false;
+        InputConnection ic = getCurrentInputConnection(); if (ic == null) return abortCommit();
         String original = buffer.substring(0, candidate.consumed), consumed = original.toLowerCase(Locale.ROOT), remainder = buffer.substring(candidate.consumed);
         while (remainder.startsWith("'")) remainder = remainder.substring(1);
         String suffix = pendingSuffix;
@@ -681,7 +714,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
                 else ic.finishComposingText();
             }
         } finally { ic.endBatchEdit(); }
-        if (!committed) return false;
+        if (!committed) return abortCommit();
         appendContext(candidate, protectedInput);
         phraseText += candidate.text; phraseCode += (phraseCode.isEmpty() ? "" : "'") + canonical; phraseOriginal += consumed;
         phraseExplicit |= explicit;
@@ -738,7 +771,9 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
     }
     private void finishRaw() {
         String suffix = pendingSuffix;
-        flushRaw(); if (suffix != null && !suffix.isEmpty()) commitDirect(suffix); drainDeferred();
+        if (!flushRaw()) return;
+        if (suffix != null && !suffix.isEmpty()) commitDirect(suffix);
+        drainDeferred();
     }
     private void drainDeferred() {
         if (drainingDeferred) return;
@@ -750,16 +785,24 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
             while (active && focus == focusSerial && pendingSuffix == null && editorRead == null && !deferredKeys.isEmpty()) key(deferredKeys.removeFirst());
         } finally { drainingDeferred = false; }
     }
-    private void flushRaw() {
+    private boolean abortCommit() {
+        // The editor refused this boundary. Keep the spelling for retry, but
+        // don't strand later keystrokes behind it or replay them into another field.
+        pendingSuffix = null; deferredKeys.clear();
+        return false;
+    }
+    private boolean flushRaw() {
         InputConnection ic = getCurrentInputConnection();
+        if (ic == null && !buffer.isEmpty()) return abortCommit();
         if (ic != null) {
             ic.beginBatchEdit();
             try {
-                if (!buffer.isEmpty() && !commitDirect(buffer)) return;
+                if (!buffer.isEmpty() && !commitDirect(buffer)) return abortCommit();
                 ic.finishComposingText();
             } finally { ic.endBatchEdit(); }
         }
         buffer = ""; invalidate(); resetContext(); resetPhrase(); t9.clear(); render();
+        return true;
     }
     private boolean commitDirect(String text) {
         InputConnection ic = getCurrentInputConnection();
@@ -767,7 +810,13 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         if (committed) selection.commit(text.length());
         return committed;
     }
-    private void backspace() {
+    @Override public boolean repeatDelete(java.util.function.BooleanSupplier stillHeld) {
+        // Timer ticks are expendable. Physical taps still go through key() in order.
+        if (!active || editorRead != null || pendingSuffix != null || !deferredKeys.isEmpty()) return false;
+        backspace(stillHeld);
+        return true;
+    }
+    private void backspace(java.util.function.BooleanSupplier stillHeld) {
         if (pendingSuffix != null && !deferredKeys.isEmpty()) { deferredKeys.removeLast(); return; }
         pendingSuffix = null;
         if (!buffer.isEmpty()) {
@@ -775,6 +824,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         }
         revokeLearning(lastCommit); resetContext(); invalidate(); render();
         readEditor(256, (ic, selected, before) -> {
+            if (!stillHeld.getAsBoolean()) return;
             if (selected != null && selected.length() > 0) { commitDirect(""); return; }
             // ICU implements extended grapheme boundaries, including ZWJ emoji and combining marks.
             if (before == null || before.length() == 0) { ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL)); ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL)); return; }

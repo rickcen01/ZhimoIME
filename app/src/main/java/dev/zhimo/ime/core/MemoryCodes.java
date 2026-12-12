@@ -14,7 +14,10 @@ public final class MemoryCodes {
         if (!pinyin.matches("[a-z]+('[a-z]+)*")) return input;
         String original = flat(input), normalized = flat(pinyin);
         if (original.equals(normalized) || Personalizer.t9(normalized).equals(original) || candidate.hotword ||
-                !candidate.correction.isEmpty() || new PinyinReading(pinyin).matchesPrefixes(input)) return pinyin;
+                !candidate.correction.isEmpty()) return pinyin;
+        PinyinReading reading = new PinyinReading(pinyin);
+        if (!original.isEmpty() && Character.isDigit(original.charAt(0))
+                ? reading.matchesDigitPrefixes(original, "") : reading.matchesPrefixes(input)) return pinyin;
         return input;
     }
 }

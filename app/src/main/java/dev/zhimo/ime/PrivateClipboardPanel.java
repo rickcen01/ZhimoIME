@@ -12,6 +12,9 @@ import java.util.function.Consumer;
 final class PrivateClipboardPanel extends LinearLayout {
     private final Consumer<String> action;
     private final TextView status;
+    private final ListView list;
+    private final Button order, previous, nextPage;
+    private boolean pinnedFirst = true, scrollToStart;
     private final LinearLayout controls;
     private final BaseAdapter adapter;
     private List<PrivateClipboard.Preview> rows = Collections.emptyList();
@@ -24,10 +27,20 @@ final class PrivateClipboardPanel extends LinearLayout {
         setImportantForAutofill(IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         if (android.os.Build.VERSION.SDK_INT >= 29) setImportantForContentCapture(IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
         status = Ui.text(context, note, 12, Ui.MUTED, false);
-        status.setPadding(Ui.dp(context, 6), 0, 0, 0); addView(status);
+        LinearLayout header = new LinearLayout(context);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        addView(header, new LayoutParams(-1, Ui.dp(context, 34)));
+        status.setSingleLine(); status.setEllipsize(TextUtils.TruncateAt.END);
+        status.setPadding(Ui.dp(context, 6), 0, 0, 0);
+        header.addView(status, new LayoutParams(0, -2, 1));
+        previous = navigation(header, "‹", "上一页", "CLIP_PREV");
+        nextPage = navigation(header, "›", "下一页", "CLIP_NEXT");
+        order = control("");
+        order.setOnClickListener(v -> action.accept("CLIP_ORDER"));
+        header.addView(order, new LayoutParams(Ui.dp(context, 80), -1));
         controls = new LinearLayout(context); addView(controls, new LayoutParams(-1, Ui.dp(context, 39)));
         normal();
-        ListView list = new ListView(context); list.setDividerHeight(Ui.dp(context, 1));
+        list = new ListView(context); list.setDividerHeight(Ui.dp(context, 1));
         adapter = new BaseAdapter() {
             public int getCount() { return rows.size(); }
             public Object getItem(int position) { return rows.get(position); }
@@ -41,12 +54,20 @@ final class PrivateClipboardPanel extends LinearLayout {
     }
     private long offset, count;
     long offset() { return offset; }
-    void move(boolean next) { offset = Math.max(0, offset + (next ? PrivateClipboard.PAGE_SIZE : -PrivateClipboard.PAGE_SIZE)); }
+    boolean pinnedFirst() { return pinnedFirst; }
+    void toggleOrder() { pinnedFirst = !pinnedFirst; offset = 0; scrollToStart = true; }
+    void move(boolean next) {
+        offset = Math.max(0, offset + (next ? PrivateClipboard.PAGE_SIZE : -PrivateClipboard.PAGE_SIZE));
+        scrollToStart = true;
+    }
     void show(PrivateClipboard.Page page) {
+        scrollToStart |= page.offset != offset;
         offset = page.offset; count = page.count;
         rows = page.rows; note = rows.isEmpty() ? "选中文字后可存入。内容会保留到你手动删除。"
+                : count > PrivateClipboard.PAGE_SIZE ? (offset + 1) + "–" + (offset + rows.size()) + " / " + count + " 条"
                 : "已存 " + count + " 条 · 点击粘贴";
         normal(); adapter.notifyDataSetChanged();
+        if (scrollToStart) { list.setSelection(0); scrollToStart = false; }
     }
     void failed(String message) { note = message; rows = Collections.emptyList(); normal(); adapter.notifyDataSetChanged(); }
     void notifyUser(String message) {
@@ -58,10 +79,22 @@ final class PrivateClipboardPanel extends LinearLayout {
         b.setText(title); b.setPadding(0,0,0,0); b.setMinimumWidth(0); b.setMinWidth(0);
         b.setMinimumHeight(0); b.setMinHeight(0); return b;
     }
+    private Button navigation(LinearLayout header, String label, String description, String command) {
+        Button b = control(label); b.setTextSize(23); b.setContentDescription(description);
+        b.setOnClickListener(v -> action.accept(command));
+        header.addView(b, new LayoutParams(Ui.dp(getContext(), 40), -1));
+        return b;
+    }
     private void option(String title, Runnable click) {
         Button b = control(title); b.setOnClickListener(v -> click.run()); controls.addView(b, new LayoutParams(0, -1, 1));
     }
     private void normal() {
+        order.setText(pinnedFirst ? "按时间" : "置顶优先");
+        order.setVisibility(count > 1 ? VISIBLE : GONE);
+        previous.setVisibility(count > PrivateClipboard.PAGE_SIZE ? VISIBLE : GONE);
+        nextPage.setVisibility(previous.getVisibility());
+        previous.setEnabled(offset > 0);
+        nextPage.setEnabled(offset + rows.size() < count);
         status.setText(feedback == null ? note : feedback); controls.removeAllViews();
         option("存选区", () -> action.accept("CLIP_COPY"));
         option("从系统收存", () -> action.accept("CLIP_IMPORT"));
@@ -71,10 +104,9 @@ final class PrivateClipboardPanel extends LinearLayout {
             notifyUser(on ? "新复制的内容将自动加密收存" : "已关闭自动收存"); normal();
         });
         option("清空", () -> confirm(null));
-        if (offset > 0) option("上一页", () -> action.accept("CLIP_PREV"));
-        if (offset + rows.size() < count) option("下一页", () -> action.accept("CLIP_NEXT"));
     }
     private void confirm(UUID id) {
+        order.setVisibility(GONE); previous.setVisibility(GONE); nextPage.setVisibility(GONE);
         removeCallbacks(finishFeedback); feedback = null;
         status.setText(id == null ? "删除全部私人剪贴内容（含置顶）？" : "删除这条私人剪贴内容？");
         controls.removeAllViews(); option("取消", this::normal);

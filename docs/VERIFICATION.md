@@ -1,3 +1,24 @@
+# Android 0.28.0-alpha41 验证
+
+在同一台 Android 15 测试模拟器上，用已发布的 alpha40 和本版签名 APK 分别运行测试编辑器。编辑器在读取光标前文字时延迟 220 毫秒，按住退格 1.32 秒，松开后继续观察 1.45 秒。表中是本次运行的计数，具体速度取决于编辑器和设备。
+
+| 编辑操作 | alpha40 | alpha41 |
+|---|---|---|
+| 「你好」上屏并显示联想后点一次退格 | 你好 | 你 |
+| 「你好」上屏后关闭联想 | 你好 | 你好 |
+| 慢输入框长按退格，松手时已经删除 | 5 次 | 4 次 |
+| 松手后继续删除 | 6 次 | 0 次 |
+
+使用 [日常场景测试脚本](../tools/test_daily_regressions.py) 验证隐藏键盘后重新输入、加密记忆查询、九宫格简拼和混拼上屏、剪贴板重开、显示顺序与表情预览。[Android 15 结果](daily-regressions-0.28.0-alpha41-emulator-5590.json) · [Android 8 结果](daily-regressions-0.28.0-alpha41-emulator-5592.json) · [工具栏和面板切换](toolbar-panels-0.28.0-alpha41-api35.json)
+
+Android 8 在重新绑定输入法时曾出现键盘已显示、UiAutomation 暂时找不到按键的现象。测试编辑器会在等待超时前尝试收起并重新显示一次。最终测试中两台模拟器均能连续通过日常场景。
+
+全键盘回归覆盖 [yiqiam 和 yiqianming](fast-input-ui-0.28.0-alpha41-emulator-5590.json)、[buchuobuchuo 的纠错与原读音](repeat-input-ui-0.28.0-alpha41-emulator-5590.json)、[混拼选词与重开记忆](short-input-ui-0.28.0-alpha41-emulator-5590.json)。[核心测试](core-tests-0.28.0-alpha41.txt) 包含已锁定音节、应用范围与个人简拼排序检查。
+
+Android 15 上隐藏键盘后执行 8 次单次复制，逐条核对收存的原文。观察到复制至系统副本清除耗时 177–658 毫秒。测试也覆盖监听通知缺失、暂时无法清除、系统副本被换成新内容和撤销清除开关。这段时间内系统剪贴板仍可能被其他有权的应用读取。[剪贴板测试记录](clipboard-delivery-0.28.0-alpha41-api35.json)
+
+[18 项表情交付和分享检查](wechat-sticker-0.28.0-alpha41-emulator-5590.json) 使用独立的模拟接收应用。用双帧 GIF 核对了原文件字节、显示名、只读授权，明确拒收时只尝试一次。真实微信如何展示、是否需要人工确认，取决于微信版本和输入框。这次测试没有发送真实微信消息。[Android 8 的当前聊天测试](wechat-current-gif-0.28.0-alpha41-emulator-5592.json) 另外覆盖 6 种输入框响应，包括接收原件、拒收、手动按图片插入和不支持富媒体的纯文字输入框。
+
 # Android 0.27.0-alpha40 验证
 
 在 Android 8 和 Android 15 上分别安装知墨和测试编辑器。编辑器声明接收 `image/*`、`video/*` 和 `application/*`，与微信 8.0.80 在实机上的声明一致。轻点知墨里的一张双帧 GIF 后，接收端逐字节比对原件，核对显示名、长度和格式，并确认 Android 只授权读取选中的文件。接收端拒绝交付时只收到一次请求，知墨停留在表情面板。在只接收通配图片的编辑框内，手动选择「按图片插入」才提交图片。静态 PNG 与明确接收 `image/gif` 的编辑框也分别核对了原始字节。[Android 8 的六种输入行为](wechat-current-gif-0.27.0-alpha40-emulator-5592.json) · [Android 15 的六种输入行为](wechat-current-gif-0.27.0-alpha40-emulator-5590.json) · [可复现的键盘操作](../tools/test_sticker_tap.py) · [接收端的字节和授权检查](../app/src/androidTest/java/dev/zhimo/ime/QaWeChatEditor.java)

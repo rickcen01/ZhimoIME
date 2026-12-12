@@ -23,6 +23,8 @@ final class KeyboardView extends LinearLayout {
     interface Actions {
         void key(String key); boolean pick(Candidate candidate, long revision); void reject(Candidate candidate, long revision);
         void clipboardClosed();
+        boolean repeatDelete(java.util.function.BooleanSupplier stillHeld);
+        void cancelStickerRequests();
         boolean inWeChat();
     }
     private final Actions actions;
@@ -64,6 +66,7 @@ final class KeyboardView extends LinearLayout {
     private final int letterSize, choiceSize, ink, surface, keyColor, function, accent, enterColor;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private View heldDelete;
+    private int deletePress;
     private final Runnable repeat = this::repeatBackspace;
     private String mode = "";
     private boolean lastShift, lastT9, chineseLayout, t9Layout, shownBusy, shownComposing;
@@ -972,8 +975,8 @@ final class KeyboardView extends LinearLayout {
     }
     private void repeatBackspace() {
         if (heldDelete == null) return;
-        feedback.playDeleteRepeat();
-        actions.key("BACKSPACE");
+        int press = deletePress;
+        if (actions.repeatDelete(() -> deletePress == press)) feedback.playDeleteRepeat();
         if (heldDelete != null) handler.postDelayed(repeat, 65);
     }
     private void stopRepeat() {
@@ -981,6 +984,7 @@ final class KeyboardView extends LinearLayout {
         handler.removeCallbacks(repeat);
         heldDelete.setPressed(false);
         heldDelete = null;
+        deletePress++;
     }
     private void styleKey(Button button, String action) {
         if (action.equals("SPACE")) button.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(function), Ui.shape(keyColor, profile.radius, getContext()), null));
@@ -1127,6 +1131,7 @@ final class KeyboardView extends LinearLayout {
         }
     }
     void closePanel() {
+        if (stickerActionsOpen()) actions.cancelStickerRequests();
         keys.cancelPress(); stopRepeat(); panel = ""; stickerGrid = null;
         if (utilityPanel != null) { utilityPanel.removeAllViews(); updateExpanded(); }
         releaseClipboardPanel();
@@ -1159,7 +1164,11 @@ final class KeyboardView extends LinearLayout {
         int normal = profile == KeyboardProfile.IFLYTEK && !Ui.dark(getContext()) ? 0xff5c5c5c : ink;
         button.setTextColor(selected ? accent : normal);
     }
-    void cancelTouches() { keys.cancelPress(); stopRepeat(); }
+    void cancelTouches() {
+        keys.cancelPress(); stopRepeat();
+        if (stickerActionsOpen()) actions.cancelStickerRequests();
+    }
+    boolean stickerActionsOpen() { return panel.equals("stickers") || panel.equals("sticker_actions"); }
     PrivateClipboardPanel clipboardPanel() { return clipboard; }
     void openClipboard() { if (clipboard == null) showPanel("clipboard"); }
     private void releaseClipboardPanel() {
@@ -1169,6 +1178,7 @@ final class KeyboardView extends LinearLayout {
         showPanel(name, null);
     }
     private void showPanel(String name, StickerLibrary.Item firstSticker) {
+        if (stickerActionsOpen()) actions.cancelStickerRequests();
         keys.cancelPress(); stopRepeat(); expanded = false; panel = name; utilityPanel.removeAllViews();
         stickerGrid = null;
         releaseClipboardPanel();
@@ -1290,7 +1300,9 @@ final class KeyboardView extends LinearLayout {
         }, item -> {
             if (grid.managing()) toggle.accept(item); else showStickerActions(item, StickerActions.MORE);
         });
-        select.setOnClickListener(v -> { grid.setManaging(!grid.managing()); update.run(); });
+        select.setOnClickListener(v -> {
+            actions.cancelStickerRequests(); grid.setManaging(!grid.managing()); update.run();
+        });
         send.setOnClickListener(v -> actions.key(WeChatShare.BATCH_COMMAND+String.join(",",grid.snapshot(false))));
         if (multiple && first!=null) { grid.setManaging(true); grid.toggle(first.id); }
         update.run();
@@ -1309,7 +1321,8 @@ final class KeyboardView extends LinearLayout {
     enum StickerActions { MORE, INSERT_DECLINED, GIF_DECLINED }
     void showStickerActions(StickerLibrary.Item item, StickerActions reason) {
         if (!panel.equals("stickers") && !panel.equals("sticker_actions")) return;
-        View grid = utilityPanel.getChildAt(utilityPanel.getChildCount() - 1);
+        actions.cancelStickerRequests();
+        stickerGrid = null;
         panel = "sticker_actions";
         utilityPanel.removeAllViews();
         LinearLayout heading = new LinearLayout(getContext());
@@ -1346,7 +1359,7 @@ final class KeyboardView extends LinearLayout {
             stickerActionRow(new String[]{insert, "按图片分享", "发送原文件"},
                     new String[]{"STICKER_INSERT:" + item.id, "STICKER_SHARE:" + item.id, "STICKER_SEND:" + item.id});
         }
-        utilityPanel.addView(grid, new LayoutParams(-1, 0, 1));
+        utilityPanel.addView(StickerGrid.preview(getContext(), item), new LayoutParams(-1, 0, 1));
     }
     private void stickerActionRow(String[] labels, String[] commands) {
         panelRow(labels, commands);
@@ -1395,6 +1408,7 @@ final class KeyboardView extends LinearLayout {
         }
     }
     @Override protected void onDetachedFromWindow() {
+        if (stickerActionsOpen()) actions.cancelStickerRequests();
         if (previewInOverlay) { getOverlay().remove(preview); previewInOverlay = false; preview.setText(""); }
         stopRepeat(); if (clipboard != null) closePanel();
         feedback.release();

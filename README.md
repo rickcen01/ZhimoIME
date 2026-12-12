@@ -1,8 +1,14 @@
 # 知墨输入法 · Android
 
-一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.27.0-alpha40**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
+一个以离线中文输入、本地智能和可控记忆为核心的开源输入法。当前为 **0.28.0-alpha41**，暂名「知墨」，最低 Android 8.0，提供 ARM64 与 x86_64 构建。
 
 知墨的出发点是让键盘记住你常选的词，同时把每次敲下的拼音留在手机上。全拼、九宫格、纠错和个人记忆都在本机工作。想用新梗或获取新版时，可以用知墨内置的下载功能获取社区拼音词库、公开热榜与签名安装包。
+
+### 这一版可以试试
+
+- 选完「你好」后按一次退格，会留下「你」。联想栏的「×」只收起联想。
+- 在记忆库加入读音为 `zhi'mo'shu'ru'fa` 的「知墨输入法」，换九宫格打 `96773` 或 `946773`。新推测的简拼会让出原有首选位置，明确选过的简拼可以按使用习惯提前。
+- 剪贴板里有很多置顶条目时，点「按时间」查看最近复制的内容。长按键盘里的表情可先预览再发送。
 
 ## 设计与开发文档
 
@@ -18,7 +24,7 @@
 
 ## 安装试用
 
-GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.27.0-alpha40.apk/raw?ref=android-v0.27.0-alpha40) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.27.0-alpha40/ZhimoIME-0.27.0-alpha40.apk)
+GitLab 和 GitHub 提供相同的签名安装包，选择手机能访问的来源即可。[从 GitLab 下载 APK](https://gitlab.com/api/v4/projects/rickcen01%2FZhimoIME/repository/files/ZhimoIME-0.28.0-alpha41.apk/raw?ref=android-v0.28.0-alpha41) · [从 GitHub 下载 APK](https://github.com/rickcen01/ZhimoIME/releases/download/v0.28.0-alpha41/ZhimoIME-0.28.0-alpha41.apk)
 
 在微信聊天里打开知墨「表情 → 表情包」，轻点 GIF 会把完整原件交给当前输入框。微信可能显示确认框或文件卡片。长按可选「微信发给朋友」，点「多选」可一次把最多 9 张图片交给微信转发。在「我的表情包 → 管理」还能全选后按组发送。[微信动图发送说明](docs/STICKERS.md#在微信里发动图)
 

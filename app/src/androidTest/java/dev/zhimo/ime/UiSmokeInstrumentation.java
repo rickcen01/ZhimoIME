@@ -93,6 +93,21 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 report.putString("stream", "PASS " + String.join(" / ", passed));
                 finish(-1, report); return;
             }
+            if (mode.equals("t9-shortcuts")) {
+                reset(101); switchLayout("26 → 9");
+                for (String digits : new String[]{"96773","946773"}) {
+                    reset(101); type(digits);
+                    click("知墨输入法，个人记忆"); waitText(101,"知墨输入法");
+                    check(true,"T9 " + digits + " recalls and commits a five-syllable personal word");
+                }
+                reset(101); switchLayout("9 → 26");
+                report.putString("stream","PASS " + String.join(" / ",passed)); finish(-1,report); return;
+            }
+            if (mode.equals("editor-lifecycle")) {
+                editorLifecycle();
+                report.putString("stream", "PASS " + String.join(" / ", passed));
+                finish(-1, report); return;
+            }
             if (mode.equals("fast-input") || mode.equals("repeat-input")) {
                 if (mode.equals("repeat-input")) repeatInput(); else fastInput();
                 report.putString("stream", "PASS " + String.join(" / ", passed));
@@ -447,6 +462,53 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         }
     }
 
+    private void editorLifecycle() {
+        reset(101);
+        type("nihao"); waitNihao(); key(KeyEvent.KEYCODE_SPACE);
+        waitText(101, "你好"); waitNode("关闭联想"); click("删除");
+        SystemClock.sleep(550);
+        boolean firstDelete = text(101).equals("你");
+        reset(101);
+        type("nihao"); waitNihao(); key(KeyEvent.KEYCODE_SPACE);
+        waitNode("关闭联想"); click("关闭联想"); waitText(101,"你好");
+        check(find("工具") != null, "dismissing predictions keeps committed text");
+        reset(101);
+        type("beij"); waitText(101,"beij"); waitNode("清空拼音");
+        runOnMainSync(() -> editor.getSystemService(InputMethodManager.class)
+                .hideSoftInputFromWindow(editor.getWindow().getDecorView().getWindowToken(), 0));
+        waitGone("清空拼音"); SystemClock.sleep(250); focus(101);
+        boolean fresh = find("清空拼音") == null && text(101).equals("beij");
+        key(KeyEvent.KEYCODE_ENTER);
+        reset(101);
+        TestEditorActivity target = (TestEditorActivity) editor;
+        runOnMainSync(() -> {
+            EditText field = editor.findViewById(101);
+            field.setText("0123456789012345678901234567890123456789");
+            field.setSelection(field.length());
+        });
+        SystemClock.sleep(250);
+        android.graphics.Rect delete = bounds("删除");
+        target.editorDelayMs = 220;
+        target.deletes = 0;
+        int atRelease, afterRelease;
+        try {
+            long down = SystemClock.uptimeMillis();
+            points(down, MotionEvent.ACTION_DOWN, delete.centerX(), delete.centerY());
+            SystemClock.sleep(1320);
+            points(down, MotionEvent.ACTION_UP, delete.centerX(), delete.centerY());
+            atRelease = target.deletes;
+            SystemClock.sleep(1450);
+            afterRelease = target.deletes - atRelease;
+        } finally { target.editorDelayMs = 0; }
+        check(firstDelete && fresh && atRelease >= 2 && afterRelease <= 1,
+                "first backspace edits text=" + firstDelete + ", fresh composition after hide=" + fresh
+                        + ", slow-editor deletes by release=" + atRelease + ", after release=" + afterRelease);
+        reset(101); type("nihao"); waitNihao(); key(KeyEvent.KEYCODE_SPACE); waitText(101,"你好");
+        waitNode("关闭联想"); click("删除"); waitText(101,"你");
+        click("删除"); waitText(101,"");
+        check(true, "separate delete taps remain distinct after predictions");
+    }
+
     private void toolbarPanels() {
         reset(101);
         boolean initiallyPrivate = find("关闭隐身") != null;
@@ -698,6 +760,13 @@ public final class UiSmokeInstrumentation extends Instrumentation {
     private void focus(int id) {
         waitForIdleSync();
         for (int attempt = 0; attempt < 40; attempt++) {
+            // On API 26 a just-rebound IME window can be drawn but absent
+            // from UiAutomation's window list. Reopen the same editor once.
+            if (attempt == 20 && android.os.Build.VERSION.SDK_INT == 26) {
+                runOnMainSync(() -> editor.getSystemService(InputMethodManager.class)
+                        .hideSoftInputFromWindow(editor.getWindow().getDecorView().getWindowToken(), 0));
+                SystemClock.sleep(350);
+            }
             boolean touchField = attempt == 3 || attempt == 12;
             android.graphics.Rect bounds = new android.graphics.Rect();
             runOnMainSync(() -> {
@@ -871,6 +940,7 @@ public final class UiSmokeInstrumentation extends Instrumentation {
                 check(true, "a wildcard image editor receives GIF bytes only after explicit image insertion");
             } else if (scenario.equals("file-declined") || scenario.equals("decline")) {
                 waitNode("当前聊天未接收 GIF 原件");
+                waitStickerPreview();
                 waitNode("QA declined " + (scenario.equals("file-declined") ? "application/octet-stream" : "image/gif") + " attempt 1");
                 click("微信发给朋友"); waitNode("QA friends received original GIF");
                 check(true, "decline offers manual forwarding without a second submission or automatic recipient picker");
@@ -954,7 +1024,8 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         if (longPress) {
             longClick(tile);
             waitNode("发送原文件"); waitNode("按图片分享"); waitNode("插入输入框");
-            check(target.commitAttempts == 0, "long press offers all three actions before sending any content");
+            waitStickerPreview();
+            check(target.commitAttempts == 0, "long press previews the chosen sticker and offers all three actions before sending any content");
             click("插入输入框");
         } else click(tile);
         if (mismatch || decline) {
@@ -1448,6 +1519,9 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         check("qa-while-disabled".equals(readPublicClip()), "re-enabling auto capture does not save or clear the disabled-period copy");
         click("返回");
     }
+    private void waitStickerPreview() {
+        waitNode((android.os.Build.VERSION.SDK_INT >= 28 ? "动图预览 " : "表情预览 ") + "fixture.gif");
+    }
     private void privateClipboard() {
         final String saved = "仅保存在测试设备 😀", sentinel = "system-fixture";
         reset(101); publicClip(sentinel, false);
@@ -1462,6 +1536,9 @@ public final class UiSmokeInstrumentation extends Instrumentation {
         click("置顶第 1 条"); waitNode("取消置顶第 1 条");
         click("从系统收存"); clipCount(2); waitNode("取消置顶第 1 条");
         check(true, "explicit import preserves the pinned group");
+        click("按时间"); waitNode("取消置顶第 2 条"); waitNode("粘贴第 1 条");
+        click("置顶优先"); waitNode("取消置顶第 1 条");
+        check(true, "temporary chronological order exposes a new clip without unpinning the older one");
         publicClip("another-system-copy", false); SystemClock.sleep(300); clipCount(2);
         publicClip("sensitive-fixture", true); click("从系统收存"); SystemClock.sleep(350); clipCount(2);
         check(true, "no passive history and marked-sensitive imports are refused");

@@ -172,12 +172,39 @@ final class MemoryDatabase {
         char second = reading.charAt(boundary + 1);
         for (int n = 1; n <= boundary; n++) tokens.add(keys.lookupToken("mixed", scope, reading.substring(0,n) + second));
     }
+    // Query the same keyed terms as QWERTY. The map contains only public
+    // syllable prefixes, never a user's words, spellings or app identifiers.
+    private static final class DigitPrefixes {
+        static final Map<String, Set<String>> first = new HashMap<>(), initials = new HashMap<>();
+        static {
+            for (String syllable : Syllables.ALL) {
+                String digits = Personalizer.t9(syllable);
+                if (digits.isEmpty()) continue;
+                initials.computeIfAbsent(digits.substring(0,1), k -> new LinkedHashSet<>()).add(syllable.substring(0,1));
+                for (int n = 1; n <= digits.length(); n++)
+                    first.computeIfAbsent(digits.substring(0,n), k -> new LinkedHashSet<>()).add(syllable.substring(0,n));
+            }
+        }
+    }
+    private void addDigitShortcuts(Set<String> probes, String flat, String scope) throws GeneralSecurityException {
+        for (int n = 1; n < flat.length() && n <= LONGEST_SYLLABLE; n++) {
+            Set<String> prefixes = DigitPrefixes.first.get(flat.substring(0,n));
+            if (prefixes == null) break;
+            Set<String> second = DigitPrefixes.initials.get(flat.substring(n,n+1));
+            if (second == null) continue;
+            for (String prefix : prefixes) for (String initial : second)
+                probes.add(keys.lookupToken("mixed", scope, prefix + initial));
+        }
+    }
     List<MemoryEntry> candidates(String code, boolean numeric, String scope, boolean repairs) throws Exception {
         String flat = MemoryCodes.flat(code);
         Set<String> tokens = new LinkedHashSet<>();
+        Set<String> shortcuts = new LinkedHashSet<>();
         for (String allowed : new String[]{scope, "*"}) {
             tokens.add(keys.lookupToken("exact", allowed, flat));
-            if (!numeric) {
+            if (numeric) {
+                addDigitShortcuts(shortcuts, flat, allowed);
+            } else {
                 for (int n = 2; n <= Math.min(flat.length(), LONGEST_SYLLABLE + 1); n++)
                     tokens.add(keys.lookupToken("mixed", allowed, flat.substring(0,n)));
                 if (repairs && code.length() <= 48) for (int count = 2; count <= 3; count++) {
@@ -191,6 +218,18 @@ final class MemoryDatabase {
         List<MemoryEntry> result = new ArrayList<>();
         try (Cursor c = db.rawQuery(sql, tokens.toArray(new String[0]))) {
             while (c.moveToNext()) result.add(read(c).entry);
+        }
+        if (!shortcuts.isEmpty()) {
+            // Bound decryption for ambiguous two-digit prefixes separately.
+            // Exact aliases, including older ones, must never be displaced.
+            Set<String> seen = new HashSet<>();
+            for (MemoryEntry e : result) seen.add(e.id);
+            String placeholders = String.join(",", Collections.nCopies(shortcuts.size(), "?"));
+            String inferred = "SELECT " + COLUMNS + " FROM entries WHERE id IN (SELECT id FROM terms WHERE token IN ("
+                    + placeholders + ")) ORDER BY pinned DESC,recent DESC LIMIT 64";
+            try (Cursor c = db.rawQuery(inferred, shortcuts.toArray(new String[0]))) {
+                while (c.moveToNext()) if (seen.add(c.getString(0))) result.add(read(c).entry);
+            }
         }
         return result;
     }
@@ -220,8 +259,7 @@ final class MemoryDatabase {
                     Row row = read(c);
                     after = new Position(row);
                     MemoryEntry e = row.entry;
-                    if (!query.isEmpty() && !e.text.contains(query) && !e.code.contains(letters)
-                            && e.aliases.stream().noneMatch(a -> a.contains(letters))) continue;
+                    if (!query.isEmpty() && !e.text.contains(query) && !e.matchesReading(letters)) continue;
                     if (page.rows.size() == 25) { page.next = lastMatch; return page; }
                     page.rows.add(e); lastMatch = after;
                 }

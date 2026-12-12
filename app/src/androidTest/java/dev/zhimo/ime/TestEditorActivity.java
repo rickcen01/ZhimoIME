@@ -11,6 +11,7 @@ public final class TestEditorActivity extends Activity {
     volatile boolean shortSelection, rejectContent;
     volatile String advertisedMime, receivedMime;
     volatile int commitAttempts, receivedFlags;
+    volatile int editorDelayMs, deletes;
     volatile android.net.Uri receivedUri;
     volatile byte[] receivedMedia;
     volatile android.net.Uri pickedSticker;
@@ -39,6 +40,15 @@ public final class TestEditorActivity extends Activity {
                 if (id != 101 || base == null) return base;
                 if (advertisedMime != null) info.contentMimeTypes = new String[]{advertisedMime};
                 return new android.view.inputmethod.InputConnectionWrapper(base, false) {
+                    @Override public CharSequence getTextBeforeCursor(int length, int flags) {
+                        if (editorDelayMs > 0) android.os.SystemClock.sleep(editorDelayMs);
+                        return super.getTextBeforeCursor(length, flags);
+                    }
+                    @Override public boolean deleteSurroundingText(int before, int after) {
+                        boolean accepted = super.deleteSurroundingText(before, after);
+                        if (accepted) deletes++;
+                        return accepted;
+                    }
                     @Override public boolean commitContent(android.view.inputmethod.InputContentInfo data,int grant,android.os.Bundle options) {
                         commitAttempts++;
                         if (rejectContent || advertisedMime == null || !data.getDescription().hasMimeType(advertisedMime)) return false;

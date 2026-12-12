@@ -1,0 +1,30 @@
+{
+  "version": "0.28.0-alpha41",
+  "avd": "Zhimo_API35",
+  "installedSha256": {
+    "dev.zhimo.ime": "5af8b43e368b9cc5924cb8881cb15c220a90f909c9876aa24055653ab023d85d",
+    "dev.zhimo.ime.test": "b6f4563be68d458e936059f7ee475f8a6fac9b4534e13d3f52d1ea9419c90b03"
+  },
+  "checks": [
+    "active 工具 shortcut announces its collapse action",
+    "second tap on 工具 restores keys without editing text",
+    "active 编辑 shortcut announces its collapse action",
+    "second tap on 编辑 restores keys without editing text",
+    "active 表情 shortcut announces its collapse action",
+    "second tap on 表情 restores keys without editing text",
+    "active 打开私人剪贴板 shortcut announces its collapse action",
+    "clipboard open secures the IME surface",
+    "second tap on 打开私人剪贴板 restores keys without editing text",
+    "closing the clipboard restores the normal field's window flags",
+    "profile selection belongs to the tools shortcut",
+    "one tools tap closes its nested profiles and resize panels",
+    "tools, editing and emoji switch directly; category changes and repeated tabs keep emoji usable",
+    "switching from emoji to the clipboard protects its previews",
+    "switching directly away from the clipboard releases its secure surface",
+    "closing the last panel returns to the same editor with its emoji intact",
+    "sticker actions belong to the emoji shortcut",
+    "sticker back returns to the collection and tapping the emoji shortcut closes sticker actions",
+    "hardware letter closes the tools panel and shows the live candidate bar",
+    "closing iFlytek footer clipboard restores composition candidates and keeps the idle toolbar hidden"
+  ]
+}

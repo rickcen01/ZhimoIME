@@ -17,6 +17,8 @@ final class WindowGeometryChecks {
         public boolean pick(Candidate word, long revision) { return false; }
         public void reject(Candidate word, long revision) {}
         public void clipboardClosed() {}
+        public boolean repeatDelete(java.util.function.BooleanSupplier stillHeld) { return true; }
+        public void cancelStickerRequests() {}
         public boolean inWeChat() { return false; }
     };
 

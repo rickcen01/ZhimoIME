@@ -10,6 +10,11 @@ public final class MemoryEntry {
     public final int selectedUses;
     public final List<String> aliases;
     final List<PinyinReading> readings;
+    public boolean matchesReading(String query) {
+        for (PinyinReading r : readings)
+            if (r.spelling.contains(query) || r.flat.contains(query) || r.digits.contains(query)) return true;
+        return false;
+    }
     public MemoryEntry(String id, String code, String text, String scope, int uses,
                        long updated, boolean manual, boolean pinned) {
         this(id, code, text, scope, uses, updated, manual, pinned, 0, Collections.emptyList());
