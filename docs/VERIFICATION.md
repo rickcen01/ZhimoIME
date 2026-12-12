@@ -19,6 +19,8 @@ Android 15 上隐藏键盘后执行 8 次单次复制，逐条核对收存的原
 
 [18 项表情交付和分享检查](wechat-sticker-0.28.0-alpha41-emulator-5590.json) 使用独立的模拟接收应用。用双帧 GIF 核对了原文件字节、显示名、只读授权，明确拒收时只尝试一次。真实微信如何展示、是否需要人工确认，取决于微信版本和输入框。这次测试没有发送真实微信消息。[Android 8 的当前聊天测试](wechat-current-gif-0.28.0-alpha41-emulator-5592.json) 另外覆盖 6 种输入框响应，包括接收原件、拒收、手动按图片插入和不支持富媒体的纯文字输入框。
 
+在 [Android 8 经 GitHub](software-update-0.28.0-alpha41-emulator-5592-github.json) 和 [Android 15 经 GitLab](software-update-0.28.0-alpha41-emulator-5590-gitlab.json) 两台模拟器上，从已发布的签名 alpha40 直接更新至 alpha41。两端均通过更新提醒、系统安装取消后重试、单包安装一次确认、重开显示最新版及已安装包 SHA-256 核对。
+
 # Android 0.27.0-alpha40 验证
 
 在 Android 8 和 Android 15 上分别安装知墨和测试编辑器。编辑器声明接收 `image/*`、`video/*` 和 `application/*`，与微信 8.0.80 在实机上的声明一致。轻点知墨里的一张双帧 GIF 后，接收端逐字节比对原件，核对显示名、长度和格式，并确认 Android 只授权读取选中的文件。接收端拒绝交付时只收到一次请求，知墨停留在表情面板。在只接收通配图片的编辑框内，手动选择「按图片插入」才提交图片。静态 PNG 与明确接收 `image/gif` 的编辑框也分别核对了原始字节。[Android 8 的六种输入行为](wechat-current-gif-0.27.0-alpha40-emulator-5592.json) · [Android 15 的六种输入行为](wechat-current-gif-0.27.0-alpha40-emulator-5590.json) · [可复现的键盘操作](../tools/test_sticker_tap.py) · [接收端的字节和授权检查](../app/src/androidTest/java/dev/zhimo/ime/QaWeChatEditor.java)
