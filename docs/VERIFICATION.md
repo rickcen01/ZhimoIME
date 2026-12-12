@@ -12,6 +12,10 @@
 - [277 项核心断言](core-tests-0.29.0-alpha43.txt)覆盖词表、前缀、缺字、换位、候选保序、边界限制、行宽守恒、触控模型持久化等。Android 15 同时检查了 [yiqiam](fast-input-ui-0.29.0-alpha43-emulator-5590.json)、[buchuobuchuo](repeat-input-ui-0.29.0-alpha43-emulator-5590.json) 和 [简拼记忆](short-input-ui-0.29.0-alpha43-emulator-5590.json)。
 - 固定上游词表重新生成的离线前缀树与 APK 内文件逐字节一致。安装包审计验证英文词库摘要和发布签名。较 alpha42 未新增权限。
 
+[键盘尺寸和底部导航对照](profile-geometry-0.29.0-alpha43.json)使用空白触控模型。对照 1200 × 2670 的讯飞参考图，原始键帽和默认略宽键帽的键盘顶边均为 1641 px，各行的顶部误差为 0 px。两种设置的最大键宽差分别为 2 px 和 7 px。还检查了 720 × 1500 窄屏和 1800 × 840 横屏的触点、单手模式和窗口缩放。搜狗、微信、Gboard、SwiftKey 四套布局在手势导航与三键导航下的底排均位于导航区上方。
+
+[Android 8 从 GitHub 更新](software-update-0.29.0-alpha43-emulator-5592-github.json) 和 [Android 15 从 GitLab 更新](software-update-0.29.0-alpha43-emulator-5590-gitlab.json) 均从已发布的 alpha42 覆盖至 alpha43，核对了更新提醒、安装取消后重试、单包安装、安装后的摘要和最新版显示。
+
 # Android 0.28.1-alpha42 验证
 
 [重启前后单次复制对照脚本](../tools/test_cold_copy.py) 在独立的测试编辑器中收起键盘，暂时禁止测试输入法读取系统剪贴板，调用 Android 文字选区的复制操作一次。在不切换默认输入法的前提下，用相同签名的同一 APK 覆盖安装，确认进程已重启。恢复读取后打开另一个输入框，检查私人列表、系统副本及粘贴结果。
