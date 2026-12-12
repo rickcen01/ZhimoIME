@@ -13,6 +13,8 @@
 
 [Android 15 跨应用与隐私回归](first-copy-0.28.1-alpha42-api35.json) 包括复制后切换应用、再次复制相同文字、密码预览遮挡、隐身暂停、系统副本保留与清除。
 
+[Android 8 从 GitHub 更新](software-update-0.28.1-alpha42-emulator-5592-github.json) 和 [Android 15 从 GitLab 更新](software-update-0.28.1-alpha42-emulator-5590-gitlab.json) 均从已发布的 alpha41 覆盖至 alpha42，核对了更新提醒、安装取消后重试、单包安装、安装后的摘要和最新版显示。
+
 # Android 0.28.0-alpha41 验证
 
 在同一台 Android 15 测试模拟器上，用已发布的 alpha40 和本版签名 APK 分别运行测试编辑器。编辑器在读取光标前文字时延迟 220 毫秒，按住退格 1.32 秒，松开后继续观察 1.45 秒。表中是本次运行的计数，具体速度取决于编辑器和设备。
