@@ -1,0 +1,20 @@
+{
+  "version": "0.28.1-alpha42",
+  "avd": "Zhimo_API35",
+  "apkSha256": "3a84e294a195a8bff2e04bea3ed7bc7353dfb80da2ffbc6778ae291fd33f26da",
+  "exactOriginalsVerified": true,
+  "copyToClearedMs": [
+    263,
+    157,
+    155,
+    177,
+    200,
+    95,
+    201,
+    160
+  ],
+  "missedNotificationRecoveryMs": 1435,
+  "deniedClearRecoveryMs": 184,
+  "recoveryTimeoutMs": 4500,
+  "replacementAndRevokedConsentVerified": true
+}

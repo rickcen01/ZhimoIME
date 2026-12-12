@@ -1,3 +1,18 @@
+# Android 0.28.1-alpha42 验证
+
+[重启前后单次复制对照脚本](../tools/test_cold_copy.py) 在独立的测试编辑器中收起键盘，暂时禁止测试输入法读取系统剪贴板，调用 Android 文字选区的复制操作一次。在不切换默认输入法的前提下，用相同签名的同一 APK 覆盖安装，确认进程已重启。恢复读取后打开另一个输入框，检查私人列表、系统副本及粘贴结果。
+
+| 测试环境 | alpha41 | alpha42 |
+|---|---|---|
+| Android 8 | [第二次复制才入库](cold-copy-0.28.0-alpha41-emulator-5592.json) | [复制一次即可粘贴原文](cold-copy-0.28.1-alpha42-emulator-5592.json) |
+| Android 15 | [第二次复制才入库](cold-copy-0.28.0-alpha41-emulator-5590.json) | [复制一次即可粘贴原文](cold-copy-0.28.1-alpha42-emulator-5590.json) |
+
+两台模拟器另外各验证了 8 次隐藏键盘时的常规复制、通知缺失后恢复、拒绝清除后恢复、后续新副本保护和撤销清除开关。[Android 8 剪贴板交付](clipboard-delivery-0.28.1-alpha42-api26.json) · [Android 15 剪贴板交付](clipboard-delivery-0.28.1-alpha42-api35.json) · [核心回归](core-tests-0.28.1-alpha42.txt)
+
+验证保留系统副本时，手动删除私人记录后重启，以及关闭自动收存期间复制后再启用并重启。两种情况下都没有把之前的系统原文加入私人列表。[Android 8 记录](cold-copy-retention-0.28.1-alpha42-emulator-5592.json) · [Android 15 记录](cold-copy-retention-0.28.1-alpha42-emulator-5590.json)
+
+[Android 15 跨应用与隐私回归](first-copy-0.28.1-alpha42-api35.json) 包括复制后切换应用、再次复制相同文字、密码预览遮挡、隐身暂停、系统副本保留与清除。
+
 # Android 0.28.0-alpha41 验证
 
 在同一台 Android 15 测试模拟器上，用已发布的 alpha40 和本版签名 APK 分别运行测试编辑器。编辑器在读取光标前文字时延迟 220 毫秒，按住退格 1.32 秒，松开后继续观察 1.45 秒。表中是本次运行的计数，具体速度取决于编辑器和设备。

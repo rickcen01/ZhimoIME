@@ -58,7 +58,13 @@ final class Prefs {
     void hand(String value) { data.edit().putString("hand", value).apply(); }
     int height() { return Math.max(40, Math.min(64, data.getInt(profile().setting("height"), profile().height))); }
     void height(int value) { data.edit().putInt(profile().setting("height"), Math.max(40, Math.min(64, value))).apply(); }
-    void put(String key, boolean value) { data.edit().putBoolean(key, value).apply(); }
+    void put(String key, boolean value) {
+        SharedPreferences.Editor edit = data.edit().putBoolean(key, value);
+        // In settings the IME service may not be alive to observe both transitions.
+        if ("autoClip".equals(key) || "incognito".equals(key) || "sensitiveClips".equals(key))
+            ClipboardSession.forget(edit);
+        edit.apply();
+    }
     KeyboardProfile profile() { return KeyboardProfile.from(data.getString("profile", "zhimo")); }
     int keySize() { return Math.max(18, Math.min(26, data.getInt(profile().setting("keySize"), profile().keySize))); }
     boolean candidateToolsLeft() {

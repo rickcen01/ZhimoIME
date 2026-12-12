@@ -267,6 +267,7 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         render();
     }
     @Override public void onSharedPreferenceChanged(SharedPreferences shared, String key) {
+        if (key != null && key.startsWith("clipSession.")) return;
         if ("communityWords".equals(key)) warmCommunityWords();
         if ("largeWords".equals(key)) warmLargeWords();
         if ("autoStickerCapture".equals(key)) autoClipboard.invalidateStickerCapture();
@@ -593,6 +594,9 @@ public final class ZhimoService extends InputMethodService implements KeyboardVi
         boolean capture = command.equals("CLIP_COPY") || command.equals("CLIP_CUT");
         if (!capture && !command.equals("CLIP_LATEST") && keyboard.clipboardPanel() == null) return;
         if (paste && !buffer.isEmpty()) { deferredKeys.addLast(command); commitTop(""); return; }
+        // Queue an outstanding system copy before looking up the most recent
+        // private entry. Both operations run in order on clipboardWorker.
+        if (command.equals("CLIP_LATEST")) autoClipboard.reconcile();
         InputConnection connection = getCurrentInputConnection();
         if (connection == null) return;
         int expectedLength = selection.selectedLength(); final boolean secretSelection = sensitive;

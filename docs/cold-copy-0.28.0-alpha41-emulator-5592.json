@@ -1,0 +1,12 @@
+{
+  "version": "0.28.0-alpha41",
+  "apkSha256": "5af8b43e368b9cc5924cb8881cb15c220a90f909c9876aa24055653ab023d85d",
+  "avd": "Zhimo_API26",
+  "sameDefaultIme": true,
+  "processRestarted": true,
+  "copiesRequired": 2,
+  "checks": [
+    "PASS copy source has focus with the keyboard hidden / one editor copy reaches Android during a missed notification",
+    "PASS alpha41 misses the first copy still on Android / archived text clears the matching public copy / second copy is required on alpha41"
+  ]
+}

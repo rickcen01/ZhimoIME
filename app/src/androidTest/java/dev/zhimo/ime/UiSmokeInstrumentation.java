@@ -176,6 +176,10 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             if (mode.equals("icons")) { focus(101); keyboardIcons(); capture("keyboard-idle"); report.putString("stream", "PASS visible keyboard icons\n"); finish(-1, report); return; }
             if (mode.equals("touch")) { touchKeyboard(); report.putString("stream", "PASS " + passed.size() + " touch keyboard scenarios\n"); finish(-1, report); return; }
             if (mode.equals("clipboard")) { privateClipboard(); report.putString("stream", "PASS " + passed.size() + " private clipboard scenarios\n"); finish(-1, report); return; }
+            if (mode.equals("cold-copy") || mode.startsWith("cold-copy-")) {
+                coldCopy(mode);
+                report.putString("stream", "PASS " + String.join(" / ",passed)); finish(-1,report); return;
+            }
             if (mode.equals("clipboard-delivery") || mode.equals("clipboard-delivery-baseline")) {
                 report.putString("metrics", clipboardDelivery(mode.endsWith("-baseline")).toString());
                 report.putString("stream", "PASS hidden-keyboard clipboard delivery");
@@ -1411,6 +1415,52 @@ public final class UiSmokeInstrumentation extends Instrumentation {
             SystemClock.sleep(10);
         }
         return SystemClock.elapsedRealtime() - start;
+    }
+    private void coldCopy(String mode) {
+        final String text = "跨应用第一次复制 QA 😀";
+        if (mode.equals("cold-copy-before")) {
+            reset(101);
+            EditText source = editor.findViewById(101);
+            runOnMainSync(() -> {
+                source.setText(text); source.selectAll();
+                editor.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(source.getWindowToken(),0);
+            });
+            SystemClock.sleep(1200);
+            check(find("工具") == null && editor.hasWindowFocus(), "copy source has focus with the keyboard hidden");
+            runOnMainSync(() -> {
+                if (!source.onTextContextMenuItem(android.R.id.copy)) throw new AssertionError("Copy failed");
+            });
+            check(text.equals(readPublicClip()), "one editor copy reaches Android during a missed notification");
+            return;
+        }
+        boolean baseline = mode.endsWith("-baseline");
+        reset(102); click("打开私人剪贴板");
+        String empty = "选中文字后可存入。内容会保留到你手动删除。";
+        if (mode.equals("cold-copy-remove")) {
+            clipCount(1); click("删除第 1 条"); click("确认删除"); waitNode(empty);
+            check(text.equals(readPublicClip()), "retention setting leaves the system copy unchanged");
+            return;
+        }
+        if (mode.equals("cold-copy-deleted") || mode.equals("cold-copy-disabled")) {
+            waitNode(empty); SystemClock.sleep(1700);
+            boolean deleted = mode.equals("cold-copy-deleted");
+            check(find("粘贴第 1 条") == null && (deleted ? text : "qa-disabled-period").equals(readPublicClip()),
+                    deleted ? "restarting does not resurrect a deleted entry" : "restarting skips a copy made while disabled");
+            if (deleted) {
+                click("自动收存 ✓"); publicClip("qa-disabled-period",false); click("自动收存");
+                SystemClock.sleep(450);
+            }
+            return;
+        }
+        if (baseline) {
+            SystemClock.sleep(2200);
+            check(find("粘贴第 1 条") == null && text.equals(readPublicClip()), "alpha41 misses the first copy still on Android");
+            publicClip(text, false);
+        }
+        clipCount(1);
+        check(waitForPublicClear(SystemClock.elapsedRealtime(), 4500) >= 0, "archived text clears the matching public copy");
+        click("粘贴第 1 条"); waitText(102,text);
+        check(true, baseline ? "second copy is required on alpha41" : "the original pastes after a single copy");
     }
     private org.json.JSONObject clipboardDelivery(boolean baseline) throws Exception {
         reset(101);

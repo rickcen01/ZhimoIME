@@ -1,0 +1,14 @@
+{
+  "version": "0.28.1-alpha42",
+  "apkSha256": "3a84e294a195a8bff2e04bea3ed7bc7353dfb80da2ffbc6778ae291fd33f26da",
+  "avd": "Zhimo_API35",
+  "sameDefaultIme": true,
+  "processRestarted": true,
+  "copiesRequired": 1,
+  "checks": [
+    "PASS copy source has focus with the keyboard hidden / one editor copy reaches Android during a missed notification",
+    "PASS retention setting leaves the system copy unchanged",
+    "PASS restarting does not resurrect a deleted entry",
+    "PASS restarting skips a copy made while disabled"
+  ]
+}
