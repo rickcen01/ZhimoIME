@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "version": 1797135562,
+  "version": 1797750381,
   "entries": 24000,
-  "bytes": 276032,
-  "sha256": "6572beaf5dadf0ac91cf755f4e41bd505946db2242e69de2b3f09e528b9024ac",
-  "source": "https://github.com/amzxyz/rime-wanxiang-data/blob/f9aca0d3e2c578fc1d471454d6ff06832f124e55/dicts/jichu.dict.yaml",
-  "sourceCommit": "f9aca0d3e2c578fc1d471454d6ff06832f124e55",
-  "sourceDate": "2026-12-13T04:19:22Z",
-  "sourceSha256": "66ea65073cc04f25b54d330d05e0272a971fe969592ded81e55ae27d02fb73cc",
+  "bytes": 276036,
+  "sha256": "c05c333c423d99ba534fdcd14a09edae6d41c53e7f16bf8a195d5eea1ce761f6",
+  "source": "https://github.com/amzxyz/rime-wanxiang-data/blob/58e9de925edb21e4c8ca9bbdc906c5e0a6f0fcbc/dicts/jichu.dict.yaml",
+  "sourceCommit": "58e9de925edb21e4c8ca9bbdc906c5e0a6f0fcbc",
+  "sourceDate": "2026-12-20T07:06:21Z",
+  "sourceSha256": "7c34c8a648745db346fe405fadfad3a42a5b94e8274a938c80e3f4ae65e03ca4",
   "attribution": "amzxyz 与万象拼音贡献者，知墨筛选、去声调及权重限幅",
   "license": "CC-BY-4.0"
 }
