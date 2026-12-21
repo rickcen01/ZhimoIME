@@ -1,119 +1,119 @@
 {
   "schema": 1,
-  "version": 1797135562,
-  "sourceDate": "2026-12-13T04:19:22Z",
-  "sourceCommit": "f9aca0d3e2c578fc1d471454d6ff06832f124e55",
-  "entries": 2135446,
-  "uniqueWords": 2131445,
-  "bytes": 137216471,
-  "sha256": "b1329dbe76010145a964d4d719d88451d146f2b9f66aecb1be6a7c467278352c",
-  "expandedBytes": 311984128,
-  "expandedSha256": "e8b9d7c9c9b1b0e4751fec083cdb55130f944e673072957eb247ee9067512d05",
+  "version": 1797750381,
+  "sourceDate": "2026-12-20T07:06:21Z",
+  "sourceCommit": "58e9de925edb21e4c8ca9bbdc906c5e0a6f0fcbc",
+  "entries": 2154658,
+  "uniqueWords": 2150656,
+  "bytes": 138401012,
+  "sha256": "4f67404b34c429b931c6890b7ea3f0481835bf0c7e6993961740cbda5e151b05",
+  "expandedBytes": 314753024,
+  "expandedSha256": "a5666e8265ced3dca69362978300664897d1c65e2dcd60b45ea3edeaf4c5ff63",
   "parts": [
     {
       "bytes": 8388608,
-      "sha256": "5bfc9bb924ddded8f5d086e911656cfb012604da1ff92e36f4926903bb41714c"
+      "sha256": "d604b63fe58b399be9cac7e9700deab58bddc476dafe7e31a321a37898fac3b3"
     },
     {
       "bytes": 8388608,
-      "sha256": "1b92b379068f289de272afd83dec2ccdbc9e919c38f3440e7bfae9700862692d"
+      "sha256": "5eda2e0e5ab69d603b82f62a281b9823bbac777f0cc45840692d2d4393b0998a"
     },
     {
       "bytes": 8388608,
-      "sha256": "64bde07c2bfb090da1bf97f8613f1ec8dfd31d17f54c94ec0400ef899486cd66"
+      "sha256": "7ffadb3673836fc8469c907241e44ff500bd0f7fc0e848cf0b278390a55e8c54"
     },
     {
       "bytes": 8388608,
-      "sha256": "8490b0b03d2fdb86fdcbbba2fd215a79a2466f43eef4e995a039b24bf8017db1"
+      "sha256": "a35b6d55c2e4932459f04876238794e1cb9c76aeb04cc13ea4b3a332658502de"
     },
     {
       "bytes": 8388608,
-      "sha256": "6807f53d3c56c51e3b028281adabd25ddde8869f7cdc236d05bde186024f6e53"
+      "sha256": "a02c5193911533513a8c72fa7387416169d3dc541a232034ade3d2c10d3ed4f9"
     },
     {
       "bytes": 8388608,
-      "sha256": "b032c439edbe5abfbaab76450d1f5220856a513291b54e65bdcdb18ee295481c"
+      "sha256": "a57fc8d51c6b30f37d7088f6a32aefcb9ba6b461552568bbae190cb8eca06b53"
     },
     {
       "bytes": 8388608,
-      "sha256": "11618f0e0643a1998959aa277d4387fba5abe5a68e68940ef5e4801c1df3047d"
+      "sha256": "dea09f90aea4a7240aec33a48e8960d937dc1389d4e94eb7f29298a482aa2365"
     },
     {
       "bytes": 8388608,
-      "sha256": "f8545378134f7de6588bc085df38470310624bb3fabcf51fc84aff157d68d365"
+      "sha256": "07c92686ebf2b3714fb4bbae4cfc6b7bfeb1fc58e8efe1649248a2e3856c1a38"
     },
     {
       "bytes": 8388608,
-      "sha256": "9071154f989e078bf74d26e5649f1d771481bae95bc6241b86ae0422c4199d9b"
+      "sha256": "5490c34db618c9e2c8e77195fafa04a2fefec5efb2aa87c4e6fce4bb9732fbef"
     },
     {
       "bytes": 8388608,
-      "sha256": "b43bc28ac725ae96f774f2963a9094d569d1f2812eff5c9547fdd573e8311a66"
+      "sha256": "508d0d4b60249d3bf95d2230cd348bc9c012d2d17a31d09aca5b69b5f72bbcaa"
     },
     {
       "bytes": 8388608,
-      "sha256": "f24077da7ba71add0f8d6f52cee79020f5dad3964f51269565d088eb54337261"
+      "sha256": "aaf93becdf31f61126aad0e4171c66396f2fee8f51289fceadc1b9594093c10c"
     },
     {
       "bytes": 8388608,
-      "sha256": "d6898e6dc3881d6c6312263ae0f1474feecdebf9621806df9ed78ed3a97c988b"
+      "sha256": "2830a4e8800b03369741ebb364010c28422e58d79587e9315536b85b7fc07a25"
     },
     {
       "bytes": 8388608,
-      "sha256": "22c74647478b064310ca7f811e040d44297b7165c760d53a4487291e44396fa8"
+      "sha256": "7da765fc1540db08b1c49cdb13bfe3cad362c01fc8237f422836a6b680d37989"
     },
     {
       "bytes": 8388608,
-      "sha256": "f873ff259c4a2359ccd8ff4582553b99a738800bbce0e39ee02f295ed93dd8e7"
+      "sha256": "37222e7a813d6ff0f5befbb56eeeef05b0daa82924e11387951341b47b5002a5"
     },
     {
       "bytes": 8388608,
-      "sha256": "79d2a94824c295196543a5aa7001ce366d4a91e88751e4ae1ff2e2cff1b80e50"
+      "sha256": "b1906edf71c5ad38dd90a5f31586a4aaa20cf9010050e281910d870aad061a65"
     },
     {
       "bytes": 8388608,
-      "sha256": "2c9f879dada746a546087168ca9dce53f2739265017d38c8e6df6fcb064773bd"
+      "sha256": "98603947aeae0b1c69c53398ffe80a75d7d4aa7ba85fbd45d5657357c355cc38"
     },
     {
-      "bytes": 2998743,
-      "sha256": "534ee865b3c9a0b8fe5c5e4f5ed7658edd7870efeea7c0ca356c90647d03e28f"
+      "bytes": 4183284,
+      "sha256": "ce04e5b80709ce4b0082b5b8ccb75a75adf3ea4c98f7a1bb7220dc3eea4bbdef"
     }
   ],
   "inputs": [
     {
       "path": "dicts/jichu.dict.yaml",
-      "gitBlob": "4a1763047ec8304517f7ff8ee0f4fc4ed1fef590",
-      "sha256": "66ea65073cc04f25b54d330d05e0272a971fe969592ded81e55ae27d02fb73cc",
-      "rawRows": 1555344,
-      "acceptedRows": 1554273
+      "gitBlob": "572dae3b58da3df8cc0dc4e454aea9423c597e60",
+      "sha256": "7c34c8a648745db346fe405fadfad3a42a5b94e8274a938c80e3f4ae65e03ca4",
+      "rawRows": 1574658,
+      "acceptedRows": 1573585
     },
     {
       "path": "dicts/duoyin.dict.yaml",
-      "gitBlob": "f0c0f44e34c5b2132c48acc44dfceb4dcce3fd9e",
-      "sha256": "b1a4ecf0ce2d9cb047b186f5bc1c1c48e21cd22537d0104bc0a4390736331222",
-      "rawRows": 4445,
-      "acceptedRows": 4443
+      "gitBlob": "eb119f984c8d52cd630d8d69adce2a214efd4a63",
+      "sha256": "ce9592586d3a3beac7853c9f38f6579af00c8d83898e33117ce4bb1e0d1bb3b1",
+      "rawRows": 4447,
+      "acceptedRows": 4445
     },
     {
       "path": "dicts/diming.dict.yaml",
-      "gitBlob": "3c033e6819c1f0fa12f050937ca89bec7de44427",
-      "sha256": "86052a3f42cabd25b31ff1e114028f29e3867e93a58e1c8b0a96f7200c708f8f",
-      "rawRows": 89475,
-      "acceptedRows": 89451
+      "gitBlob": "512d69b891747c1b571da402d1533a8942245a78",
+      "sha256": "cebdd0e396dcf8d76ef28a9f87be1df47c27e315e11b017af7ee814055a3b1dd",
+      "rawRows": 89476,
+      "acceptedRows": 89452
     },
     {
       "path": "dicts/mingren.dict.yaml",
-      "gitBlob": "f1449492a689be03050e469c0ca13d93a40a6d5f",
-      "sha256": "57b18decd3247f487c1f4e5ca0b5c3ccee981c0f631b2efe512ddcc895e90880",
-      "rawRows": 22285,
-      "acceptedRows": 22272
+      "gitBlob": "c1347df4bfeb52d411aa8993306547d4ad2091a1",
+      "sha256": "823552365c3d54d37f5909a61e3413179d91d0515edc90f138f49a2256df20ae",
+      "rawRows": 22292,
+      "acceptedRows": 22279
     },
     {
       "path": "dicts/yiren.dict.yaml",
-      "gitBlob": "336104f9c263e2ad1c1b4bea07fa62768fe2d446",
-      "sha256": "188d718f5a8e0a0eda4002666ea4714489b051555b06ba2e5be7ff423ee2248b",
-      "rawRows": 14443,
-      "acceptedRows": 14389
+      "gitBlob": "3521961fa47b564456b696d365399bdccacfa0e7",
+      "sha256": "69b28543fe08526f1ddb6b2a0bfc5a4fb24cf1540748acfe357bb74b3df3ab17",
+      "rawRows": 14447,
+      "acceptedRows": 14393
     },
     {
       "path": "dicts/huaxue.dict.yaml",
@@ -124,29 +124,29 @@
     },
     {
       "path": "dicts/yaopin.dict.yaml",
-      "gitBlob": "298cfc7f313d90432a9a3c999ca233fe03963f0a",
-      "sha256": "c6be437ba6f4bf97af50e3f2af17b5770740cf1bc11478b3442c3d09cfcc9d48",
+      "gitBlob": "3fffac18d03234448dbe586f3f63641fb72a5da1",
+      "sha256": "0eeb3636b3fa59fc274d4a9713ce588511baabf215bff71c5fb096e90f9c59aa",
       "rawRows": 19924,
       "acceptedRows": 19863
     },
     {
       "path": "dicts/yixue.dict.yaml",
-      "gitBlob": "a96de07875dd888b02fb8d35f9d11eb04a51d42f",
-      "sha256": "eaebd3e1e21be7d0ee8beb0cf337752a76ff8f21118bd77a14bdbd997159afa1",
-      "rawRows": 21426,
-      "acceptedRows": 21423
+      "gitBlob": "e4699b5a25a72c5b23714ab7104f116c2f7ea5d2",
+      "sha256": "beb4ecf14eee281594b989221e4c3b166a7f39fa3df8436283393cc692b4d037",
+      "rawRows": 21428,
+      "acceptedRows": 21425
     },
     {
       "path": "dicts/wuzhong.dict.yaml",
-      "gitBlob": "9735372b56c5b40199d783d075d65ceb6bd5e649",
-      "sha256": "43fba7285d34b9195c8ece5d40a6488672a0620949354c55929424cb491f4747",
+      "gitBlob": "d5c67ecffbd7ec71b4acc0458ffa3d8cee1d87c1",
+      "sha256": "95bbc33d25352552c2d7eb71d5ea77ca0b81cae473e55517969bfeeb2e36861d",
       "rawRows": 66260,
       "acceptedRows": 65946
     },
     {
       "path": "dicts/shici.dict.yaml",
-      "gitBlob": "a3b06ea5468f4df1f0aea304f241f620cf2d4065",
-      "sha256": "66e957a76ba2d0eff2388856a1a0d227510d72895f7f8578632bb709c8031fc5",
+      "gitBlob": "4c1d2089f4e65657deb3d4afe1c0c7dea4b7fa9e",
+      "sha256": "30c8491f551484dc17561760b682630c2388c2dffbd49a135fc95efb2aed7b03",
       "rawRows": 335208,
       "acceptedRows": 335207
     },
@@ -167,7 +167,7 @@
   ],
   "sqliteVersion": "3.45.1",
   "zlibVersion": "1.3",
-  "source": "https://github.com/amzxyz/rime-wanxiang-data/tree/f9aca0d3e2c578fc1d471454d6ff06832f124e55/dicts",
+  "source": "https://github.com/amzxyz/rime-wanxiang-data/tree/58e9de925edb21e4c8ca9bbdc906c5e0a6f0fcbc/dicts",
   "attribution": "amzxyz 与万象拼音贡献者，知墨筛选、去声调、去重并构建索引",
   "license": "CC-BY-4.0"
 }
